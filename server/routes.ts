@@ -328,7 +328,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Game routes
   app.post('/api/games', isAuthenticated, async (req, res) => {
     try {
-      const gameData = insertGameSchema.parse(req.body);
+      // Create a validation schema that accepts gameDate as string and converts to Date
+      const apiGameSchema = insertGameSchema.omit({ gameDate: true }).extend({
+        gameDate: z.union([z.string(), z.date()]).transform(val => 
+          typeof val === 'string' ? new Date(val) : val
+        )
+      });
+      
+      const gameData = apiGameSchema.parse(req.body);
       const game = await storage.createGame(gameData);
       res.json(game);
     } catch (error) {
