@@ -84,7 +84,19 @@ export default function PitchLoggingModal({ isOpen, onClose, gameId }: PitchLogg
       await apiRequest("POST", "/api/pitches", pitchData);
     },
     onSuccess: () => {
+      // Invalidate multiple cache keys to update all related data
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
+      // This will refresh team stats that depend on pitch data - use partial matching
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey;
+          return Array.isArray(key) && 
+                 key.length === 3 && 
+                 key[0] === "/api/teams" && 
+                 key[2] === "stats";
+        }
+      });
       toast({
         title: "Success",
         description: "Pitch logged successfully",
