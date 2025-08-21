@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { Team } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
+import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import Header from "@/components/layout/header";
@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 export default function Dashboard() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
+  const { selectedTeam } = useTeam();
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -29,23 +30,18 @@ export default function Dashboard() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: teams, isLoading: teamsLoading } = useQuery<Team[]>({
-    queryKey: ["/api/teams"],
-    retry: false,
-  });
-
   const { data: teamStats } = useQuery<{
     gamesPlayed: number;
     totalPitches: number;
     avgVelocity: number;
     strikePercentage: number;
   }>({
-    queryKey: ["/api/teams", teams?.[0]?.id, "stats"],
-    enabled: !!teams?.[0]?.id,
+    queryKey: ["/api/teams", selectedTeam?.id, "stats"],
+    enabled: !!selectedTeam?.id,
     retry: false,
   });
 
-  if (isLoading || teamsLoading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -56,7 +52,7 @@ export default function Dashboard() {
     );
   }
 
-  if (!teams || teams.length === 0) {
+  if (!selectedTeam) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header />
@@ -74,7 +70,6 @@ export default function Dashboard() {
     );
   }
 
-  const currentTeam = teams[0];
   const stats = teamStats || { gamesPlayed: 0, totalPitches: 0, avgVelocity: 0, strikePercentage: 0 };
 
   return (
@@ -155,14 +150,14 @@ export default function Dashboard() {
 
             {/* Active Game Section */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-              <LiveGameTracker teamId={currentTeam.id} />
+              <LiveGameTracker teamId={selectedTeam.id} />
               
               <Card>
                 <CardHeader>
                   <CardTitle>Analytics Overview</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <StrikeZoneHeatmap teamId={currentTeam.id} />
+                  <StrikeZoneHeatmap teamId={selectedTeam.id} />
                 </CardContent>
               </Card>
             </div>

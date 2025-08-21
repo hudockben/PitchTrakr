@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import type { Team, Game } from "@shared/schema";
+import type { Game } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
+import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -27,6 +28,7 @@ type CreateGameFormData = z.infer<typeof createGameSchema>;
 export default function Games() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
+  const { selectedTeam } = useTeam();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // Redirect to home if not authenticated
@@ -44,14 +46,9 @@ export default function Games() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: teams, isLoading: teamsLoading } = useQuery<Team[]>({
-    queryKey: ["/api/teams"],
-    retry: false,
-  });
-
   const { data: games, isLoading: gamesLoading } = useQuery<Game[]>({
-    queryKey: ["/api/teams", teams?.[0]?.id, "games"],
-    enabled: !!teams?.[0]?.id,
+    queryKey: ["/api/teams", selectedTeam?.id, "games"],
+    enabled: !!selectedTeam?.id,
     retry: false,
   });
 
@@ -69,13 +66,13 @@ export default function Games() {
     mutationFn: async (data: CreateGameFormData) => {
       const gameData = {
         ...data,
-        teamId: teams?.[0]?.id,
+        teamId: selectedTeam?.id,
         gameDate: new Date(data.gameDate),
       };
       await apiRequest("POST", "/api/games", gameData);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", teams?.[0]?.id, "games"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games"] });
       toast({
         title: "Success",
         description: "Game created successfully",
@@ -108,7 +105,7 @@ export default function Games() {
       await apiRequest("PATCH", `/api/games/${gameId}`, { status: "live" });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", teams?.[0]?.id, "games"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games"] });
       toast({
         title: "Success",
         description: "Game started successfully",
@@ -134,7 +131,7 @@ export default function Games() {
     },
   });
 
-  if (isLoading || teamsLoading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -145,7 +142,7 @@ export default function Games() {
     );
   }
 
-  if (!teams || teams.length === 0) {
+  if (!selectedTeam) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header />

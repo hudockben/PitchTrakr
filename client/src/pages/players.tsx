@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import type { Team, TeamPlayer, User } from "@shared/schema";
+import type { TeamPlayer, User } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
+import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -28,6 +29,7 @@ type AddPlayerFormData = z.infer<typeof addPlayerSchema>;
 export default function Players() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
+  const { selectedTeam } = useTeam();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // Redirect to home if not authenticated
@@ -45,14 +47,9 @@ export default function Players() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: teams, isLoading: teamsLoading } = useQuery<Team[]>({
-    queryKey: ["/api/teams"],
-    retry: false,
-  });
-
-  const { data: players, isLoading: playersLoading } = useQuery<(TeamPlayer & { player?: User })[]>({
-    queryKey: ["/api/teams", teams?.[0]?.id, "players"],
-    enabled: !!teams?.[0]?.id,
+  const { data: players, isLoading: playersLoading } = useQuery<TeamPlayer[]>({
+    queryKey: ["/api/teams", selectedTeam?.id, "players"],
+    enabled: !!selectedTeam?.id,
     retry: false,
   });
 
@@ -70,15 +67,15 @@ export default function Players() {
       // Note: In a real implementation, you'd need to look up the player by email
       // For now, we'll just create a placeholder user entry
       const playerData = {
-        teamId: teams?.[0]?.id,
+        teamId: selectedTeam?.id,
         playerName: data.playerName,
         position: data.position,
         jerseyNumber: data.jerseyNumber,
       };
-      await apiRequest("POST", `/api/teams/${teams?.[0]?.id}/players`, playerData);
+      await apiRequest("POST", `/api/teams/${selectedTeam?.id}/players`, playerData);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", teams?.[0]?.id, "players"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "players"] });
       toast({
         title: "Success",
         description: "Player added successfully",
@@ -106,7 +103,7 @@ export default function Players() {
     },
   });
 
-  if (isLoading || teamsLoading) {
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
@@ -117,7 +114,7 @@ export default function Players() {
     );
   }
 
-  if (!teams || teams.length === 0) {
+  if (!selectedTeam) {
     return (
       <div className="min-h-screen bg-gray-50">
         <Header />
@@ -149,7 +146,7 @@ export default function Players() {
             <div className="flex justify-between items-center mb-8">
               <div>
                 <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-players-title">
-                  {teams?.[0]?.name || "Team"} Roster
+                  {selectedTeam?.name || "Team"} Roster
                 </h1>
                 <p className="text-gray-600">Manage your team's players and track their performance</p>
               </div>
@@ -261,7 +258,7 @@ export default function Players() {
                         )}
                         <div className="flex-1">
                           <h3 className="font-semibold text-gray-900" data-testid={`name-${teamPlayer.playerId || index}`}>
-                            {teamPlayer.playerName || (teamPlayer.player ? `${teamPlayer.player.firstName || ''} ${teamPlayer.player.lastName || ''}`.trim() : 'Unknown Player')}
+                            {teamPlayer.playerName || 'Unknown Player'}
                           </h3>
                           {teamPlayer.position && (
                             <p className="text-sm text-gray-600" data-testid={`position-${teamPlayer.playerId || index}`}>

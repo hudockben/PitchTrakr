@@ -1,6 +1,7 @@
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "wouter";
+import TeamSelector from "@/components/TeamSelector";
 
 export default function Header() {
   const { user } = useAuth();
@@ -54,6 +55,7 @@ export default function Header() {
             </nav>
           </div>
           <div className="flex items-center space-x-4">
+            <TeamSelector />
             <div className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
                 <span className="text-sm font-medium text-baseball-green-700" data-testid="text-user-initials">
