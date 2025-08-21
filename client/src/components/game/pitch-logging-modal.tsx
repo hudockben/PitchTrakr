@@ -55,12 +55,23 @@ export default function PitchLoggingModal({ isOpen, onClose, gameId }: PitchLogg
 
   const logPitchMutation = useMutation({
     mutationFn: async (data: PitchFormData) => {
-      // Note: In a real implementation, you'd need to handle at-bat creation/lookup
-      // For now, we'll create a simplified pitch log
+      // First create an at-bat record for this pitch
+      const atBatData = {
+        gameId,
+        batterId: "placeholder-batter", // In a real game, you'd select the actual batter
+        pitcherId: "placeholder-pitcher", // In a real game, you'd select the actual pitcher  
+        inning: 1,
+        halfInning: "top" as const,
+        outs: 0,
+      };
+      
+      const atBat = await apiRequest("POST", "/api/at-bats", atBatData);
+      
+      // Then create the pitch with the real at-bat ID
       const pitchData = {
         ...data,
-        atBatId: `temp-${gameId}-${Date.now()}`, // Placeholder at-bat ID
-        pitchNumber: 1, // This should be calculated
+        atBatId: atBat.id,
+        pitchNumber: 1, // This should be calculated based on existing pitches in the at-bat
         location: selectedZone,
       };
       await apiRequest("POST", "/api/pitches", pitchData);
