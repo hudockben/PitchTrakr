@@ -26,7 +26,16 @@ function Router() {
 
   return (
     <Switch>
-      {isLoading || !isAuthenticated ? (
+      {isLoading ? (
+        <Route path="/" component={() => (
+          <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+            <div className="text-center">
+              <i className="fas fa-baseball-ball animate-spin text-4xl text-baseball-green-600 mb-4"></i>
+              <p className="text-gray-600">Loading...</p>
+            </div>
+          </div>
+        )} />
+      ) : !isAuthenticated ? (
         <>
           <Route path="/" component={Landing} />
           <Route path="/login" component={Login} />
