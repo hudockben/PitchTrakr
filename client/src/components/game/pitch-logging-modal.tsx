@@ -1,0 +1,261 @@
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const pitchSchema = z.object({
+  pitchType: z.string().min(1, "Please select a pitch type"),
+  velocity: z.number().min(40).max(110).optional(),
+  location: z.string().optional(),
+  umpireCall: z.enum(["strike", "ball", "foul", "in_play"]),
+  result: z.string().optional(),
+});
+
+type PitchFormData = z.infer<typeof pitchSchema>;
+
+interface PitchLoggingModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  gameId: string;
+}
+
+const STRIKE_ZONES = [
+  { id: "1", label: "1", position: "top-left" },
+  { id: "2", label: "2", position: "top-center" },
+  { id: "3", label: "3", position: "top-right" },
+  { id: "4", label: "4", position: "middle-left" },
+  { id: "5", label: "5", position: "middle-center" },
+  { id: "6", label: "6", position: "middle-right" },
+  { id: "7", label: "7", position: "bottom-left" },
+  { id: "8", label: "8", position: "bottom-center" },
+  { id: "9", label: "9", position: "bottom-right" },
+];
+
+export default function PitchLoggingModal({ isOpen, onClose, gameId }: PitchLoggingModalProps) {
+  const { toast } = useToast();
+  const [selectedZone, setSelectedZone] = useState<string>("");
+  const [selectedCall, setSelectedCall] = useState<string>("");
+
+  const form = useForm<PitchFormData>({
+    resolver: zodResolver(pitchSchema),
+    defaultValues: {
+      pitchType: "",
+      umpireCall: "strike",
+    },
+  });
+
+  const logPitchMutation = useMutation({
+    mutationFn: async (data: PitchFormData) => {
+      // Note: In a real implementation, you'd need to handle at-bat creation/lookup
+      // For now, we'll create a simplified pitch log
+      const pitchData = {
+        ...data,
+        atBatId: `temp-${gameId}-${Date.now()}`, // Placeholder at-bat ID
+        pitchNumber: 1, // This should be calculated
+        location: selectedZone,
+      };
+      await apiRequest("POST", "/api/pitches", pitchData);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] });
+      toast({
+        title: "Success",
+        description: "Pitch logged successfully",
+      });
+      onClose();
+      form.reset();
+      setSelectedZone("");
+      setSelectedCall("");
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to log pitch",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = (data: PitchFormData) => {
+    logPitchMutation.mutate(data);
+  };
+
+  const handleZoneSelect = (zoneId: string) => {
+    setSelectedZone(zoneId);
+  };
+
+  const handleCallSelect = (call: string) => {
+    setSelectedCall(call);
+    form.setValue("umpireCall", call as "strike" | "ball" | "foul" | "in_play");
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Log Pitch</DialogTitle>
+        </DialogHeader>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <FormField
+                control={form.control}
+                name="pitchType"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Pitch Type</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-pitch-type">
+                          <SelectValue placeholder="Select pitch type..." />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="fastball">Fastball</SelectItem>
+                        <SelectItem value="slider">Slider</SelectItem>
+                        <SelectItem value="changeup">Changeup</SelectItem>
+                        <SelectItem value="curveball">Curveball</SelectItem>
+                        <SelectItem value="knuckleball">Knuckleball</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="velocity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Velocity (MPH)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="85"
+                        min="40"
+                        max="110"
+                        data-testid="input-velocity"
+                        {...field}
+                        onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
+                        value={field.value || ""}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <FormLabel>Umpire Call</FormLabel>
+                <div className="grid grid-cols-2 gap-3 mt-2">
+                  {["strike", "ball", "foul", "in_play"].map((call) => (
+                    <Button
+                      key={call}
+                      type="button"
+                      variant="outline"
+                      className={`${
+                        selectedCall === call
+                          ? "bg-baseball-green-500 text-white border-baseball-green-500"
+                          : "border-gray-300 hover:bg-gray-50"
+                      }`}
+                      onClick={() => handleCallSelect(call)}
+                      data-testid={`button-call-${call}`}
+                    >
+                      {call.charAt(0).toUpperCase() + call.slice(1)}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <FormLabel>Strike Zone Location</FormLabel>
+                <div className="grid grid-cols-3 gap-1 w-32 mt-2">
+                  {STRIKE_ZONES.map((zone) => (
+                    <Button
+                      key={zone.id}
+                      type="button"
+                      variant="outline"
+                      className={`w-10 h-10 text-xs font-medium ${
+                        selectedZone === zone.id
+                          ? "bg-baseball-green-500 text-white border-baseball-green-500"
+                          : "border-gray-300 hover:bg-baseball-green-100"
+                      }`}
+                      onClick={() => handleZoneSelect(zone.id)}
+                      data-testid={`button-zone-${zone.id}`}
+                    >
+                      {zone.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <FormField
+              control={form.control}
+              name="result"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Result (if applicable)</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger data-testid="select-result">
+                        <SelectValue placeholder="Select result..." />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="single">Single</SelectItem>
+                      <SelectItem value="double">Double</SelectItem>
+                      <SelectItem value="triple">Triple</SelectItem>
+                      <SelectItem value="homerun">Home Run</SelectItem>
+                      <SelectItem value="strikeout">Strikeout</SelectItem>
+                      <SelectItem value="walk">Walk</SelectItem>
+                      <SelectItem value="groundout">Ground Out</SelectItem>
+                      <SelectItem value="flyout">Fly Out</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex justify-end space-x-4 pt-4">
+              <Button type="button" variant="outline" onClick={onClose} data-testid="button-cancel">
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={logPitchMutation.isPending}
+                className="bg-baseball-green-600 hover:bg-baseball-green-700"
+                data-testid="button-save-pitch"
+              >
+                <i className="fas fa-save mr-2"></i>
+                {logPitchMutation.isPending ? "Saving..." : "Log Pitch"}
+              </Button>
+            </div>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

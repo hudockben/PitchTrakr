@@ -1,0 +1,201 @@
+import { sql } from 'drizzle-orm';
+import {
+  index,
+  jsonb,
+  pgTable,
+  timestamp,
+  varchar,
+  text,
+  integer,
+  decimal,
+  boolean,
+  primaryKey
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+import { relations } from "drizzle-orm";
+
+// Session storage table (required for Replit Auth)
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table (required for Replit Auth)
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  role: varchar("role", { enum: ["coach", "player", "admin"] }).notNull().default("player"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const teams = pgTable("teams", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  coachId: varchar("coach_id").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const teamPlayers = pgTable("team_players", {
+  teamId: varchar("team_id").references(() => teams.id).notNull(),
+  playerId: varchar("player_id").references(() => users.id).notNull(),
+  position: varchar("position"),
+  jerseyNumber: integer("jersey_number"),
+  joinedAt: timestamp("joined_at").defaultNow(),
+}, (table) => ({
+  pk: primaryKey({ columns: [table.teamId, table.playerId] })
+}));
+
+export const games = pgTable("games", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  teamId: varchar("team_id").references(() => teams.id).notNull(),
+  opponent: varchar("opponent").notNull(),
+  gameDate: timestamp("game_date").notNull(),
+  homeTeam: boolean("home_team").default(true),
+  finalScore: varchar("final_score"), // "7-4" format
+  status: varchar("status", { enum: ["scheduled", "live", "completed"] }).default("scheduled"),
+  inning: integer("inning").default(1),
+  halfInning: varchar("half_inning", { enum: ["top", "bottom"] }).default("top"),
+  outs: integer("outs").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const atBats = pgTable("at_bats", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  gameId: varchar("game_id").references(() => games.id).notNull(),
+  batterId: varchar("batter_id").references(() => users.id).notNull(),
+  pitcherId: varchar("pitcher_id").references(() => users.id).notNull(),
+  inning: integer("inning").notNull(),
+  halfInning: varchar("half_inning", { enum: ["top", "bottom"] }).notNull(),
+  outs: integer("outs").notNull(),
+  result: varchar("result"), // "single", "strikeout", etc.
+  runnersOnBase: jsonb("runners_on_base"), // JSON array of base positions
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const pitches = pgTable("pitches", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  atBatId: varchar("at_bat_id").references(() => atBats.id).notNull(),
+  pitchNumber: integer("pitch_number").notNull(), // sequence in at-bat
+  pitchType: varchar("pitch_type").notNull(), // "fastball", "slider", etc.
+  velocity: decimal("velocity", { precision: 4, scale: 1 }), // MPH
+  location: varchar("location"), // strike zone (1-9) or coordinates
+  umpireCall: varchar("umpire_call", { enum: ["strike", "ball", "foul", "in_play"] }).notNull(),
+  result: varchar("result"), // "single", "strikeout", etc. if pitch ends at-bat
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Relations
+export const usersRelations = relations(users, ({ many }) => ({
+  teams: many(teams),
+  teamMemberships: many(teamPlayers),
+  batterAtBats: many(atBats, { relationName: "batter" }),
+  pitcherAtBats: many(atBats, { relationName: "pitcher" }),
+}));
+
+export const teamsRelations = relations(teams, ({ one, many }) => ({
+  coach: one(users, {
+    fields: [teams.coachId],
+    references: [users.id],
+  }),
+  players: many(teamPlayers),
+  games: many(games),
+}));
+
+export const teamPlayersRelations = relations(teamPlayers, ({ one }) => ({
+  team: one(teams, {
+    fields: [teamPlayers.teamId],
+    references: [teams.id],
+  }),
+  player: one(users, {
+    fields: [teamPlayers.playerId],
+    references: [users.id],
+  }),
+}));
+
+export const gamesRelations = relations(games, ({ one, many }) => ({
+  team: one(teams, {
+    fields: [games.teamId],
+    references: [teams.id],
+  }),
+  atBats: many(atBats),
+}));
+
+export const atBatsRelations = relations(atBats, ({ one, many }) => ({
+  game: one(games, {
+    fields: [atBats.gameId],
+    references: [games.id],
+  }),
+  batter: one(users, {
+    fields: [atBats.batterId],
+    references: [users.id],
+    relationName: "batter",
+  }),
+  pitcher: one(users, {
+    fields: [atBats.pitcherId],
+    references: [users.id],
+    relationName: "pitcher",
+  }),
+  pitches: many(pitches),
+}));
+
+export const pitchesRelations = relations(pitches, ({ one }) => ({
+  atBat: one(atBats, {
+    fields: [pitches.atBatId],
+    references: [atBats.id],
+  }),
+}));
+
+// Insert schemas
+export const upsertUserSchema = createInsertSchema(users).omit({ 
+  createdAt: true, 
+  updatedAt: true 
+});
+
+export const insertTeamSchema = createInsertSchema(teams).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+export const insertGameSchema = createInsertSchema(games).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+export const insertAtBatSchema = createInsertSchema(atBats).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+export const insertPitchSchema = createInsertSchema(pitches).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+export const insertTeamPlayerSchema = createInsertSchema(teamPlayers).omit({ 
+  joinedAt: true 
+});
+
+// Types
+export type UpsertUser = z.infer<typeof upsertUserSchema>;
+export type User = typeof users.$inferSelect;
+export type Team = typeof teams.$inferSelect;
+export type InsertTeam = z.infer<typeof insertTeamSchema>;
+export type Game = typeof games.$inferSelect;
+export type InsertGame = z.infer<typeof insertGameSchema>;
+export type AtBat = typeof atBats.$inferSelect;
+export type InsertAtBat = z.infer<typeof insertAtBatSchema>;
+export type Pitch = typeof pitches.$inferSelect;
+export type InsertPitch = z.infer<typeof insertPitchSchema>;
+export type TeamPlayer = typeof teamPlayers.$inferSelect;
+export type InsertTeamPlayer = z.infer<typeof insertTeamPlayerSchema>;

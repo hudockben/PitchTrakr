@@ -1,0 +1,229 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { insertTeamSchema, insertGameSchema, insertAtBatSchema, insertPitchSchema, insertTeamPlayerSchema } from "@shared/schema";
+import { z } from "zod";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Team routes
+  app.post('/api/teams', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const teamData = insertTeamSchema.parse({ ...req.body, coachId: userId });
+      const team = await storage.createTeam(teamData);
+      res.json(team);
+    } catch (error) {
+      console.error("Error creating team:", error);
+      res.status(500).json({ message: "Failed to create team" });
+    }
+  });
+
+  app.get('/api/teams', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const teams = await storage.getTeamsByCoach(userId);
+      res.json(teams);
+    } catch (error) {
+      console.error("Error fetching teams:", error);
+      res.status(500).json({ message: "Failed to fetch teams" });
+    }
+  });
+
+  app.get('/api/teams/:id', isAuthenticated, async (req, res) => {
+    try {
+      const team = await storage.getTeam(req.params.id);
+      if (!team) {
+        return res.status(404).json({ message: "Team not found" });
+      }
+      res.json(team);
+    } catch (error) {
+      console.error("Error fetching team:", error);
+      res.status(500).json({ message: "Failed to fetch team" });
+    }
+  });
+
+  app.get('/api/teams/:id/players', isAuthenticated, async (req, res) => {
+    try {
+      const players = await storage.getTeamPlayers(req.params.id);
+      res.json(players);
+    } catch (error) {
+      console.error("Error fetching team players:", error);
+      res.status(500).json({ message: "Failed to fetch team players" });
+    }
+  });
+
+  app.post('/api/teams/:id/players', isAuthenticated, async (req, res) => {
+    try {
+      const teamPlayerData = insertTeamPlayerSchema.parse({
+        ...req.body,
+        teamId: req.params.id,
+      });
+      const teamPlayer = await storage.addPlayerToTeam(teamPlayerData);
+      res.json(teamPlayer);
+    } catch (error) {
+      console.error("Error adding player to team:", error);
+      res.status(500).json({ message: "Failed to add player to team" });
+    }
+  });
+
+  app.get('/api/teams/:id/stats', isAuthenticated, async (req, res) => {
+    try {
+      const stats = await storage.getTeamStats(req.params.id);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching team stats:", error);
+      res.status(500).json({ message: "Failed to fetch team stats" });
+    }
+  });
+
+  // Game routes
+  app.post('/api/games', isAuthenticated, async (req, res) => {
+    try {
+      const gameData = insertGameSchema.parse(req.body);
+      const game = await storage.createGame(gameData);
+      res.json(game);
+    } catch (error) {
+      console.error("Error creating game:", error);
+      res.status(500).json({ message: "Failed to create game" });
+    }
+  });
+
+  app.get('/api/teams/:teamId/games', isAuthenticated, async (req, res) => {
+    try {
+      const games = await storage.getGamesByTeam(req.params.teamId);
+      res.json(games);
+    } catch (error) {
+      console.error("Error fetching games:", error);
+      res.status(500).json({ message: "Failed to fetch games" });
+    }
+  });
+
+  app.get('/api/games/:id', isAuthenticated, async (req, res) => {
+    try {
+      const game = await storage.getGame(req.params.id);
+      if (!game) {
+        return res.status(404).json({ message: "Game not found" });
+      }
+      res.json(game);
+    } catch (error) {
+      console.error("Error fetching game:", error);
+      res.status(500).json({ message: "Failed to fetch game" });
+    }
+  });
+
+  app.patch('/api/games/:id', isAuthenticated, async (req, res) => {
+    try {
+      const updates = req.body;
+      const game = await storage.updateGame(req.params.id, updates);
+      res.json(game);
+    } catch (error) {
+      console.error("Error updating game:", error);
+      res.status(500).json({ message: "Failed to update game" });
+    }
+  });
+
+  app.get('/api/teams/:teamId/games/live', isAuthenticated, async (req, res) => {
+    try {
+      const liveGames = await storage.getLiveGames(req.params.teamId);
+      res.json(liveGames);
+    } catch (error) {
+      console.error("Error fetching live games:", error);
+      res.status(500).json({ message: "Failed to fetch live games" });
+    }
+  });
+
+  // At-bat routes
+  app.post('/api/at-bats', isAuthenticated, async (req, res) => {
+    try {
+      const atBatData = insertAtBatSchema.parse(req.body);
+      const atBat = await storage.createAtBat(atBatData);
+      res.json(atBat);
+    } catch (error) {
+      console.error("Error creating at-bat:", error);
+      res.status(500).json({ message: "Failed to create at-bat" });
+    }
+  });
+
+  app.get('/api/games/:gameId/at-bats', isAuthenticated, async (req, res) => {
+    try {
+      const atBats = await storage.getAtBatsByGame(req.params.gameId);
+      res.json(atBats);
+    } catch (error) {
+      console.error("Error fetching at-bats:", error);
+      res.status(500).json({ message: "Failed to fetch at-bats" });
+    }
+  });
+
+  app.patch('/api/at-bats/:id', isAuthenticated, async (req, res) => {
+    try {
+      const updates = req.body;
+      const atBat = await storage.updateAtBat(req.params.id, updates);
+      res.json(atBat);
+    } catch (error) {
+      console.error("Error updating at-bat:", error);
+      res.status(500).json({ message: "Failed to update at-bat" });
+    }
+  });
+
+  // Pitch routes
+  app.post('/api/pitches', isAuthenticated, async (req, res) => {
+    try {
+      const pitchData = insertPitchSchema.parse(req.body);
+      const pitch = await storage.createPitch(pitchData);
+      res.json(pitch);
+    } catch (error) {
+      console.error("Error creating pitch:", error);
+      res.status(500).json({ message: "Failed to create pitch" });
+    }
+  });
+
+  app.get('/api/at-bats/:atBatId/pitches', isAuthenticated, async (req, res) => {
+    try {
+      const pitches = await storage.getPitchesByAtBat(req.params.atBatId);
+      res.json(pitches);
+    } catch (error) {
+      console.error("Error fetching pitches:", error);
+      res.status(500).json({ message: "Failed to fetch pitches" });
+    }
+  });
+
+  app.get('/api/games/:gameId/pitches', isAuthenticated, async (req, res) => {
+    try {
+      const pitches = await storage.getPitchesByGame(req.params.gameId);
+      res.json(pitches);
+    } catch (error) {
+      console.error("Error fetching game pitches:", error);
+      res.status(500).json({ message: "Failed to fetch game pitches" });
+    }
+  });
+
+  // Player stats
+  app.get('/api/players/:id/stats', isAuthenticated, async (req, res) => {
+    try {
+      const stats = await storage.getPlayerStats(req.params.id);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching player stats:", error);
+      res.status(500).json({ message: "Failed to fetch player stats" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

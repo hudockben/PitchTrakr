@@ -1,0 +1,31 @@
+# Overview
+
+PitchTrak is a comprehensive baseball pitch tracking and analytics platform designed for coaches to manage teams, log games in real-time, and analyze player performance. The application provides live pitch-by-pitch tracking during games, strike zone heatmaps, player statistics, and team management capabilities. Built as a full-stack application with modern web technologies, it enables coaches to capture detailed game data and generate insights to improve player development.
+
+# User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+# System Architecture
+
+## Frontend Architecture
+The client is built with React and TypeScript, using Vite as the build tool and development server. The UI implements a modern design system using shadcn/ui components built on top of Radix UI primitives and styled with Tailwind CSS. The application uses Wouter for client-side routing and TanStack React Query for server state management and caching. The frontend follows a component-based architecture with reusable UI components, custom hooks for authentication and mobile detection, and separate pages for different application views (dashboard, games, players).
+
+## Backend Architecture
+The server is built with Express.js and TypeScript, implementing a RESTful API structure. The application uses session-based authentication integrated with Replit's OpenID Connect (OIDC) authentication system. API routes are organized by feature (teams, games, players, authentication) with middleware for authentication and request logging. The server implements a storage layer abstraction that defines interfaces for all database operations, making it easy to swap database implementations if needed.
+
+## Data Storage
+The application uses PostgreSQL as the primary database with Drizzle ORM for type-safe database interactions. The database schema is defined in TypeScript and includes tables for users, teams, games, at-bats, pitches, team players, and sessions. Drizzle provides automatic TypeScript type generation from the schema and handles migrations. The database connection uses Neon's serverless PostgreSQL adapter for improved performance and scalability.
+
+## Authentication and Authorization
+Authentication is handled through Replit's OIDC system using Passport.js with the OpenID Connect strategy. User sessions are stored in PostgreSQL using connect-pg-simple for session persistence. The system supports role-based access (coach, player, admin) and implements middleware to protect API routes requiring authentication. Session management includes automatic token refresh and proper session cleanup.
+
+## External Dependencies
+The application integrates with several external services and libraries:
+- **Neon Database**: Serverless PostgreSQL hosting with WebSocket support for real-time connections
+- **Replit Authentication**: OpenID Connect integration for user authentication and identity management
+- **shadcn/ui Component Library**: Pre-built accessible UI components based on Radix UI primitives
+- **TanStack React Query**: Server state management with caching, background updates, and optimistic updates
+- **Tailwind CSS**: Utility-first CSS framework for styling with custom design tokens and theme configuration
+- **Font Awesome**: Icon library for consistent iconography throughout the application
+- **Google Fonts**: Web fonts including Architects Daughter, DM Sans, Fira Code, and Geist Mono for typography
