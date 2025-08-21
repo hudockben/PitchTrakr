@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -51,6 +52,7 @@ export default function Clubhouse() {
   const [editingStaff, setEditingStaff] = useState<TeamStaff | null>(null);
   const [isEditStaffDialogOpen, setIsEditStaffDialogOpen] = useState(false);
   const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
+  const [selectedPlayerId, setSelectedPlayerId] = useState<string>("");
 
   const editForm = useForm<EditTeamFormData>({
     resolver: zodResolver(editTeamSchema),
@@ -479,6 +481,9 @@ export default function Clubhouse() {
     );
   }
 
+  // Helper function to find selected player
+  const selectedPlayer = selectedPlayerId ? players?.find(p => p.id === selectedPlayerId) : null;
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
@@ -496,99 +501,9 @@ export default function Clubhouse() {
               </div>
             </div>
 
-            {/* Teams Section */}
-            <div className="mb-12">
-              <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                <i className="fas fa-users mr-2 text-baseball-green-600"></i>
-                Teams
-              </h2>
-
-              {!teams || teams.length === 0 ? (
-                <div className="text-center py-12">
-                  <i className="fas fa-users text-6xl text-gray-300 mb-4"></i>
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">No Teams Found</h3>
-                  <p className="text-gray-600 mb-6">Create your first team to get started.</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {teams.map((team) => (
-                    <Card key={team.id} data-testid={`card-team-${team.id}`}>
-                      <CardHeader>
-                        <CardTitle className="flex items-center justify-between">
-                          <span data-testid={`team-name-${team.id}`}>{team.name}</span>
-                          {selectedTeam?.id === team.id && (
-                            <span className="text-xs bg-baseball-green-100 text-baseball-green-700 px-2 py-1 rounded-full">
-                              Active
-                            </span>
-                          )}
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="space-y-2">
-                          {team.description && (
-                            <p className="text-sm text-gray-600" data-testid={`team-description-${team.id}`}>
-                              <i className="fas fa-info-circle mr-2"></i>
-                              {team.description}
-                            </p>
-                          )}
-                          <p className="text-xs text-gray-500" data-testid={`team-created-${team.id}`}>
-                            Created {team.createdAt ? new Date(team.createdAt).toLocaleDateString() : 'Recently'}
-                          </p>
-                        </div>
-                        
-                        <div className="flex space-x-2 pt-4">
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            onClick={() => handleEditTeam(team)}
-                            className="flex-1"
-                            data-testid={`button-edit-team-${team.id}`}
-                          >
-                            <i className="fas fa-edit mr-1"></i>
-                            Edit
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button 
-                                size="sm" 
-                                variant="outline"
-                                className="flex-1 text-red-600 hover:text-red-700 hover:bg-red-50"
-                                data-testid={`button-delete-team-${team.id}`}
-                              >
-                                <i className="fas fa-trash mr-1"></i>
-                                Delete
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Delete Team</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Are you sure you want to delete "{team.name}"? This will permanently delete the team, all its players, and all associated games. This action cannot be undone.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction 
-                                  onClick={() => handleDeleteTeam(team.id)}
-                                  className="bg-red-600 hover:bg-red-700"
-                                  data-testid={`button-confirm-delete-team-${team.id}`}
-                                >
-                                  Delete Team
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Roster Section */}
+            {/* Roster Section - Moved to top */}
             {selectedTeam && (
-              <div>
+              <div className="mb-12">
                 <div className="flex justify-between items-center mb-6">
                   <h2 className="text-2xl font-bold text-gray-900">
                     <i className="fas fa-users-cog mr-2 text-baseball-green-600"></i>
@@ -701,37 +616,81 @@ export default function Clubhouse() {
                     <p className="text-gray-600 mb-6">Add your first player to build your team roster.</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {players.map((teamPlayer, index) => (
-                      <Card key={teamPlayer.playerId || `player-${index}`} data-testid={`card-player-${teamPlayer.playerId || index}`}>
-                        <CardContent className="p-6">
-                          <div className="flex items-center space-x-4">
-                            {teamPlayer.jerseyNumber && (
-                              <div className="w-12 h-12 bg-baseball-green-100 rounded-full flex items-center justify-center">
-                                <span className="text-lg font-bold text-baseball-green-700" data-testid={`jersey-${teamPlayer.playerId || index}`}>
-                                  {teamPlayer.jerseyNumber}
-                                </span>
-                              </div>
-                            )}
-                            <div className="flex-1">
-                              <h3 className="font-semibold text-gray-900" data-testid={`name-${teamPlayer.playerId || index}`}>
-                                {teamPlayer.playerName || 'Unknown Player'}
-                              </h3>
-                              {teamPlayer.position && (
-                                <p className="text-sm text-gray-600" data-testid={`position-${teamPlayer.playerId || index}`}>
-                                  {teamPlayer.position}
-                                </p>
+                  <div className="space-y-6">
+                    {/* Player Dropdown */}
+                    <div className="bg-white rounded-lg border p-4">
+                      <div className="flex items-center space-x-4 mb-4">
+                        <div className="flex-1">
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Select Player
+                          </label>
+                          <Select
+                            value={selectedPlayerId}
+                            onValueChange={setSelectedPlayerId}
+                          >
+                            <SelectTrigger className="w-full" data-testid="select-player">
+                              <SelectValue placeholder="Choose a player to view details..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {players.map((teamPlayer, index) => (
+                                <SelectItem 
+                                  key={teamPlayer.playerId || `player-${index}`} 
+                                  value={teamPlayer.id}
+                                  data-testid={`player-option-${teamPlayer.id}`}
+                                >
+                                  <div className="flex items-center space-x-2">
+                                    {teamPlayer.jerseyNumber && (
+                                      <span className="bg-baseball-green-100 text-baseball-green-700 px-2 py-1 rounded text-sm font-bold">
+                                        #{teamPlayer.jerseyNumber}
+                                      </span>
+                                    )}
+                                    <span>{teamPlayer.playerName || 'Unknown Player'}</span>
+                                    {teamPlayer.position && (
+                                      <span className="text-gray-500 text-sm">({teamPlayer.position})</span>
+                                    )}
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {players.length} {players.length === 1 ? 'player' : 'players'}
+                        </div>
+                      </div>
+                      
+                      {/* Selected Player Details */}
+                      {selectedPlayer && (
+                        <div className="border-t pt-4">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center space-x-4">
+                              {selectedPlayer.jerseyNumber && (
+                                <div className="w-12 h-12 bg-baseball-green-100 rounded-full flex items-center justify-center">
+                                  <span className="text-lg font-bold text-baseball-green-700">
+                                    {selectedPlayer.jerseyNumber}
+                                  </span>
+                                </div>
                               )}
-                              <p className="text-xs text-gray-500" data-testid={`joined-${teamPlayer.playerId || index}`}>
-                                Joined {teamPlayer.joinedAt ? new Date(teamPlayer.joinedAt).toLocaleDateString() : 'Recently'}
-                              </p>
+                              <div>
+                                <h3 className="font-semibold text-gray-900 text-lg" data-testid={`selected-player-name`}>
+                                  {selectedPlayer.playerName || 'Unknown Player'}
+                                </h3>
+                                {selectedPlayer.position && (
+                                  <p className="text-sm text-gray-600" data-testid={`selected-player-position`}>
+                                    Position: {selectedPlayer.position}
+                                  </p>
+                                )}
+                                <p className="text-xs text-gray-500" data-testid={`selected-player-joined`}>
+                                  Joined {selectedPlayer.joinedAt ? new Date(selectedPlayer.joinedAt).toLocaleDateString() : 'Recently'}
+                                </p>
+                              </div>
                             </div>
-                            <div className="flex flex-col space-y-2">
+                            <div className="flex space-x-2">
                               <Button 
                                 size="sm" 
                                 variant="outline"
-                                onClick={() => handleEditPlayer(teamPlayer)}
-                                data-testid={`button-edit-player-${teamPlayer.id}`}
+                                onClick={() => handleEditPlayer(selectedPlayer)}
+                                data-testid={`button-edit-selected-player`}
                               >
                                 <i className="fas fa-edit mr-1"></i>
                                 Edit
@@ -742,23 +701,23 @@ export default function Clubhouse() {
                                     size="sm" 
                                     variant="outline"
                                     className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                                    data-testid={`button-delete-player-${teamPlayer.id}`}
+                                    data-testid={`button-delete-selected-player`}
                                   >
                                     <i className="fas fa-trash mr-1"></i>
-                                    Delete
+                                    Remove
                                   </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>
                                   <AlertDialogHeader>
                                     <AlertDialogTitle>Remove Player</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                      Are you sure you want to remove {teamPlayer.playerName} from the team? This action cannot be undone.
+                                      Are you sure you want to remove {selectedPlayer.playerName} from the team? This action cannot be undone.
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
                                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                                     <AlertDialogAction 
-                                      onClick={() => handleDeletePlayer(teamPlayer.id)}
+                                      onClick={() => handleDeletePlayer(selectedPlayer.id)}
                                       className="bg-red-600 hover:bg-red-700"
                                     >
                                       Remove Player
@@ -768,13 +727,104 @@ export default function Clubhouse() {
                               </AlertDialog>
                             </div>
                           </div>
-                        </CardContent>
-                      </Card>
-                    ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
             )}
+
+            {/* Teams Section */}
+            <div className="mb-12">
+              <h2 className="text-2xl font-bold text-gray-900 mb-6">
+                <i className="fas fa-users mr-2 text-baseball-green-600"></i>
+                Teams
+              </h2>
+
+              {!teams || teams.length === 0 ? (
+                <div className="text-center py-12">
+                  <i className="fas fa-users text-6xl text-gray-300 mb-4"></i>
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">No Teams Found</h3>
+                  <p className="text-gray-600 mb-6">Create your first team to get started.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {teams.map((team) => (
+                    <Card key={team.id} data-testid={`card-team-${team.id}`}>
+                      <CardHeader>
+                        <CardTitle className="flex items-center justify-between">
+                          <span data-testid={`team-name-${team.id}`}>{team.name}</span>
+                          {selectedTeam?.id === team.id && (
+                            <span className="text-xs bg-baseball-green-100 text-baseball-green-700 px-2 py-1 rounded-full">
+                              Active
+                            </span>
+                          )}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                          {team.description && (
+                            <p className="text-sm text-gray-600" data-testid={`team-description-${team.id}`}>
+                              <i className="fas fa-info-circle mr-2"></i>
+                              {team.description}
+                            </p>
+                          )}
+                          <p className="text-xs text-gray-500" data-testid={`team-created-${team.id}`}>
+                            Created {team.createdAt ? new Date(team.createdAt).toLocaleDateString() : 'Recently'}
+                          </p>
+                        </div>
+                        
+                        <div className="flex space-x-2 pt-4">
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => handleEditTeam(team)}
+                            className="flex-1"
+                            data-testid={`button-edit-team-${team.id}`}
+                          >
+                            <i className="fas fa-edit mr-1"></i>
+                            Edit
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                className="flex-1 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                data-testid={`button-delete-team-${team.id}`}
+                              >
+                                <i className="fas fa-trash mr-1"></i>
+                                Delete
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete Team</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Are you sure you want to delete "{team.name}"? This will permanently delete the team, all its players, and all associated games. This action cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction 
+                                  onClick={() => handleDeleteTeam(team.id)}
+                                  className="bg-red-600 hover:bg-red-700"
+                                  data-testid={`button-confirm-delete-team-${team.id}`}
+                                >
+                                  Delete Team
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+
 
             {/* Staff Section */}
             {selectedTeam && (
