@@ -18,6 +18,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertGameSchema } from "@shared/schema";
 import { z } from "zod";
+import LineupSetupModal from "@/components/game/lineup-setup-modal";
 
 const createGameSchema = insertGameSchema.omit({ teamId: true }).extend({
   gameDate: z.string(),
@@ -30,6 +31,8 @@ export default function Games() {
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [lineupGameId, setLineupGameId] = useState<string>("");
+  const [isLineupModalOpen, setIsLineupModalOpen] = useState(false);
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -100,36 +103,10 @@ export default function Games() {
     },
   });
 
-  const startGameMutation = useMutation({
-    mutationFn: async (gameId: string) => {
-      await apiRequest("PATCH", `/api/games/${gameId}`, { status: "live" });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games"] });
-      toast({
-        title: "Success",
-        description: "Game started successfully",
-      });
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to start game",
-        variant: "destructive",
-      });
-    },
-  });
+  const handleStartGameClick = (gameId: string) => {
+    setLineupGameId(gameId);
+    setIsLineupModalOpen(true);
+  };
 
   if (isLoading) {
     return (
@@ -314,8 +291,7 @@ export default function Games() {
                           )}
                           {game.status === "scheduled" && (
                             <Button
-                              onClick={() => startGameMutation.mutate(game.id)}
-                              disabled={startGameMutation.isPending}
+                              onClick={() => handleStartGameClick(game.id)}
                               className="bg-baseball-green-600 hover:bg-baseball-green-700"
                               data-testid={`button-start-game-${game.id}`}
                             >
@@ -332,6 +308,14 @@ export default function Games() {
           </div>
         </main>
       </div>
+      
+      {/* Lineup Setup Modal */}
+      <LineupSetupModal
+        isOpen={isLineupModalOpen}
+        onClose={() => setIsLineupModalOpen(false)}
+        gameId={lineupGameId}
+        teamId={selectedTeam?.id || ""}
+      />
     </div>
   );
 }

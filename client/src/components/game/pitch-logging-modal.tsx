@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import type { TeamPlayer } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,9 @@ interface PitchLoggingModalProps {
   isOpen: boolean;
   onClose: () => void;
   gameId: string;
+  currentBatterIndex: number;
+  currentPitcher: string;
+  teamId: string;
 }
 
 const STRIKE_ZONES = [
@@ -41,11 +45,33 @@ const STRIKE_ZONES = [
   { id: "9", label: "9", position: "bottom-right" },
 ];
 
-export default function PitchLoggingModal({ isOpen, onClose, gameId }: PitchLoggingModalProps) {
+export default function PitchLoggingModal({ 
+  isOpen, 
+  onClose, 
+  gameId, 
+  currentBatterIndex, 
+  currentPitcher, 
+  teamId 
+}: PitchLoggingModalProps) {
   const { toast } = useToast();
   const { user } = useAuth();
   const [selectedZone, setSelectedZone] = useState<string>("");
   const [selectedCall, setSelectedCall] = useState<string>("");
+
+  const { data: players } = useQuery<TeamPlayer[]>({
+    queryKey: ["/api/teams", teamId, "players"],
+    enabled: !!teamId && isOpen,
+    retry: false,
+  });
+
+  const { data: game } = useQuery({
+    queryKey: ["/api/games", gameId],
+    enabled: !!gameId && isOpen,
+    retry: false,
+  });
+
+  const lineup = (game as any)?.lineup;
+  const currentBatterId = lineup?.battingOrder?.[currentBatterIndex];
 
   const form = useForm<PitchFormData>({
     resolver: zodResolver(pitchSchema),
@@ -61,11 +87,19 @@ export default function PitchLoggingModal({ isOpen, onClose, gameId }: PitchLogg
       const gameResponse = await apiRequest("GET", `/api/games/${gameId}`);
       const game = await gameResponse.json();
       
+      // Get current lineup from the game
+      const lineup = (game as any)?.lineup;
+      const currentBatterId = lineup?.battingOrder?.[currentBatterIndex];
+      
+      if (!currentBatterId || !currentPitcher) {
+        throw new Error("Please select both current batter and pitcher before logging pitches");
+      }
+
       // First create an at-bat record for this pitch
       const atBatData = {
         gameId,
-        batterId: user?.id || "unknown", // Use current user as placeholder batter
-        pitcherId: user?.id || "unknown", // Use current user as placeholder pitcher  
+        batterId: currentBatterId, // Use actual selected batter
+        pitcherId: currentPitcher, // Use actual selected pitcher
         inning: game.inning || 1,
         halfInning: game.halfInning || "top",
         outs: game.outs || 0,
@@ -144,6 +178,17 @@ export default function PitchLoggingModal({ isOpen, onClose, gameId }: PitchLogg
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Log Pitch</DialogTitle>
+          {/* Current Player Info */}
+          <div className="text-sm text-gray-600 mt-2">
+            <div className="flex justify-between">
+              <span>
+                <strong>Batter #{currentBatterIndex + 1}:</strong> {players?.find(p => p.id === currentBatterId)?.playerName || "Not selected"}
+              </span>
+              <span>
+                <strong>Pitcher:</strong> {players?.find(p => p.id === currentPitcher)?.playerName || "Not selected"}
+              </span>
+            </div>
+          </div>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">

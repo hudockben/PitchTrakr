@@ -1,23 +1,46 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import type { Game } from "@shared/schema";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import type { Game, TeamPlayer } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import PitchLoggingModal from "./pitch-logging-modal";
+import PlayerSubstitutionModal from "./player-substitution-modal";
 
 interface LiveGameTrackerProps {
   teamId: string;
 }
 
 export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
+  const { toast } = useToast();
   const [isPitchModalOpen, setIsPitchModalOpen] = useState(false);
+  const [isSubstitutionModalOpen, setIsSubstitutionModalOpen] = useState(false);
+  const [currentBatterIndex, setCurrentBatterIndex] = useState(0);
+  const [currentPitcher, setCurrentPitcher] = useState("");
 
   const { data: liveGames } = useQuery<Game[]>({
     queryKey: ["/api/teams", teamId, "games", "live"],
     retry: false,
   });
 
+  const { data: players } = useQuery<TeamPlayer[]>({
+    queryKey: ["/api/teams", teamId, "players"],
+    enabled: !!teamId,
+    retry: false,
+  });
+
   const currentGame = liveGames?.[0];
+  
+  const updateGameStateMutation = useMutation({
+    mutationFn: async (updates: any) => {
+      await apiRequest("PATCH", `/api/games/${currentGame?.id}`, updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
+    },
+  });
 
   if (!currentGame) {
     return (
@@ -75,6 +98,60 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
             </div>
           </div>
 
+          {/* Current Players */}
+          <div className="bg-white rounded-lg p-4 mb-4">
+            <h4 className="font-semibold mb-3 flex items-center">
+              <i className="fas fa-users mr-2 text-baseball-green-600"></i>
+              Current Players
+            </h4>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Current Batter</label>
+                <Select 
+                  value={currentBatterIndex.toString()} 
+                  onValueChange={(value) => setCurrentBatterIndex(parseInt(value))}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select batter" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 9 }, (_, i) => (
+                      <SelectItem key={i} value={i.toString()}>
+                        {i + 1}. {players?.find(p => p.id === (currentGame as any)?.lineup?.battingOrder?.[i])?.playerName || "Not set"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Current Pitcher</label>
+                <Select value={currentPitcher} onValueChange={setCurrentPitcher}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select pitcher" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {players?.map((player) => (
+                      <SelectItem key={player.id} value={player.id!}>
+                        {player.playerName} ({player.position || "N/A"})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="mt-4 flex justify-end">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsSubstitutionModalOpen(true)}
+                className="text-blue-600 border-blue-600 hover:bg-blue-50"
+                data-testid="button-player-substitution"
+              >
+                <i className="fas fa-exchange-alt mr-1"></i>Substitutions
+              </Button>
+            </div>
+          </div>
+
           {/* Current At-Bat */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -111,6 +188,21 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
         isOpen={isPitchModalOpen}
         onClose={() => setIsPitchModalOpen(false)}
         gameId={currentGame.id}
+        currentBatterIndex={currentBatterIndex}
+        currentPitcher={currentPitcher}
+        teamId={teamId}
+      />
+
+      <PlayerSubstitutionModal
+        isOpen={isSubstitutionModalOpen}
+        onClose={() => setIsSubstitutionModalOpen(false)}
+        gameId={currentGame.id}
+        teamId={teamId}
+        currentLineup={(currentGame as any)?.lineup}
+        onLineupUpdate={(newLineup) => {
+          // This will be handled by cache invalidation from the mutation
+          queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
+        }}
       />
     </>
   );
