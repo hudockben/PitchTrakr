@@ -51,15 +51,14 @@ export const teams = pgTable("teams", {
 });
 
 export const teamPlayers = pgTable("team_players", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   teamId: varchar("team_id").references(() => teams.id).notNull(),
-  playerId: varchar("player_id").references(() => users.id),
-  playerName: varchar("player_name"), // For manual entry without user account
+  playerId: varchar("player_id").references(() => users.id), // nullable for manual entries
+  playerName: varchar("player_name"), // for manual player entries
   position: varchar("position"),
   jerseyNumber: integer("jersey_number"),
   joinedAt: timestamp("joined_at").defaultNow(),
-}, (table) => ({
-  pk: primaryKey({ columns: [table.teamId, table.playerId] })
-}));
+});
 
 export const games = pgTable("games", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

@@ -39,7 +39,7 @@ export interface IStorage {
   getTeamsByCoach(coachId: string): Promise<Team[]>;
   getTeam(id: string): Promise<Team | undefined>;
   addPlayerToTeam(teamPlayer: InsertTeamPlayer): Promise<TeamPlayer>;
-  getTeamPlayers(teamId: string): Promise<(TeamPlayer & { player: User })[]>;
+  getTeamPlayers(teamId: string): Promise<TeamPlayer[]>;
 
   // Game operations
   createGame(game: InsertGame): Promise<Game>;
@@ -143,19 +143,8 @@ export class DatabaseStorage implements IStorage {
     return newTeamPlayer;
   }
 
-  async getTeamPlayers(teamId: string): Promise<(TeamPlayer & { player: User })[]> {
-    return db
-      .select({
-        teamId: teamPlayers.teamId,
-        playerId: teamPlayers.playerId,
-        position: teamPlayers.position,
-        jerseyNumber: teamPlayers.jerseyNumber,
-        joinedAt: teamPlayers.joinedAt,
-        player: users,
-      })
-      .from(teamPlayers)
-      .innerJoin(users, eq(teamPlayers.playerId, users.id))
-      .where(eq(teamPlayers.teamId, teamId));
+  async getTeamPlayers(teamId: string): Promise<TeamPlayer[]> {
+    return db.select().from(teamPlayers).where(eq(teamPlayers.teamId, teamId));
   }
 
   // Game operations
