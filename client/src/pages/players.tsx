@@ -17,8 +17,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { insertTeamPlayerSchema } from "@shared/schema";
 import { z } from "zod";
 
-const addPlayerSchema = insertTeamPlayerSchema.extend({
+const addPlayerSchema = z.object({
   playerName: z.string().min(1, "Player name is required"),
+  position: z.string().optional(),
+  jerseyNumber: z.number().optional(),
 });
 
 type AddPlayerFormData = z.infer<typeof addPlayerSchema>;
@@ -134,6 +136,8 @@ export default function Players() {
   }
 
   const handleAddPlayer = (data: AddPlayerFormData) => {
+    console.log("Form data being submitted:", data);
+    console.log("Form errors:", form.formState.errors);
     addPlayerMutation.mutate(data);
   };
 
