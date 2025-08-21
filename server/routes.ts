@@ -185,8 +185,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const updates = {
         name: req.body.name,
-        sport: req.body.sport,
-        level: req.body.level,
+        description: req.body.description,
       };
       const updatedTeam = await storage.updateTeam(req.params.id, updates);
       res.json(updatedTeam);

@@ -7,6 +7,7 @@ export default function Sidebar() {
     { name: "Dashboard", href: "/", icon: "fas fa-chart-line" },
     { name: "Active Games", href: "/games", icon: "fas fa-gamepad" },
     { name: "Team Roster", href: "/players", icon: "fas fa-users" },
+    { name: "Clubhouse", href: "/clubhouse", icon: "fas fa-home" },
   ];
 
   const analytics = [
