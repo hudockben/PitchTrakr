@@ -18,7 +18,7 @@ import { insertTeamPlayerSchema } from "@shared/schema";
 import { z } from "zod";
 
 const addPlayerSchema = insertTeamPlayerSchema.extend({
-  playerEmail: z.string().email("Please enter a valid email address"),
+  playerName: z.string().min(1, "Player name is required"),
 });
 
 type AddPlayerFormData = z.infer<typeof addPlayerSchema>;
@@ -48,7 +48,7 @@ export default function Players() {
     retry: false,
   });
 
-  const { data: players, isLoading: playersLoading } = useQuery<(TeamPlayer & { player: User })[]>({
+  const { data: players, isLoading: playersLoading } = useQuery<(TeamPlayer & { player?: User })[]>({
     queryKey: ["/api/teams", teams?.[0]?.id, "players"],
     enabled: !!teams?.[0]?.id,
     retry: false,
@@ -59,7 +59,7 @@ export default function Players() {
     defaultValues: {
       position: "",
       jerseyNumber: undefined,
-      playerEmail: "",
+      playerName: "",
     },
   });
 
@@ -69,7 +69,7 @@ export default function Players() {
       // For now, we'll just create a placeholder user entry
       const playerData = {
         teamId: teams?.[0]?.id,
-        playerId: "placeholder-" + Date.now(), // This should be resolved from email lookup
+        playerName: data.playerName,
         position: data.position,
         jerseyNumber: data.jerseyNumber,
       };
@@ -163,15 +163,15 @@ export default function Players() {
                     <form onSubmit={form.handleSubmit(handleAddPlayer)} className="space-y-4">
                       <FormField
                         control={form.control}
-                        name="playerEmail"
+                        name="playerName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Player Email</FormLabel>
+                            <FormLabel>Player Name</FormLabel>
                             <FormControl>
                               <Input 
-                                type="email" 
-                                placeholder="player@example.com" 
-                                data-testid="input-player-email"
+                                type="text" 
+                                placeholder="John Smith" 
+                                data-testid="input-player-name"
                                 {...field} 
                               />
                             </FormControl>
@@ -244,28 +244,27 @@ export default function Players() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {players.map((teamPlayer: TeamPlayer & { player: User }) => (
-                  <Card key={`${teamPlayer.teamId}-${teamPlayer.playerId}`} data-testid={`card-player-${teamPlayer.playerId}`}>
+                {players.map((teamPlayer, index) => (
+                  <Card key={teamPlayer.playerId || `player-${index}`} data-testid={`card-player-${teamPlayer.playerId || index}`}>
                     <CardContent className="p-6">
                       <div className="flex items-center space-x-4">
                         {teamPlayer.jerseyNumber && (
                           <div className="w-12 h-12 bg-baseball-green-100 rounded-full flex items-center justify-center">
-                            <span className="text-lg font-bold text-baseball-green-700" data-testid={`jersey-${teamPlayer.playerId}`}>
+                            <span className="text-lg font-bold text-baseball-green-700" data-testid={`jersey-${teamPlayer.playerId || index}`}>
                               {teamPlayer.jerseyNumber}
                             </span>
                           </div>
                         )}
                         <div className="flex-1">
-                          <h3 className="font-semibold text-gray-900" data-testid={`name-${teamPlayer.playerId}`}>
-                            {teamPlayer.player?.firstName || teamPlayer.player?.email || "Unknown Player"}
-                            {teamPlayer.player?.lastName && ` ${teamPlayer.player.lastName}`}
+                          <h3 className="font-semibold text-gray-900" data-testid={`name-${teamPlayer.playerId || index}`}>
+                            {teamPlayer.playerName || (teamPlayer.player ? `${teamPlayer.player.firstName || ''} ${teamPlayer.player.lastName || ''}`.trim() : 'Unknown Player')}
                           </h3>
                           {teamPlayer.position && (
-                            <p className="text-sm text-gray-600" data-testid={`position-${teamPlayer.playerId}`}>
+                            <p className="text-sm text-gray-600" data-testid={`position-${teamPlayer.playerId || index}`}>
                               {teamPlayer.position}
                             </p>
                           )}
-                          <p className="text-xs text-gray-500" data-testid={`joined-${teamPlayer.playerId}`}>
+                          <p className="text-xs text-gray-500" data-testid={`joined-${teamPlayer.playerId || index}`}>
                             Joined {teamPlayer.joinedAt ? new Date(teamPlayer.joinedAt).toLocaleDateString() : 'Recently'}
                           </p>
                         </div>

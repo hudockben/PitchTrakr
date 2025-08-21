@@ -196,6 +196,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const teamPlayerData = insertTeamPlayerSchema.parse({
         ...req.body,
         teamId: req.params.id,
+        playerId: null, // For manually entered players
       });
       const teamPlayer = await storage.addPlayerToTeam(teamPlayerData);
       res.json(teamPlayer);

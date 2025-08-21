@@ -52,7 +52,8 @@ export const teams = pgTable("teams", {
 
 export const teamPlayers = pgTable("team_players", {
   teamId: varchar("team_id").references(() => teams.id).notNull(),
-  playerId: varchar("player_id").references(() => users.id).notNull(),
+  playerId: varchar("player_id").references(() => users.id),
+  playerName: varchar("player_name"), // For manual entry without user account
   position: varchar("position"),
   jerseyNumber: integer("jersey_number"),
   joinedAt: timestamp("joined_at").defaultNow(),
@@ -102,9 +103,6 @@ export const pitches = pgTable("pitches", {
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   teams: many(teams),
-  teamMemberships: many(teamPlayers),
-  batterAtBats: many(atBats, { relationName: "batter" }),
-  pitcherAtBats: many(atBats, { relationName: "pitcher" }),
 }));
 
 export const teamsRelations = relations(teams, ({ one, many }) => ({
