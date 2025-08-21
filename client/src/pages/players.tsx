@@ -11,6 +11,7 @@ import Sidebar from "@/components/layout/sidebar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { useForm } from "react-hook-form";
@@ -31,6 +32,8 @@ export default function Players() {
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingPlayer, setEditingPlayer] = useState<TeamPlayer | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -54,6 +57,15 @@ export default function Players() {
   });
 
   const form = useForm<AddPlayerFormData>({
+    resolver: zodResolver(addPlayerSchema),
+    defaultValues: {
+      position: "",
+      jerseyNumber: undefined,
+      playerName: "",
+    },
+  });
+
+  const editForm = useForm<AddPlayerFormData>({
     resolver: zodResolver(addPlayerSchema),
     defaultValues: {
       position: "",
@@ -132,8 +144,93 @@ export default function Players() {
     );
   }
 
+  const updatePlayerMutation = useMutation({
+    mutationFn: async (data: { id: string; updates: AddPlayerFormData }) => {
+      await apiRequest("PUT", `/api/players/${data.id}`, data.updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "players"] });
+      toast({
+        title: "Success",
+        description: "Player updated successfully",
+      });
+      setIsEditDialogOpen(false);
+      setEditingPlayer(null);
+      editForm.reset();
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to update player",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deletePlayerMutation = useMutation({
+    mutationFn: async (playerId: string) => {
+      await apiRequest("DELETE", `/api/players/${playerId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "players"] });
+      toast({
+        title: "Success",
+        description: "Player removed successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to remove player",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleAddPlayer = (data: AddPlayerFormData) => {
     addPlayerMutation.mutate(data);
+  };
+
+  const handleEditPlayer = (player: TeamPlayer) => {
+    setEditingPlayer(player);
+    editForm.reset({
+      playerName: player.playerName || "",
+      position: player.position || "",
+      jerseyNumber: player.jerseyNumber || undefined,
+    });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleUpdatePlayer = (data: AddPlayerFormData) => {
+    if (editingPlayer) {
+      updatePlayerMutation.mutate({ id: editingPlayer.id, updates: data });
+    }
+  };
+
+  const handleDeletePlayer = (playerId: string) => {
+    deletePlayerMutation.mutate(playerId);
   };
 
   return (
@@ -230,6 +327,92 @@ export default function Players() {
                   </Form>
                 </DialogContent>
               </Dialog>
+
+              {/* Edit Player Dialog */}
+              <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Edit Player</DialogTitle>
+                  </DialogHeader>
+                  <Form {...editForm}>
+                    <form onSubmit={editForm.handleSubmit(handleUpdatePlayer)} className="space-y-4">
+                      <FormField
+                        control={editForm.control}
+                        name="playerName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Player Name</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="text" 
+                                placeholder="John Smith" 
+                                data-testid="input-edit-player-name"
+                                {...field} 
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={editForm.control}
+                        name="position"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Position</FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="e.g., 1B, CF, RHP" 
+                                data-testid="input-edit-position"
+                                {...field} 
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={editForm.control}
+                        name="jerseyNumber"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Jersey Number (Optional)</FormLabel>
+                            <FormControl>
+                              <Input 
+                                type="number" 
+                                placeholder="12" 
+                                data-testid="input-edit-jersey-number"
+                                {...field}
+                                onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                                value={field.value || ""}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <div className="flex justify-end space-x-2">
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          onClick={() => setIsEditDialogOpen(false)} 
+                          data-testid="button-edit-cancel"
+                        >
+                          Cancel
+                        </Button>
+                        <Button 
+                          type="submit" 
+                          disabled={updatePlayerMutation.isPending}
+                          className="bg-baseball-green-600 hover:bg-baseball-green-700"
+                          data-testid="button-update-player-submit"
+                        >
+                          {updatePlayerMutation.isPending ? "Updating..." : "Update Player"}
+                        </Button>
+                      </div>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
             </div>
 
             {playersLoading ? (
@@ -268,6 +451,47 @@ export default function Players() {
                           <p className="text-xs text-gray-500" data-testid={`joined-${teamPlayer.playerId || index}`}>
                             Joined {teamPlayer.joinedAt ? new Date(teamPlayer.joinedAt).toLocaleDateString() : 'Recently'}
                           </p>
+                        </div>
+                        <div className="flex flex-col space-y-2">
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => handleEditPlayer(teamPlayer)}
+                            data-testid={`button-edit-player-${teamPlayer.id}`}
+                          >
+                            <i className="fas fa-edit mr-1"></i>
+                            Edit
+                          </Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                data-testid={`button-delete-player-${teamPlayer.id}`}
+                              >
+                                <i className="fas fa-trash mr-1"></i>
+                                Delete
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Remove Player</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Are you sure you want to remove {teamPlayer.playerName} from the team? This action cannot be undone.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction 
+                                  onClick={() => handleDeletePlayer(teamPlayer.id)}
+                                  className="bg-red-600 hover:bg-red-700"
+                                >
+                                  Remove Player
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         </div>
                       </div>
                     </CardContent>
