@@ -60,6 +60,15 @@ export const teamPlayers = pgTable("team_players", {
   joinedAt: timestamp("joined_at").defaultNow(),
 });
 
+export const teamStaff = pgTable("team_staff", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  teamId: varchar("team_id").references(() => teams.id).notNull(),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  role: varchar("role", { enum: ["coach", "assistant_coach", "manager", "staff"] }).notNull().default("staff"),
+  permissions: text("permissions").default("read"), // "read", "write", "admin"
+  joinedAt: timestamp("joined_at").defaultNow(),
+});
+
 export const games = pgTable("games", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   teamId: varchar("team_id").references(() => teams.id).notNull(),
@@ -102,6 +111,7 @@ export const pitches = pgTable("pitches", {
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   teams: many(teams),
+  staffRoles: many(teamStaff),
 }));
 
 export const teamsRelations = relations(teams, ({ one, many }) => ({
@@ -110,6 +120,7 @@ export const teamsRelations = relations(teams, ({ one, many }) => ({
     references: [users.id],
   }),
   players: many(teamPlayers),
+  staff: many(teamStaff),
   games: many(games),
 }));
 
@@ -120,6 +131,17 @@ export const teamPlayersRelations = relations(teamPlayers, ({ one }) => ({
   }),
   player: one(users, {
     fields: [teamPlayers.playerId],
+    references: [users.id],
+  }),
+}));
+
+export const teamStaffRelations = relations(teamStaff, ({ one }) => ({
+  team: one(teams, {
+    fields: [teamStaff.teamId],
+    references: [teams.id],
+  }),
+  user: one(users, {
+    fields: [teamStaff.userId],
     references: [users.id],
   }),
 }));
@@ -187,6 +209,11 @@ export const insertTeamPlayerSchema = createInsertSchema(teamPlayers).omit({
   joinedAt: true 
 });
 
+export const insertTeamStaffSchema = createInsertSchema(teamStaff).omit({ 
+  id: true,
+  joinedAt: true 
+});
+
 // Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -200,3 +227,5 @@ export type Pitch = typeof pitches.$inferSelect;
 export type InsertPitch = z.infer<typeof insertPitchSchema>;
 export type TeamPlayer = typeof teamPlayers.$inferSelect;
 export type InsertTeamPlayer = z.infer<typeof insertTeamPlayerSchema>;
+export type TeamStaff = typeof teamStaff.$inferSelect;
+export type InsertTeamStaff = z.infer<typeof insertTeamStaffSchema>;

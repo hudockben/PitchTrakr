@@ -5,6 +5,7 @@ import {
   atBats,
   pitches,
   teamPlayers,
+  teamStaff,
   type User,
   type UpsertUser,
   type Team,
@@ -17,6 +18,8 @@ import {
   type InsertPitch,
   type TeamPlayer,
   type InsertTeamPlayer,
+  type TeamStaff,
+  type InsertTeamStaff,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, count, avg, sql } from "drizzle-orm";
@@ -37,6 +40,7 @@ export interface IStorage {
   // Team operations
   createTeam(team: InsertTeam): Promise<Team>;
   getTeamsByCoach(coachId: string): Promise<Team[]>;
+  getTeamsByUser(userId: string): Promise<Team[]>;
   getTeam(id: string): Promise<Team | undefined>;
   updateTeam(id: string, updates: Partial<Team>): Promise<Team>;
   deleteTeam(id: string): Promise<void>;
@@ -44,6 +48,13 @@ export interface IStorage {
   getTeamPlayers(teamId: string): Promise<TeamPlayer[]>;
   updateTeamPlayer(id: string, updates: Partial<TeamPlayer>): Promise<TeamPlayer>;
   removePlayerFromTeam(id: string): Promise<void>;
+
+  // Team Staff operations
+  addStaffToTeam(teamStaff: InsertTeamStaff): Promise<TeamStaff>;
+  getTeamStaff(teamId: string): Promise<TeamStaff[]>;
+  getUserTeamStaff(userId: string): Promise<TeamStaff[]>;
+  updateTeamStaff(id: string, updates: Partial<TeamStaff>): Promise<TeamStaff>;
+  removeStaffFromTeam(id: string): Promise<void>;
 
   // Game operations
   createGame(game: InsertGame): Promise<Game>;
@@ -137,6 +148,31 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(teams).where(eq(teams.coachId, coachId));
   }
 
+  async getTeamsByUser(userId: string): Promise<Team[]> {
+    // Get teams where user is either the coach or a staff member
+    const coachTeams = await db.select().from(teams).where(eq(teams.coachId, userId));
+    
+    const staffTeams = await db
+      .select({
+        id: teams.id,
+        name: teams.name,
+        description: teams.description,
+        coachId: teams.coachId,
+        createdAt: teams.createdAt,
+      })
+      .from(teamStaff)
+      .innerJoin(teams, eq(teamStaff.teamId, teams.id))
+      .where(eq(teamStaff.userId, userId));
+    
+    // Combine and deduplicate
+    const allTeams = [...coachTeams, ...staffTeams];
+    const uniqueTeams = allTeams.filter((team, index, self) => 
+      index === self.findIndex(t => t.id === team.id)
+    );
+    
+    return uniqueTeams;
+  }
+
   async getTeam(id: string): Promise<Team | undefined> {
     const [team] = await db.select().from(teams).where(eq(teams.id, id));
     return team;
@@ -180,6 +216,33 @@ export class DatabaseStorage implements IStorage {
 
   async removePlayerFromTeam(id: string): Promise<void> {
     await db.delete(teamPlayers).where(eq(teamPlayers.id, id));
+  }
+
+  // Team Staff operations
+  async addStaffToTeam(teamStaffData: InsertTeamStaff): Promise<TeamStaff> {
+    const [newTeamStaff] = await db.insert(teamStaff).values(teamStaffData).returning();
+    return newTeamStaff;
+  }
+
+  async getTeamStaff(teamId: string): Promise<TeamStaff[]> {
+    return db.select().from(teamStaff).where(eq(teamStaff.teamId, teamId));
+  }
+
+  async getUserTeamStaff(userId: string): Promise<TeamStaff[]> {
+    return db.select().from(teamStaff).where(eq(teamStaff.userId, userId));
+  }
+
+  async updateTeamStaff(id: string, updates: Partial<TeamStaff>): Promise<TeamStaff> {
+    const [updatedTeamStaff] = await db
+      .update(teamStaff)
+      .set(updates)
+      .where(eq(teamStaff.id, id))
+      .returning();
+    return updatedTeamStaff;
+  }
+
+  async removeStaffFromTeam(id: string): Promise<void> {
+    await db.delete(teamStaff).where(eq(teamStaff.id, id));
   }
 
   // Game operations

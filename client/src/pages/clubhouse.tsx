@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import type { Team, TeamPlayer } from "@shared/schema";
+import type { Team, TeamPlayer, TeamStaff } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
@@ -29,8 +29,15 @@ const addPlayerSchema = z.object({
   jerseyNumber: z.number().min(1).max(99).optional(),
 });
 
+const addStaffSchema = z.object({
+  email: z.string().email("Valid email is required"),
+  role: z.enum(["coach", "assistant_coach", "manager", "staff"]).default("staff"),
+  permissions: z.enum(["read", "write", "admin"]).default("read"),
+});
+
 type EditTeamFormData = z.infer<typeof editTeamSchema>;
 type AddPlayerFormData = z.infer<typeof addPlayerSchema>;
+type AddStaffFormData = z.infer<typeof addStaffSchema>;
 
 export default function Clubhouse() {
   const { toast } = useToast();
@@ -41,6 +48,9 @@ export default function Clubhouse() {
   const [editingPlayer, setEditingPlayer] = useState<TeamPlayer | null>(null);
   const [isEditPlayerDialogOpen, setIsEditPlayerDialogOpen] = useState(false);
   const [isAddPlayerDialogOpen, setIsAddPlayerDialogOpen] = useState(false);
+  const [editingStaff, setEditingStaff] = useState<TeamStaff | null>(null);
+  const [isEditStaffDialogOpen, setIsEditStaffDialogOpen] = useState(false);
+  const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
 
   const editForm = useForm<EditTeamFormData>({
     resolver: zodResolver(editTeamSchema),
@@ -73,6 +83,31 @@ export default function Clubhouse() {
     queryKey: ["/api/teams", selectedTeam?.id, "players"],
     enabled: !!selectedTeam?.id,
     retry: false,
+  });
+
+  // Get staff for selected team
+  const { data: staff, isLoading: staffLoading } = useQuery<TeamStaff[]>({
+    queryKey: ["/api/teams", selectedTeam?.id, "staff"],
+    enabled: !!selectedTeam?.id,
+    retry: false,
+  });
+
+  const addStaffForm = useForm<AddStaffFormData>({
+    resolver: zodResolver(addStaffSchema),
+    defaultValues: {
+      email: "",
+      role: "staff",
+      permissions: "read",
+    },
+  });
+
+  const editStaffForm = useForm<AddStaffFormData>({
+    resolver: zodResolver(addStaffSchema),
+    defaultValues: {
+      email: "",
+      role: "staff",
+      permissions: "read",
+    },
   });
 
   const updateTeamMutation = useMutation({
@@ -290,6 +325,132 @@ export default function Clubhouse() {
 
   const handleDeletePlayer = (playerId: string) => {
     deletePlayerMutation.mutate(playerId);
+  };
+
+  // Staff management mutations
+  const addStaffMutation = useMutation({
+    mutationFn: async (data: AddStaffFormData) => {
+      await apiRequest("POST", `/api/teams/${selectedTeam?.id}/staff`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff"] });
+      toast({
+        title: "Success",
+        description: "Staff member added successfully",
+      });
+      setIsAddStaffDialogOpen(false);
+      addStaffForm.reset();
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to add staff member",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateStaffMutation = useMutation({
+    mutationFn: async (data: { id: string; updates: Partial<AddStaffFormData> }) => {
+      await apiRequest("PUT", `/api/staff/${data.id}`, data.updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff"] });
+      toast({
+        title: "Success",
+        description: "Staff member updated successfully",
+      });
+      setIsEditStaffDialogOpen(false);
+      setEditingStaff(null);
+      editStaffForm.reset();
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to update staff member",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteStaffMutation = useMutation({
+    mutationFn: async (staffId: string) => {
+      await apiRequest("DELETE", `/api/staff/${staffId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff"] });
+      toast({
+        title: "Success",
+        description: "Staff member removed successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to remove staff member",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleAddStaff = (data: AddStaffFormData) => {
+    addStaffMutation.mutate(data);
+  };
+
+  const handleEditStaff = (staffMember: TeamStaff) => {
+    setEditingStaff(staffMember);
+    editStaffForm.reset({
+      email: staffMember.userId, // We'll need to get the actual email from user data
+      role: staffMember.role as any,
+      permissions: staffMember.permissions as any,
+    });
+    setIsEditStaffDialogOpen(true);
+  };
+
+  const handleUpdateStaff = (data: AddStaffFormData) => {
+    if (editingStaff) {
+      updateStaffMutation.mutate({ 
+        id: editingStaff.id, 
+        updates: { role: data.role, permissions: data.permissions }
+      });
+    }
+  };
+
+  const handleDeleteStaff = (staffId: string) => {
+    deleteStaffMutation.mutate(staffId);
   };
 
   // Redirect to login if not authenticated
@@ -615,6 +776,193 @@ export default function Clubhouse() {
               </div>
             )}
 
+            {/* Staff Section */}
+            {selectedTeam && (
+              <div className="mt-12">
+                <div className="flex justify-between items-center mb-6">
+                  <h2 className="text-2xl font-bold text-gray-900">
+                    <i className="fas fa-user-tie mr-2 text-baseball-green-600"></i>
+                    {selectedTeam.name} Staff
+                  </h2>
+                  <Dialog open={isAddStaffDialogOpen} onOpenChange={setIsAddStaffDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button className="bg-baseball-green-600 hover:bg-baseball-green-700" data-testid="button-add-staff">
+                        <i className="fas fa-plus mr-2"></i>
+                        Add Staff
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Add New Staff Member</DialogTitle>
+                      </DialogHeader>
+                      <Form {...addStaffForm}>
+                        <form onSubmit={addStaffForm.handleSubmit(handleAddStaff)} className="space-y-4">
+                          <FormField
+                            control={addStaffForm.control}
+                            name="email"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Staff Email</FormLabel>
+                                <FormControl>
+                                  <Input 
+                                    type="email" 
+                                    placeholder="coach@example.com" 
+                                    data-testid="input-staff-email"
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={addStaffForm.control}
+                            name="role"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Role</FormLabel>
+                                <FormControl>
+                                  <select 
+                                    className="w-full p-2 border border-gray-300 rounded-md"
+                                    data-testid="select-staff-role"
+                                    {...field} 
+                                  >
+                                    <option value="staff">Staff</option>
+                                    <option value="assistant_coach">Assistant Coach</option>
+                                    <option value="manager">Manager</option>
+                                    <option value="coach">Coach</option>
+                                  </select>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={addStaffForm.control}
+                            name="permissions"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Permissions</FormLabel>
+                                <FormControl>
+                                  <select 
+                                    className="w-full p-2 border border-gray-300 rounded-md"
+                                    data-testid="select-staff-permissions"
+                                    {...field} 
+                                  >
+                                    <option value="read">Read Only</option>
+                                    <option value="write">Read & Write</option>
+                                    <option value="admin">Admin</option>
+                                  </select>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <div className="flex justify-end space-x-2">
+                            <Button 
+                              type="button" 
+                              variant="outline" 
+                              onClick={() => setIsAddStaffDialogOpen(false)} 
+                              data-testid="button-cancel-staff"
+                            >
+                              Cancel
+                            </Button>
+                            <Button 
+                              type="submit" 
+                              disabled={addStaffMutation.isPending}
+                              className="bg-baseball-green-600 hover:bg-baseball-green-700"
+                              data-testid="button-add-staff-submit"
+                            >
+                              {addStaffMutation.isPending ? "Adding..." : "Add Staff"}
+                            </Button>
+                          </div>
+                        </form>
+                      </Form>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+
+                {staffLoading ? (
+                  <div className="text-center py-12">
+                    <i className="fas fa-baseball-ball animate-spin text-4xl text-baseball-green-600 mb-4"></i>
+                    <p className="text-gray-600">Loading staff...</p>
+                  </div>
+                ) : !staff || staff.length === 0 ? (
+                  <div className="text-center py-12">
+                    <i className="fas fa-user-tie text-6xl text-gray-300 mb-4"></i>
+                    <h3 className="text-xl font-bold text-gray-900 mb-2">No Staff Members Found</h3>
+                    <p className="text-gray-600 mb-6">Add staff members to collaborate on team management.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {staff.map((staffMember, index) => (
+                      <Card key={staffMember.id || `staff-${index}`} data-testid={`card-staff-${staffMember.id || index}`}>
+                        <CardContent className="p-6">
+                          <div className="flex items-center space-x-4">
+                            <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                              <i className="fas fa-user-tie text-blue-600"></i>
+                            </div>
+                            <div className="flex-1">
+                              <h3 className="font-semibold text-gray-900" data-testid={`staff-role-${staffMember.id || index}`}>
+                                {staffMember.role.replace('_', ' ').toUpperCase()}
+                              </h3>
+                              <p className="text-sm text-gray-600" data-testid={`staff-permissions-${staffMember.id || index}`}>
+                                {staffMember.permissions} access
+                              </p>
+                              <p className="text-xs text-gray-500" data-testid={`staff-joined-${staffMember.id || index}`}>
+                                Joined {staffMember.joinedAt ? new Date(staffMember.joinedAt).toLocaleDateString() : 'Recently'}
+                              </p>
+                            </div>
+                            <div className="flex flex-col space-y-2">
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                onClick={() => handleEditStaff(staffMember)}
+                                data-testid={`button-edit-staff-${staffMember.id}`}
+                              >
+                                <i className="fas fa-edit mr-1"></i>
+                                Edit
+                              </Button>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline"
+                                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                    data-testid={`button-delete-staff-${staffMember.id}`}
+                                  >
+                                    <i className="fas fa-trash mr-1"></i>
+                                    Remove
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Remove Staff Member</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      Are you sure you want to remove this staff member from the team? This action cannot be undone.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction 
+                                      onClick={() => handleDeleteStaff(staffMember.id)}
+                                      className="bg-red-600 hover:bg-red-700"
+                                    >
+                                      Remove Staff
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Edit Team Dialog */}
             <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
               <DialogContent>
@@ -762,6 +1110,80 @@ export default function Clubhouse() {
                         data-testid="button-update-player-submit"
                       >
                         {updatePlayerMutation.isPending ? "Updating..." : "Update Player"}
+                      </Button>
+                    </div>
+                  </form>
+                </Form>
+              </DialogContent>
+            </Dialog>
+
+            {/* Edit Staff Dialog */}
+            <Dialog open={isEditStaffDialogOpen} onOpenChange={setIsEditStaffDialogOpen}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Edit Staff Member</DialogTitle>
+                </DialogHeader>
+                <Form {...editStaffForm}>
+                  <form onSubmit={editStaffForm.handleSubmit(handleUpdateStaff)} className="space-y-4">
+                    <FormField
+                      control={editStaffForm.control}
+                      name="role"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Role</FormLabel>
+                          <FormControl>
+                            <select 
+                              className="w-full p-2 border border-gray-300 rounded-md"
+                              data-testid="select-edit-staff-role"
+                              {...field} 
+                            >
+                              <option value="staff">Staff</option>
+                              <option value="assistant_coach">Assistant Coach</option>
+                              <option value="manager">Manager</option>
+                              <option value="coach">Coach</option>
+                            </select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={editStaffForm.control}
+                      name="permissions"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Permissions</FormLabel>
+                          <FormControl>
+                            <select 
+                              className="w-full p-2 border border-gray-300 rounded-md"
+                              data-testid="select-edit-staff-permissions"
+                              {...field} 
+                            >
+                              <option value="read">Read Only</option>
+                              <option value="write">Read & Write</option>
+                              <option value="admin">Admin</option>
+                            </select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="flex justify-end space-x-2">
+                      <Button 
+                        type="button" 
+                        variant="outline" 
+                        onClick={() => setIsEditStaffDialogOpen(false)} 
+                        data-testid="button-edit-staff-cancel"
+                      >
+                        Cancel
+                      </Button>
+                      <Button 
+                        type="submit" 
+                        disabled={updateStaffMutation.isPending}
+                        className="bg-baseball-green-600 hover:bg-baseball-green-700"
+                        data-testid="button-update-staff-submit"
+                      >
+                        {updateStaffMutation.isPending ? "Updating..." : "Update Staff"}
                       </Button>
                     </div>
                   </form>

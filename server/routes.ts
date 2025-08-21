@@ -160,7 +160,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Handle both Replit auth (claims.sub) and local auth (id)
       const userId = req.user.claims?.sub || req.user.id;
-      const teams = await storage.getTeamsByCoach(userId);
+      const teams = await storage.getTeamsByUser(userId);
       res.json(teams);
     } catch (error) {
       console.error("Error fetching teams:", error);
@@ -252,6 +252,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error removing player:", error);
       res.status(500).json({ message: "Failed to remove player" });
+    }
+  });
+
+  // Team Staff routes
+  app.post('/api/teams/:teamId/staff', isAuthenticated, async (req, res) => {
+    try {
+      const { email, role = "staff", permissions = "read" } = req.body;
+      
+      // Find user by email
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(404).json({ message: "User not found with this email" });
+      }
+
+      const staffData = {
+        teamId: req.params.teamId,
+        userId: user.id,
+        role,
+        permissions,
+      };
+
+      const newStaff = await storage.addStaffToTeam(staffData);
+      res.json(newStaff);
+    } catch (error) {
+      console.error("Error adding staff:", error);
+      res.status(500).json({ message: "Failed to add staff member" });
+    }
+  });
+
+  app.get('/api/teams/:teamId/staff', isAuthenticated, async (req, res) => {
+    try {
+      const staff = await storage.getTeamStaff(req.params.teamId);
+      res.json(staff);
+    } catch (error) {
+      console.error("Error fetching team staff:", error);
+      res.status(500).json({ message: "Failed to fetch team staff" });
+    }
+  });
+
+  app.put('/api/staff/:id', isAuthenticated, async (req, res) => {
+    try {
+      const updates = {
+        role: req.body.role,
+        permissions: req.body.permissions,
+      };
+      const updatedStaff = await storage.updateTeamStaff(req.params.id, updates);
+      res.json(updatedStaff);
+    } catch (error) {
+      console.error("Error updating staff:", error);
+      res.status(500).json({ message: "Failed to update staff member" });
+    }
+  });
+
+  app.delete('/api/staff/:id', isAuthenticated, async (req, res) => {
+    try {
+      await storage.removeStaffFromTeam(req.params.id);
+      res.json({ message: "Staff member removed successfully" });
+    } catch (error) {
+      console.error("Error removing staff:", error);
+      res.status(500).json({ message: "Failed to remove staff member" });
     }
   });
 
