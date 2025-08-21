@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 
 export default function Landing() {
   return (
@@ -41,17 +42,31 @@ export default function Landing() {
           </div>
         </div>
 
-        <div className="text-center">
-          <Button 
-            size="lg" 
-            className="bg-baseball-green-600 hover:bg-baseball-green-700 text-white px-8 py-4 text-lg"
-            onClick={() => window.location.href = "/api/login"}
-            data-testid="button-login"
-          >
-            Get Started
-          </Button>
-          <p className="text-sm text-gray-500 mt-4">
-            Sign in to access your team's dashboard
+        <div className="text-center space-y-4">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button 
+              size="lg" 
+              className="bg-baseball-green-600 hover:bg-baseball-green-700 text-white px-8 py-4 text-lg"
+              onClick={() => window.location.href = "/api/login"}
+              data-testid="button-replit-login"
+            >
+              <i className="fas fa-code mr-2"></i>
+              Continue with Replit
+            </Button>
+            <Link href="/login">
+              <Button 
+                size="lg" 
+                variant="outline"
+                className="border-baseball-green-600 text-baseball-green-600 hover:bg-baseball-green-50 px-8 py-4 text-lg w-full"
+                data-testid="button-local-login"
+              >
+                <i className="fas fa-user mr-2"></i>
+                Sign In / Sign Up
+              </Button>
+            </Link>
+          </div>
+          <p className="text-sm text-gray-500">
+            Choose your preferred sign-in method to access your team's dashboard
           </p>
         </div>
       </div>

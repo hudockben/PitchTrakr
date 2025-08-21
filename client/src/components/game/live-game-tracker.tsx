@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { Game } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import PitchLoggingModal from "./pitch-logging-modal";
@@ -11,7 +12,7 @@ interface LiveGameTrackerProps {
 export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
   const [isPitchModalOpen, setIsPitchModalOpen] = useState(false);
 
-  const { data: liveGames } = useQuery({
+  const { data: liveGames } = useQuery<Game[]>({
     queryKey: ["/api/teams", teamId, "games", "live"],
     retry: false,
   });

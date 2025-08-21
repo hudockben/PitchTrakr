@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import type { Team, Game } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -43,12 +44,12 @@ export default function Games() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: teams, isLoading: teamsLoading } = useQuery({
+  const { data: teams, isLoading: teamsLoading } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
     retry: false,
   });
 
-  const { data: games, isLoading: gamesLoading } = useQuery({
+  const { data: games, isLoading: gamesLoading } = useQuery<Game[]>({
     queryKey: ["/api/teams", teams?.[0]?.id, "games"],
     enabled: !!teams?.[0]?.id,
     retry: false,
@@ -272,7 +273,7 @@ export default function Games() {
               </div>
             ) : (
               <div className="grid gap-6">
-                {games.map((game: any) => (
+                {games.map((game: Game) => (
                   <Card key={game.id} data-testid={`card-game-${game.id}`}>
                     <CardContent className="p-6">
                       <div className="flex items-center justify-between">
@@ -298,7 +299,7 @@ export default function Games() {
                                   ? "bg-blue-100 text-blue-800"
                                   : "bg-gray-100 text-gray-800"
                               }`} data-testid={`status-${game.id}`}>
-                                {game.status.toUpperCase()}
+                                {(game.status || 'scheduled').toUpperCase()}
                               </span>
                             </div>
                             <div className="text-sm text-gray-500" data-testid={`text-date-${game.id}`}>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import type { Team, TeamPlayer, User } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -42,12 +43,12 @@ export default function Players() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: teams, isLoading: teamsLoading } = useQuery({
+  const { data: teams, isLoading: teamsLoading } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
     retry: false,
   });
 
-  const { data: players, isLoading: playersLoading } = useQuery({
+  const { data: players, isLoading: playersLoading } = useQuery<(TeamPlayer & { player: User })[]>({
     queryKey: ["/api/teams", teams?.[0]?.id, "players"],
     enabled: !!teams?.[0]?.id,
     retry: false,
@@ -185,7 +186,7 @@ export default function Players() {
                           <FormItem>
                             <FormLabel>Position</FormLabel>
                             <FormControl>
-                              <Input placeholder="e.g., 1B, CF, RHP" data-testid="input-position" {...field} />
+                              <Input placeholder="e.g., 1B, CF, RHP" data-testid="input-position" value={field.value || ""} onChange={field.onChange} onBlur={field.onBlur} name={field.name} ref={field.ref} disabled={field.disabled} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -243,7 +244,7 @@ export default function Players() {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {players.map((teamPlayer: any) => (
+                {players.map((teamPlayer: TeamPlayer & { player: User }) => (
                   <Card key={`${teamPlayer.teamId}-${teamPlayer.playerId}`} data-testid={`card-player-${teamPlayer.playerId}`}>
                     <CardContent className="p-6">
                       <div className="flex items-center space-x-4">
@@ -265,7 +266,7 @@ export default function Players() {
                             </p>
                           )}
                           <p className="text-xs text-gray-500" data-testid={`joined-${teamPlayer.playerId}`}>
-                            Joined {new Date(teamPlayer.joinedAt).toLocaleDateString()}
+                            Joined {teamPlayer.joinedAt ? new Date(teamPlayer.joinedAt).toLocaleDateString() : 'Recently'}
                           </p>
                         </div>
                       </div>

@@ -5,7 +5,12 @@ interface StrikeZoneHeatmapProps {
 }
 
 export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
-  const { data: stats } = useQuery({
+  const { data: stats } = useQuery<{
+    gamesPlayed: number;
+    totalPitches: number;
+    avgVelocity: number;
+    strikePercentage: number;
+  }>({
     queryKey: ["/api/teams", teamId, "stats"],
     retry: false,
   });

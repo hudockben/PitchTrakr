@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { Team } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -28,12 +29,17 @@ export default function Dashboard() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: teams, isLoading: teamsLoading } = useQuery({
+  const { data: teams, isLoading: teamsLoading } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
     retry: false,
   });
 
-  const { data: teamStats } = useQuery({
+  const { data: teamStats } = useQuery<{
+    gamesPlayed: number;
+    totalPitches: number;
+    avgVelocity: number;
+    strikePercentage: number;
+  }>({
     queryKey: ["/api/teams", teams?.[0]?.id, "stats"],
     enabled: !!teams?.[0]?.id,
     retry: false,
