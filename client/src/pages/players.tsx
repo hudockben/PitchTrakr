@@ -298,11 +298,14 @@ export default function Players() {
                             <FormLabel>Jersey Number (Optional)</FormLabel>
                             <FormControl>
                               <Input 
-                                type="number" 
+                                type="text" 
                                 placeholder="12" 
                                 data-testid="input-jersey-number"
                                 {...field}
-                                onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                                onChange={(e) => {
+                                  const value = e.target.value.replace(/[^0-9]/g, ''); // Only allow numbers
+                                  field.onChange(value ? parseInt(value) : undefined);
+                                }}
                                 value={field.value || ""}
                               />
                             </FormControl>
@@ -379,11 +382,14 @@ export default function Players() {
                             <FormLabel>Jersey Number (Optional)</FormLabel>
                             <FormControl>
                               <Input 
-                                type="number" 
+                                type="text" 
                                 placeholder="12" 
                                 data-testid="input-edit-jersey-number"
                                 {...field}
-                                onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : undefined)}
+                                onChange={(e) => {
+                                  const value = e.target.value.replace(/[^0-9]/g, ''); // Only allow numbers
+                                  field.onChange(value ? parseInt(value) : undefined);
+                                }}
                                 value={field.value || ""}
                               />
                             </FormControl>
