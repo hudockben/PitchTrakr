@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -42,6 +43,7 @@ const STRIKE_ZONES = [
 
 export default function PitchLoggingModal({ isOpen, onClose, gameId }: PitchLoggingModalProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [selectedZone, setSelectedZone] = useState<string>("");
   const [selectedCall, setSelectedCall] = useState<string>("");
 
@@ -58,14 +60,15 @@ export default function PitchLoggingModal({ isOpen, onClose, gameId }: PitchLogg
       // First create an at-bat record for this pitch
       const atBatData = {
         gameId,
-        batterId: "placeholder-batter", // In a real game, you'd select the actual batter
-        pitcherId: "placeholder-pitcher", // In a real game, you'd select the actual pitcher  
+        batterId: user?.id || "unknown", // Use current user as placeholder batter
+        pitcherId: user?.id || "unknown", // Use current user as placeholder pitcher  
         inning: 1,
         halfInning: "top" as const,
         outs: 0,
       };
       
-      const atBat = await apiRequest("POST", "/api/at-bats", atBatData);
+      const atBatResponse = await apiRequest("POST", "/api/at-bats", atBatData);
+      const atBat = await atBatResponse.json();
       
       // Then create the pitch with the real at-bat ID
       const pitchData = {
