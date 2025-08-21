@@ -57,14 +57,18 @@ export default function PitchLoggingModal({ isOpen, onClose, gameId }: PitchLogg
 
   const logPitchMutation = useMutation({
     mutationFn: async (data: PitchFormData) => {
+      // Get current game state to track outs correctly
+      const gameResponse = await apiRequest("GET", `/api/games/${gameId}`);
+      const game = await gameResponse.json();
+      
       // First create an at-bat record for this pitch
       const atBatData = {
         gameId,
         batterId: user?.id || "unknown", // Use current user as placeholder batter
         pitcherId: user?.id || "unknown", // Use current user as placeholder pitcher  
-        inning: 1,
-        halfInning: "top" as const,
-        outs: 0,
+        inning: game.inning || 1,
+        halfInning: game.halfInning || "top",
+        outs: game.outs || 0,
       };
       
       const atBatResponse = await apiRequest("POST", "/api/at-bats", atBatData);
