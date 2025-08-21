@@ -145,7 +145,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Team routes
   app.post('/api/teams', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      // Handle both Replit auth (claims.sub) and local auth (id)
+      const userId = req.user.claims?.sub || req.user.id;
       const teamData = insertTeamSchema.parse({ ...req.body, coachId: userId });
       const team = await storage.createTeam(teamData);
       res.json(team);
@@ -157,7 +158,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/teams', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      // Handle both Replit auth (claims.sub) and local auth (id)
+      const userId = req.user.claims?.sub || req.user.id;
       const teams = await storage.getTeamsByCoach(userId);
       res.json(teams);
     } catch (error) {
