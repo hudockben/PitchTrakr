@@ -108,6 +108,68 @@ export default function Games() {
     setIsLineupModalOpen(true);
   };
 
+  const endGameMutation = useMutation({
+    mutationFn: async (gameId: string) => {
+      await apiRequest("PATCH", `/api/games/${gameId}/end`, { finalScore: "0-0" });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games"] });
+      toast({
+        title: "Success",
+        description: "Game ended successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to end game",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteGameMutation = useMutation({
+    mutationFn: async (gameId: string) => {
+      await apiRequest("DELETE", `/api/games/${gameId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games"] });
+      toast({
+        title: "Success",
+        description: "Game deleted successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to delete game",
+        variant: "destructive",
+      });
+    },
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -289,15 +351,36 @@ export default function Games() {
                               </div>
                             </div>
                           )}
-                          {game.status === "scheduled" && (
+                          <div className="flex items-center space-x-2">
+                            {game.status === "scheduled" && (
+                              <Button
+                                onClick={() => handleStartGameClick(game.id)}
+                                className="bg-baseball-green-600 hover:bg-baseball-green-700"
+                                data-testid={`button-start-game-${game.id}`}
+                              >
+                                Start Game
+                              </Button>
+                            )}
+                            {game.status === "live" && (
+                              <Button
+                                onClick={() => endGameMutation.mutate(game.id)}
+                                disabled={endGameMutation.isPending}
+                                className="bg-blue-600 hover:bg-blue-700"
+                                data-testid={`button-end-game-${game.id}`}
+                              >
+                                End Game
+                              </Button>
+                            )}
                             <Button
-                              onClick={() => handleStartGameClick(game.id)}
-                              className="bg-baseball-green-600 hover:bg-baseball-green-700"
-                              data-testid={`button-start-game-${game.id}`}
+                              onClick={() => deleteGameMutation.mutate(game.id)}
+                              disabled={deleteGameMutation.isPending}
+                              variant="destructive"
+                              size="sm"
+                              data-testid={`button-delete-game-${game.id}`}
                             >
-                              Start Game
+                              <i className="fas fa-trash mr-1"></i>Delete
                             </Button>
-                          )}
+                          </div>
                         </div>
                       </div>
                     </CardContent>

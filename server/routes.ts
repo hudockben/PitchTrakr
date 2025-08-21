@@ -378,6 +378,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete('/api/games/:id', isAuthenticated, async (req, res) => {
+    try {
+      await storage.deleteGame(req.params.id);
+      res.json({ message: "Game deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting game:", error);
+      res.status(500).json({ message: "Failed to delete game" });
+    }
+  });
+
+  app.patch('/api/games/:id/end', isAuthenticated, async (req, res) => {
+    try {
+      const game = await storage.updateGame(req.params.id, { 
+        status: "completed",
+        finalScore: req.body.finalScore || "0-0"
+      });
+      res.json(game);
+    } catch (error) {
+      console.error("Error ending game:", error);
+      res.status(500).json({ message: "Failed to end game" });
+    }
+  });
+
   app.get('/api/teams/:teamId/games/live', isAuthenticated, async (req, res) => {
     try {
       const liveGames = await storage.getLiveGames(req.params.teamId);

@@ -273,6 +273,10 @@ export class DatabaseStorage implements IStorage {
     return updatedGame;
   }
 
+  async deleteGame(id: string): Promise<void> {
+    await db.delete(games).where(eq(games.id, id));
+  }
+
   async getLiveGames(teamId: string): Promise<Game[]> {
     return db
       .select()
