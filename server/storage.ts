@@ -38,6 +38,8 @@ export interface IStorage {
   createTeam(team: InsertTeam): Promise<Team>;
   getTeamsByCoach(coachId: string): Promise<Team[]>;
   getTeam(id: string): Promise<Team | undefined>;
+  updateTeam(id: string, updates: Partial<Team>): Promise<Team>;
+  deleteTeam(id: string): Promise<void>;
   addPlayerToTeam(teamPlayer: InsertTeamPlayer): Promise<TeamPlayer>;
   getTeamPlayers(teamId: string): Promise<TeamPlayer[]>;
   updateTeamPlayer(id: string, updates: Partial<TeamPlayer>): Promise<TeamPlayer>;
@@ -138,6 +140,24 @@ export class DatabaseStorage implements IStorage {
   async getTeam(id: string): Promise<Team | undefined> {
     const [team] = await db.select().from(teams).where(eq(teams.id, id));
     return team;
+  }
+
+  async updateTeam(id: string, updates: Partial<Team>): Promise<Team> {
+    const [updatedTeam] = await db
+      .update(teams)
+      .set(updates)
+      .where(eq(teams.id, id))
+      .returning();
+    return updatedTeam;
+  }
+
+  async deleteTeam(id: string): Promise<void> {
+    // First delete all players from the team
+    await db.delete(teamPlayers).where(eq(teamPlayers.teamId, id));
+    // Then delete all games for the team
+    await db.delete(games).where(eq(games.teamId, id));
+    // Finally delete the team itself
+    await db.delete(teams).where(eq(teams.id, id));
   }
 
   async addPlayerToTeam(teamPlayer: InsertTeamPlayer): Promise<TeamPlayer> {

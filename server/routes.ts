@@ -181,6 +181,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.put('/api/teams/:id', isAuthenticated, async (req, res) => {
+    try {
+      const updates = {
+        name: req.body.name,
+        sport: req.body.sport,
+        level: req.body.level,
+      };
+      const updatedTeam = await storage.updateTeam(req.params.id, updates);
+      res.json(updatedTeam);
+    } catch (error) {
+      console.error("Error updating team:", error);
+      res.status(500).json({ message: "Failed to update team" });
+    }
+  });
+
+  app.delete('/api/teams/:id', isAuthenticated, async (req, res) => {
+    try {
+      await storage.deleteTeam(req.params.id);
+      res.json({ message: "Team deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting team:", error);
+      res.status(500).json({ message: "Failed to delete team" });
+    }
+  });
+
   app.get('/api/teams/:id/players', isAuthenticated, async (req, res) => {
     try {
       const players = await storage.getTeamPlayers(req.params.id);
