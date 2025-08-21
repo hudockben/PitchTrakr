@@ -36,9 +36,15 @@ const addStaffSchema = z.object({
   permissions: z.enum(["read", "write", "admin"]).default("read"),
 });
 
+const addTeamSchema = z.object({
+  name: z.string().min(1, "Team name is required"),
+  description: z.string().optional(),
+});
+
 type EditTeamFormData = z.infer<typeof editTeamSchema>;
 type AddPlayerFormData = z.infer<typeof addPlayerSchema>;
 type AddStaffFormData = z.infer<typeof addStaffSchema>;
+type AddTeamFormData = z.infer<typeof addTeamSchema>;
 
 export default function Clubhouse() {
   const { toast } = useToast();
@@ -53,6 +59,7 @@ export default function Clubhouse() {
   const [isEditStaffDialogOpen, setIsEditStaffDialogOpen] = useState(false);
   const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>("");
+  const [isAddTeamDialogOpen, setIsAddTeamDialogOpen] = useState(false);
 
   const editForm = useForm<EditTeamFormData>({
     resolver: zodResolver(editTeamSchema),
@@ -109,6 +116,14 @@ export default function Clubhouse() {
       email: "",
       role: "staff",
       permissions: "read",
+    },
+  });
+
+  const addTeamForm = useForm<AddTeamFormData>({
+    resolver: zodResolver(addTeamSchema),
+    defaultValues: {
+      name: "",
+      description: "",
     },
   });
 
@@ -181,6 +196,40 @@ export default function Clubhouse() {
     },
   });
 
+  const addTeamMutation = useMutation({
+    mutationFn: async (data: AddTeamFormData) => {
+      const response = await apiRequest("POST", "/api/teams", data);
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
+      toast({
+        title: "Success",
+        description: "Team created successfully",
+      });
+      setIsAddTeamDialogOpen(false);
+      addTeamForm.reset();
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to create team",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleEditTeam = (team: Team) => {
     setEditingTeam(team);
     editForm.reset({
@@ -198,6 +247,10 @@ export default function Clubhouse() {
 
   const handleDeleteTeam = (teamId: string) => {
     deleteTeamMutation.mutate(teamId);
+  };
+
+  const handleAddTeam = (data: AddTeamFormData) => {
+    addTeamMutation.mutate(data);
   };
 
   // Player management mutations
@@ -454,6 +507,11 @@ export default function Clubhouse() {
   const handleDeleteStaff = (staffId: string) => {
     deleteStaffMutation.mutate(staffId);
   };
+
+  // Clear selected player when team changes
+  useEffect(() => {
+    setSelectedPlayerId("");
+  }, [selectedTeam?.id]);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -737,10 +795,82 @@ export default function Clubhouse() {
 
             {/* Teams Section */}
             <div className="mb-12">
-              <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                <i className="fas fa-users mr-2 text-baseball-green-600"></i>
-                Teams
-              </h2>
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-2xl font-bold text-gray-900">
+                  <i className="fas fa-users mr-2 text-baseball-green-600"></i>
+                  Teams
+                </h2>
+                <Dialog open={isAddTeamDialogOpen} onOpenChange={setIsAddTeamDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button className="bg-baseball-green-600 hover:bg-baseball-green-700" data-testid="button-add-team">
+                      <i className="fas fa-plus mr-2"></i>
+                      Add Team
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Create New Team</DialogTitle>
+                    </DialogHeader>
+                    <Form {...addTeamForm}>
+                      <form onSubmit={addTeamForm.handleSubmit(handleAddTeam)} className="space-y-4">
+                        <FormField
+                          control={addTeamForm.control}
+                          name="name"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Team Name</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  type="text" 
+                                  placeholder="Eagles" 
+                                  data-testid="input-team-name"
+                                  {...field} 
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={addTeamForm.control}
+                          name="description"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Description (Optional)</FormLabel>
+                              <FormControl>
+                                <Input 
+                                  placeholder="A great team with amazing players" 
+                                  data-testid="input-team-description"
+                                  {...field} 
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <div className="flex justify-end space-x-2">
+                          <Button 
+                            type="button" 
+                            variant="outline" 
+                            onClick={() => setIsAddTeamDialogOpen(false)} 
+                            data-testid="button-add-team-cancel"
+                          >
+                            Cancel
+                          </Button>
+                          <Button 
+                            type="submit" 
+                            disabled={addTeamMutation.isPending}
+                            className="bg-baseball-green-600 hover:bg-baseball-green-700"
+                            data-testid="button-add-team-submit"
+                          >
+                            {addTeamMutation.isPending ? "Creating..." : "Create Team"}
+                          </Button>
+                        </div>
+                      </form>
+                    </Form>
+                  </DialogContent>
+                </Dialog>
+              </div>
 
               {!teams || teams.length === 0 ? (
                 <div className="text-center py-12">
@@ -751,7 +881,16 @@ export default function Clubhouse() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {teams.map((team) => (
-                    <Card key={team.id} data-testid={`card-team-${team.id}`}>
+                    <Card 
+                      key={team.id} 
+                      data-testid={`card-team-${team.id}`}
+                      className={`cursor-pointer transition-all ${
+                        selectedTeam?.id === team.id 
+                          ? 'ring-2 ring-baseball-green-500 bg-baseball-green-50' 
+                          : 'hover:shadow-md'
+                      }`}
+                      onClick={() => setSelectedTeam(team)}
+                    >
                       <CardHeader>
                         <CardTitle className="flex items-center justify-between">
                           <span data-testid={`team-name-${team.id}`}>{team.name}</span>
