@@ -352,7 +352,7 @@ export default function Games() {
                             </div>
                           )}
                           <div className="flex items-center space-x-2">
-                            {game.status === "scheduled" && (
+                            {(!game.status || game.status === "scheduled") && (
                               <Button
                                 onClick={() => handleStartGameClick(game.id)}
                                 className="bg-baseball-green-600 hover:bg-baseball-green-700"
@@ -369,6 +369,16 @@ export default function Games() {
                                 data-testid={`button-end-game-${game.id}`}
                               >
                                 End Game
+                              </Button>
+                            )}
+                            {game.status === "completed" && (
+                              <Button
+                                onClick={() => console.log("View game details:", game.id)}
+                                variant="outline"
+                                size="sm"
+                                data-testid={`button-view-game-${game.id}`}
+                              >
+                                <i className="fas fa-eye mr-1"></i>View
                               </Button>
                             )}
                             <Button
