@@ -136,8 +136,6 @@ export default function Players() {
   }
 
   const handleAddPlayer = (data: AddPlayerFormData) => {
-    console.log("Form data being submitted:", data);
-    console.log("Form errors:", form.formState.errors);
     addPlayerMutation.mutate(data);
   };
 
@@ -150,7 +148,9 @@ export default function Players() {
           <div className="p-6 max-w-7xl mx-auto">
             <div className="flex justify-between items-center mb-8">
               <div>
-                <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-players-title">Team Roster</h1>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-players-title">
+                  {teams?.[0]?.name || "Team"} Roster
+                </h1>
                 <p className="text-gray-600">Manage your team's players and track their performance</p>
               </div>
               <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
