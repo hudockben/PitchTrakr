@@ -222,7 +222,7 @@ export default function Games() {
                             <FormLabel>Home/Away</FormLabel>
                             <Select 
                               onValueChange={(value) => field.onChange(value === "true")}
-                              defaultValue={field.value ? "true" : "false"}
+                              value={field.value ? "true" : "false"}
                             >
                               <FormControl>
                                 <SelectTrigger data-testid="select-home-away">
