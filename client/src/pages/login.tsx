@@ -34,6 +34,8 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 export default function Login() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("login");
+  const [showAddPassword, setShowAddPassword] = useState(false);
+  const [existingEmail, setExistingEmail] = useState("");
 
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -88,10 +90,44 @@ export default function Login() {
       });
       window.location.href = "/";
     },
+    onError: (error: any) => {
+      const errorMessage = error.message;
+      if (errorMessage.includes("canAddPassword")) {
+        // Extract email and show add password option
+        const email = registerForm.getValues("email");
+        setExistingEmail(email);
+        setShowAddPassword(true);
+        toast({
+          title: "Account Exists",
+          description: "This email has a Replit account. Would you like to add password login?",
+          variant: "default",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to create account. Email may already be in use.",
+          variant: "destructive",
+        });
+      }
+    },
+  });
+
+  const addPasswordMutation = useMutation({
+    mutationFn: async (data: { email: string; password: string }) => {
+      await apiRequest("POST", "/api/auth/add-password", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({
+        title: "Success",
+        description: "Password added to your account! You can now login with email and password.",
+      });
+      window.location.href = "/";
+    },
     onError: (error) => {
       toast({
         title: "Error",
-        description: "Failed to create account. Email may already be in use.",
+        description: "Failed to add password to your account",
         variant: "destructive",
       });
     },
@@ -103,6 +139,10 @@ export default function Login() {
 
   const handleRegister = (data: RegisterFormData) => {
     registerMutation.mutate(data);
+  };
+
+  const handleAddPassword = (password: string) => {
+    addPasswordMutation.mutate({ email: existingEmail, password });
   };
 
   return (
@@ -197,108 +237,180 @@ export default function Login() {
             </TabsContent>
             
             <TabsContent value="register">
-              <Form {...registerForm}>
-                <form onSubmit={registerForm.handleSubmit(handleRegister)} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={registerForm.control}
-                      name="firstName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>First Name</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="John"
-                              data-testid="input-register-firstname"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={registerForm.control}
-                      name="lastName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Last Name</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Doe"
-                              data-testid="input-register-lastname"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+              {showAddPassword ? (
+                <div className="space-y-4">
+                  <div className="text-center p-4 bg-blue-50 rounded-lg">
+                    <i className="fas fa-info-circle text-blue-600 mb-2"></i>
+                    <h3 className="font-semibold text-blue-800">Account Found</h3>
+                    <p className="text-sm text-blue-600">
+                      Your email <strong>{existingEmail}</strong> is linked to a Replit account.
+                      Add a password to enable email/password login.
+                    </p>
                   </div>
-                  <FormField
-                    control={registerForm.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="email"
-                            placeholder="coach@example.com"
-                            data-testid="input-register-email"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={registerForm.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Create a password"
-                            data-testid="input-register-password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={registerForm.control}
-                    name="confirmPassword"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirm Password</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Confirm your password"
-                            data-testid="input-register-confirm-password"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <Button
-                    type="submit"
-                    className="w-full bg-baseball-green-600 hover:bg-baseball-green-700"
-                    disabled={registerMutation.isPending}
-                    data-testid="button-register-submit"
-                  >
-                    {registerMutation.isPending ? "Creating Account..." : "Create Account"}
-                  </Button>
-                </form>
-              </Form>
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    const formData = new FormData(e.target as HTMLFormElement);
+                    const password = formData.get('password') as string;
+                    const confirmPassword = formData.get('confirmPassword') as string;
+                    if (password !== confirmPassword) {
+                      toast({
+                        title: "Error",
+                        description: "Passwords don't match",
+                        variant: "destructive",
+                      });
+                      return;
+                    }
+                    handleAddPassword(password);
+                  }} className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Create Password</label>
+                      <Input
+                        type="password"
+                        name="password"
+                        placeholder="Create a password (6+ characters)"
+                        required
+                        minLength={6}
+                        data-testid="input-add-password"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Confirm Password</label>
+                      <Input
+                        type="password"
+                        name="confirmPassword"
+                        placeholder="Confirm your password"
+                        required
+                        minLength={6}
+                        data-testid="input-add-password-confirm"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setShowAddPassword(false);
+                          setExistingEmail("");
+                        }}
+                        data-testid="button-cancel-add-password"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        className="flex-1 bg-baseball-green-600 hover:bg-baseball-green-700"
+                        disabled={addPasswordMutation.isPending}
+                        data-testid="button-confirm-add-password"
+                      >
+                        {addPasswordMutation.isPending ? "Adding Password..." : "Add Password & Login"}
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              ) : (
+                <Form {...registerForm}>
+                  <form onSubmit={registerForm.handleSubmit(handleRegister)} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={registerForm.control}
+                        name="firstName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>First Name</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="John"
+                                data-testid="input-register-firstname"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={registerForm.control}
+                        name="lastName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Last Name</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="Doe"
+                                data-testid="input-register-lastname"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <FormField
+                      control={registerForm.control}
+                      name="email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="email"
+                              placeholder="coach@example.com"
+                              data-testid="input-register-email"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={registerForm.control}
+                      name="password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Password</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              placeholder="Create a password"
+                              data-testid="input-register-password"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={registerForm.control}
+                      name="confirmPassword"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Confirm Password</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="password"
+                              placeholder="Confirm your password"
+                              data-testid="input-register-confirm-password"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <Button
+                      type="submit"
+                      className="w-full bg-baseball-green-600 hover:bg-baseball-green-700"
+                      disabled={registerMutation.isPending}
+                      data-testid="button-register-submit"
+                    >
+                      {registerMutation.isPending ? "Creating Account..." : "Create Account"}
+                    </Button>
+                  </form>
+                </Form>
+              )}
             </TabsContent>
           </Tabs>
         </CardContent>

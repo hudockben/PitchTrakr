@@ -18,6 +18,11 @@ const registerSchema = z.object({
   lastName: z.string().min(1),
 });
 
+const addPasswordSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+});
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
@@ -69,6 +74,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check if user already exists
       const existingUser = await storage.getUserByEmail(email);
       if (existingUser) {
+        // If it's a Replit user without password, offer to add password
+        if (existingUser.authMethod === 'replit' && !existingUser.passwordHash) {
+          return res.status(409).json({ 
+            message: "Email exists with Replit account. Add password instead?", 
+            canAddPassword: true 
+          });
+        }
         return res.status(400).json({ message: "Email already in use" });
       }
 
@@ -94,6 +106,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Registration error:", error);
       res.status(500).json({ message: "Registration failed" });
+    }
+  });
+
+  app.post('/api/auth/add-password', async (req, res) => {
+    try {
+      const { email, password } = addPasswordSchema.parse(req.body);
+      
+      // Check if user exists and is a Replit user without password
+      const existingUser = await storage.getUserByEmail(email);
+      if (!existingUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      if (existingUser.authMethod !== 'replit' || existingUser.passwordHash) {
+        return res.status(400).json({ message: "Cannot add password to this account" });
+      }
+
+      // Hash password and update user
+      const saltRounds = 12;
+      const passwordHash = await bcrypt.hash(password, saltRounds);
+      
+      const updatedUser = await storage.addPasswordToReplitUser(existingUser.id, passwordHash);
+
+      // Set up session
+      req.login({ id: updatedUser.id, authMethod: 'local' }, (err) => {
+        if (err) {
+          return res.status(500).json({ message: "Failed to login" });
+        }
+        res.json({ message: "Password added successfully", user: { id: updatedUser.id, email: updatedUser.email } });
+      });
+    } catch (error) {
+      console.error("Add password error:", error);
+      res.status(500).json({ message: "Failed to add password" });
     }
   });
 

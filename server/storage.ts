@@ -32,6 +32,7 @@ export interface IStorage {
     firstName: string;
     lastName: string;
   }): Promise<User>;
+  addPasswordToReplitUser(userId: string, passwordHash: string): Promise<User>;
 
   // Team operations
   createTeam(team: InsertTeam): Promise<Team>;
@@ -105,6 +106,19 @@ export class DatabaseStorage implements IStorage {
         authMethod: "local",
         isEmailVerified: true, // For demo purposes
       })
+      .returning();
+    return user;
+  }
+
+  async addPasswordToReplitUser(userId: string, passwordHash: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        passwordHash,
+        authMethod: "local", // Now supports local login
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
       .returning();
     return user;
   }
