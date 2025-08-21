@@ -244,7 +244,7 @@ export default function Games() {
                         </Button>
                         <Button 
                           type="submit" 
-                          disabled={createGameMutation.isPending || !form.formState.isValid}
+                          disabled={createGameMutation.isPending}
                           className="bg-baseball-green-600 hover:bg-baseball-green-700"
                           data-testid="button-create-game"
                           onClick={() => {
