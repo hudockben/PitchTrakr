@@ -82,6 +82,8 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     if (currentGame?.halfInning) {
       // Reset to first batter when half-inning changes (teams switch)
       setCurrentBatterIndex(0);
+      // Reset pitcher when teams switch (different pitcher type needed)
+      setCurrentPitcher("");
     }
   }, [currentGame?.halfInning]);
   
