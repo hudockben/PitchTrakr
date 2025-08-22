@@ -59,27 +59,16 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
 
   // Initialize current pitcher from lineup when game loads or teams switch (halfInning changes)
   useEffect(() => {
-    console.log("Pitcher Effect Running:", {
-      gameLineup: !!gameLineup,
-      halfInning: currentGame?.halfInning,
-      isTeamBatting: isTeamBatting(),
-      opponentPitcher: gameLineup?.opponent?.startingPitcher,
-      teamPitcher: gameLineup?.team?.startingPitcher,
-      currentPitcher
-    });
-    
     if (gameLineup && currentGame?.halfInning) {
       const teamBatting = isTeamBatting();
       
       if (teamBatting && gameLineup.opponent?.startingPitcher) {
         // Team is batting, opponent is pitching - use opponent's starting pitcher name
-        console.log("Setting opponent pitcher:", gameLineup.opponent.startingPitcher);
         setCurrentPitcher(gameLineup.opponent.startingPitcher);
       } else if (!teamBatting && gameLineup.team?.startingPitcher && players) {
         // Opponent is batting, team is pitching - use team's starting pitcher ID
         const startingPitcherExists = players.some(p => p.id === gameLineup.team.startingPitcher);
         if (startingPitcherExists) {
-          console.log("Setting team pitcher:", gameLineup.team.startingPitcher);
           setCurrentPitcher(gameLineup.team.startingPitcher);
         }
       }
@@ -208,7 +197,7 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
                   <input
                     type="text"
                     placeholder="Enter opponent pitcher name"
-                    value={currentPitcher || ""}
+                    value={currentPitcher}
                     onChange={(e) => setCurrentPitcher(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
