@@ -20,20 +20,12 @@ export default function Analytics() {
   // Determine default tab based on URL
   const getDefaultTab = () => {
     console.log('Current location:', location);
-    if (location.includes('/analytics/players')) {
-      console.log('Setting tab to players');
-      return 'players';
+    if (location.includes('/analytics/analysis')) {
+      console.log('Setting tab to analysis');
+      return 'analysis';
     }
-    if (location.includes('/analytics/heatmaps')) {
-      console.log('Setting tab to heatmaps');
-      return 'heatmaps';
-    }
-    if (location.includes('/analytics/pitches')) {
-      console.log('Setting tab to trends');
-      return 'trends';
-    }
-    console.log('Defaulting to heatmaps');
-    return 'heatmaps';
+    console.log('Defaulting to analysis');
+    return 'analysis';
   };
 
   // Redirect to home if not authenticated
@@ -121,12 +113,12 @@ export default function Analytics() {
               <CardContent>
                 <Tabs defaultValue={getDefaultTab()} className="w-full">
                   <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="heatmaps" data-testid="tab-heatmaps">Heat Maps</TabsTrigger>
+                    <TabsTrigger value="analysis" data-testid="tab-analysis">Analysis</TabsTrigger>
                     <TabsTrigger value="trends" data-testid="tab-trends">Trends</TabsTrigger>
                     <TabsTrigger value="players" data-testid="tab-players">Players</TabsTrigger>
                   </TabsList>
                   
-                  <TabsContent value="heatmaps" className="space-y-4">
+                  <TabsContent value="analysis" className="space-y-4">
                     <div className="mb-4 p-3 bg-red-100 rounded-lg">
                       <h3 className="text-lg font-medium text-red-800 flex items-center gap-2">
                         <i className="fas fa-fire"></i>
