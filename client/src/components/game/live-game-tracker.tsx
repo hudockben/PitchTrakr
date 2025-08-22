@@ -35,10 +35,11 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
   const currentGame = liveGames?.[0];
   const gameLineup = (currentGame as any)?.lineup;
 
-  const { data: gamePitches } = useQuery<any[]>({
+  const { data: gamePitches, refetch: refetchPitches } = useQuery<any[]>({
     queryKey: ["/api/games", currentGame?.id, "pitches"],
     enabled: !!currentGame?.id,
     retry: false,
+    refetchInterval: 5000, // Auto-refresh every 5 seconds for testing
   });
   
   // Reset pitcher if current selection is invalid
@@ -86,7 +87,11 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     if (!gamePitches) return [];
     
     const currentBatterName = getCurrentBatterName();
+    console.log("Current batter name:", currentBatterName);
+    console.log("All pitches:", gamePitches);
+    
     const batterPitches = gamePitches.filter(pitch => pitch.atBat?.batterName === currentBatterName);
+    console.log("Filtered batter pitches:", batterPitches);
     
     // Group pitches by at-bat
     const atBatGroups: Record<string, any[]> = {};
@@ -99,8 +104,10 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
       }
     });
 
+    console.log("At-bat groups:", atBatGroups);
+
     // Convert to array with sequences
-    return Object.entries(atBatGroups).map(([atBatId, pitches], index) => {
+    const sequences = Object.entries(atBatGroups).map(([atBatId, pitches], index) => {
       const sortedPitches = pitches.sort((a, b) => a.pitchNumber - b.pitchNumber);
       const pitchSequence = sortedPitches.map(p => p.pitchType || 'Unknown').join(' ');
       return {
@@ -110,6 +117,9 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
         pitchCount: pitches.length
       };
     });
+    
+    console.log("Final sequences:", sequences);
+    return sequences;
   };
 
   const pitchSequences = getBatterPitchSequences();

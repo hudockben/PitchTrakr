@@ -487,6 +487,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+
   // Player stats
   app.get('/api/players/:id/stats', isAuthenticated, async (req, res) => {
     try {
