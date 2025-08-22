@@ -20,6 +20,7 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
     totalPitches: number;
     avgVelocity: number;
     strikePercentage: number;
+    firstPitchStrikePercentage: number;
     strikeZoneData?: Array<{ zone: string; count: number }>;
   }>({
     queryKey: currentGame 
@@ -122,9 +123,9 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold font-mono text-warning-amber" data-testid="text-first-pitch-strikes">
-              {currentGame ? "Live" : "All"}
+              {stats?.firstPitchStrikePercentage ? Math.round(stats.firstPitchStrikePercentage) : 0}%
             </div>
-            <div className="text-xs text-gray-600">{currentGame ? "Game Active" : "Season Stats"}</div>
+            <div className="text-xs text-gray-600">First Pitch Strike %</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold font-mono text-purple-600" data-testid="text-total-pitches-detail">

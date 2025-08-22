@@ -389,12 +389,25 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(games, eq(atBats.gameId, games.id))
       .where(eq(games.teamId, teamId));
 
+    const firstPitchStrikes = await db
+      .select({
+        strikes: count(sql`CASE WHEN ${pitches.umpireCall} = 'strike' THEN 1 END`),
+        total: count(),
+      })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .innerJoin(games, eq(atBats.gameId, games.id))
+      .where(and(eq(games.teamId, teamId), eq(pitches.pitchNumber, 1)));
+
     return {
       gamesPlayed: gamesPlayed[0]?.count || 0,
       totalPitches: totalPitches[0]?.count || 0,
       avgVelocity: avgVelocity[0]?.avg || 0,
       strikePercentage: strikePercentage[0]
         ? (Number(strikePercentage[0].strikes) / Number(strikePercentage[0].total)) * 100
+        : 0,
+      firstPitchStrikePercentage: firstPitchStrikes[0]
+        ? (Number(firstPitchStrikes[0].strikes) / Number(firstPitchStrikes[0].total)) * 100
         : 0,
     };
   }
@@ -421,6 +434,15 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
       .where(eq(atBats.gameId, gameId));
 
+    const firstPitchStrikes = await db
+      .select({
+        strikes: count(sql`CASE WHEN ${pitches.umpireCall} = 'strike' THEN 1 END`),
+        total: count(),
+      })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .where(and(eq(atBats.gameId, gameId), eq(pitches.pitchNumber, 1)));
+
     // Get strike zone data for heatmap
     const strikeZoneData = await db
       .select({
@@ -438,6 +460,9 @@ export class DatabaseStorage implements IStorage {
       avgVelocity: avgVelocity[0]?.avg || 0,
       strikePercentage: strikePercentage[0]
         ? (Number(strikePercentage[0].strikes) / Number(strikePercentage[0].total)) * 100
+        : 0,
+      firstPitchStrikePercentage: firstPitchStrikes[0]
+        ? (Number(firstPitchStrikes[0].strikes) / Number(firstPitchStrikes[0].total)) * 100
         : 0,
       strikeZoneData: strikeZoneData,
     };
