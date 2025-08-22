@@ -188,12 +188,67 @@ export default function Dashboard() {
             )}
 
             {/* Active Game Section */}
-            <div className="grid grid-cols-1 gap-8 mb-8">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
               <LiveGameTracker 
                 teamId={selectedTeam.id} 
                 onBatterIndexChange={setCurrentBatterIndex}
                 currentBatterIndex={currentBatterIndex}
               />
+              
+              <Card>
+                <CardHeader>
+                  <CardTitle>Game Overview</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {/* Team Stats */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-blue-50 rounded-lg p-4 text-center">
+                        <div className="text-2xl font-bold text-blue-600">{stats.gamesPlayed}</div>
+                        <div className="text-sm text-gray-600">Games Played</div>
+                      </div>
+                      <div className="bg-green-50 rounded-lg p-4 text-center">
+                        <div className="text-2xl font-bold text-green-600">{stats.totalPitches}</div>
+                        <div className="text-sm text-gray-600">Total Pitches</div>
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-yellow-50 rounded-lg p-4 text-center">
+                        <div className="text-2xl font-bold text-yellow-600">{Math.round(stats.avgVelocity || 0)} mph</div>
+                        <div className="text-sm text-gray-600">Avg Velocity</div>
+                      </div>
+                      <div className="bg-purple-50 rounded-lg p-4 text-center">
+                        <div className="text-2xl font-bold text-purple-600">{Math.round(stats.strikePercentage || 0)}%</div>
+                        <div className="text-sm text-gray-600">Strike Rate</div>
+                      </div>
+                    </div>
+
+                    {/* Current Game Info */}
+                    {liveGames?.[0] && (
+                      <div className="bg-gray-50 rounded-lg p-4">
+                        <h4 className="font-medium text-gray-900 mb-3">Current Game</h4>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Opponent:</span>
+                            <span className="font-medium">{liveGames[0].opponent}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Inning:</span>
+                            <span className="font-medium">
+                              {liveGames[0].halfInning === "top" ? "Top" : "Bottom"} {liveGames[0].inning}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Score:</span>
+                            <span className="font-medium">{liveGames[0].finalScore || "0-0"}</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </main>
