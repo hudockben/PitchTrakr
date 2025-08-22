@@ -54,6 +54,13 @@ export default function Dashboard() {
     retry: false,
   });
 
+  // Get pitches for current game to calculate batter stats - must be called unconditionally
+  const { data: gamePitches } = useQuery<any[]>({
+    queryKey: ["/api/games", liveGames?.[0]?.id, "pitches"],
+    enabled: !!liveGames?.[0]?.id,
+    retry: false,
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -84,13 +91,6 @@ export default function Dashboard() {
   }
 
   const stats = teamStats || { gamesPlayed: 0, totalPitches: 0, avgVelocity: 0, strikePercentage: 0 };
-
-  // Get pitches for current game to calculate batter stats
-  const { data: gamePitches } = useQuery<any[]>({
-    queryKey: ["/api/games", liveGames?.[0]?.id, "pitches"],
-    enabled: !!liveGames?.[0]?.id,
-    retry: false,
-  });
 
   // Get current matchup information and batter stats
   const getCurrentMatchupAndStats = () => {
