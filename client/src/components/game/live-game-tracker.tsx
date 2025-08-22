@@ -234,25 +234,35 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
           </div>
 
           {/* Pitch Sequences Dropdown */}
-          {pitchSequences.length > 0 && (
-            <div className="mt-4">
-              <Select>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder={`${getCurrentBatterName()} - Pitch Sequences (${pitchSequences.length} AB${pitchSequences.length !== 1 ? 's' : ''})`} />
-                </SelectTrigger>
-                <SelectContent>
-                  {pitchSequences.map((atBat) => (
+          <div className="mt-4">
+            <Select>
+              <SelectTrigger className="w-full">
+                <SelectValue 
+                  placeholder={
+                    pitchSequences.length > 0 
+                      ? `${getCurrentBatterName()} - Pitch Sequences (${pitchSequences.length} AB${pitchSequences.length !== 1 ? 's' : ''})`
+                      : `${getCurrentBatterName()} - No pitch sequences yet`
+                  } 
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {pitchSequences.length > 0 ? (
+                  pitchSequences.map((atBat) => (
                     <SelectItem key={atBat.atBatId} value={atBat.atBatId}>
                       <div className="flex items-center justify-between w-full">
                         <span className="font-medium">At Bat {atBat.atBatNumber}:</span>
                         <span className="ml-3 font-mono text-sm">{atBat.sequence}</span>
                       </div>
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+                  ))
+                ) : (
+                  <SelectItem value="none" disabled>
+                    No pitches logged for this batter yet
+                  </SelectItem>
+                )}
+              </SelectContent>
+            </Select>
+          </div>
         </CardContent>
       </Card>
 
