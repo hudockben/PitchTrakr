@@ -31,6 +31,7 @@ interface PitchLoggingModalProps {
   currentBatterIndex: number;
   currentPitcher: string;
   teamId: string;
+  onBatterAdvance: (newIndex: number) => void;
 }
 
 const STRIKE_ZONES = [
@@ -51,7 +52,8 @@ export default function PitchLoggingModal({
   gameId, 
   currentBatterIndex, 
   currentPitcher, 
-  teamId 
+  teamId,
+  onBatterAdvance
 }: PitchLoggingModalProps) {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -222,8 +224,14 @@ export default function PitchLoggingModal({
       };
       await apiRequest("POST", "/api/pitches", pitchData);
       
-      // Check if this pitch resulted in an out and update game state accordingly
+      // Check if this pitch resulted in an at-bat ending result
       const outResults = ["strikeout", "groundout", "flyout", "doubleplay"];
+      const hitResults = ["single", "double", "triple", "homerun"];
+      const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
+      
+      let gameUpdates: any = {};
+      
+      // Handle outs - update outs count and potentially switch sides
       if (data.result && outResults.includes(data.result)) {
         // Double play counts as 2 outs, others count as 1
         const outsToAdd = data.result === "doubleplay" ? 2 : 1;
@@ -242,12 +250,24 @@ export default function PitchLoggingModal({
           }
         }
         
-        // Update game state
-        await apiRequest("PATCH", `/api/games/${gameId}`, {
+        gameUpdates = {
           outs: newOuts,
           halfInning: newHalfInning,
           inning: newInning
-        });
+        };
+      }
+      
+      // For any at-bat ending result, advance the batter (unless teams switched)
+      if (data.result && atBatEndingResults.includes(data.result) && !gameUpdates.halfInning) {
+        // Only advance batter if we're not switching sides
+        const currentLineup = getCurrentBattingLineup();
+        const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
+        onBatterAdvance(nextBatterIndex);
+      }
+      
+      // Update game state if there are changes
+      if (Object.keys(gameUpdates).length > 0) {
+        await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
       }
     },
     onSuccess: () => {

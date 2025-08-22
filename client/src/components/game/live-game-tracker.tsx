@@ -286,6 +286,7 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
         currentBatterIndex={currentBatterIndex}
         currentPitcher={currentPitcher}
         teamId={teamId}
+        onBatterAdvance={setCurrentBatterIndex}
       />
 
       <PlayerSubstitutionModal
