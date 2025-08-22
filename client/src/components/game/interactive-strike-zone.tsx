@@ -367,7 +367,14 @@ export default function InteractiveStrikeZone({
       // Advance batter if at-bat ended but teams didn't switch
       if (selectedResult && atBatEndingResults.includes(selectedResult) && !teamsSwitched) {
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
+        console.log("👤 Advancing batter (no team switch)", {
+          from: currentBatterIndex,
+          to: nextBatterIndex,
+          result: selectedResult
+        });
         onBatterAdvance(nextBatterIndex);
+      } else if (teamsSwitched) {
+        console.log("🔄 Teams switched - batter reset will happen via useEffect when halfInning updates");
       }
 
       // Update game state if needed

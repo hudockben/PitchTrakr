@@ -188,6 +188,11 @@ export default function LiveGameTracker({
   // Auto-advance batter when half-inning changes (new side batting)
   useEffect(() => {
     if (currentGame?.halfInning) {
+      console.log("🔄 Half-inning changed - resetting batter to #1", {
+        newHalfInning: currentGame.halfInning,
+        newInning: currentGame.inning,
+        newOuts: currentGame.outs
+      });
       // Reset to first batter when half-inning changes (teams switch)
       updateBatterIndex(0);
       // Don't reset pitcher here - let the pitcher effect handle it
