@@ -132,6 +132,17 @@ export default function LiveGameTracker({
     
     const batterPitches = gamePitches.filter(pitch => pitch.atBat?.batterName === targetBatterName);
     
+    console.log(`🔍 Pitch sequences for ${targetBatterName}:`, {
+      totalGamePitches: gamePitches.length,
+      batterPitches: batterPitches.length,
+      batterPitchesData: batterPitches.map(p => ({ 
+        id: p.id, 
+        atBatId: p.atBatId, 
+        pitchType: p.pitchType,
+        pitchNumber: p.pitchNumber 
+      }))
+    });
+    
     // Group pitches by at-bat
     const atBatGroups: Record<string, any[]> = {};
     batterPitches.forEach(pitch => {
@@ -142,6 +153,12 @@ export default function LiveGameTracker({
         atBatGroups[pitch.atBatId].push(pitch);
       }
     });
+
+    console.log(`🎯 At-bat groups for ${targetBatterName}:`, Object.keys(atBatGroups).map(atBatId => ({
+      atBatId,
+      pitchCount: atBatGroups[atBatId].length,
+      pitches: atBatGroups[atBatId].map(p => p.pitchType).join(' ')
+    })));
 
     // Convert to array with sequences
     const sequences = Object.entries(atBatGroups).map(([atBatId, pitches], index) => {
