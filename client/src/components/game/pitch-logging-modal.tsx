@@ -434,6 +434,7 @@ export default function PitchLoggingModal({
                       <SelectItem value="walk">Walk</SelectItem>
                       <SelectItem value="groundout">Ground Out</SelectItem>
                       <SelectItem value="flyout">Fly Out</SelectItem>
+                      <SelectItem value="doubleplay">Double Play</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
