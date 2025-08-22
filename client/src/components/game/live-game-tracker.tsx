@@ -31,6 +31,12 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     enabled: !!teamId,
     retry: false,
   });
+
+  const { data: gamePitches } = useQuery<any[]>({
+    queryKey: ["/api/games", currentGame?.id, "pitches"],
+    enabled: !!currentGame?.id,
+    retry: false,
+  });
   
   // Reset pitcher if current selection is invalid
   useEffect(() => {
@@ -44,6 +50,56 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
 
   const currentGame = liveGames?.[0];
   const gameLineup = (currentGame as any)?.lineup;
+
+  // Get current batter name
+  const getCurrentBatterName = () => {
+    if (!currentGame || !gameLineup) return "Unknown";
+    
+    const teamBatting = isTeamBatting();
+    
+    if (teamBatting && gameLineup.team?.battingOrder) {
+      const batterIdOrName = gameLineup.team.battingOrder[currentBatterIndex];
+      const player = players?.find(p => p.id === batterIdOrName);
+      return player?.playerName || batterIdOrName || "Unknown";
+    } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
+      return gameLineup.opponent.battingOrder[currentBatterIndex] || "Unknown";
+    }
+    
+    return "Unknown";
+  };
+
+  // Get pitch sequences by at-bat for current batter
+  const getBatterPitchSequences = () => {
+    if (!gamePitches) return [];
+    
+    const currentBatterName = getCurrentBatterName();
+    const batterPitches = gamePitches.filter(pitch => pitch.atBat?.batterName === currentBatterName);
+    
+    // Group pitches by at-bat
+    const atBatGroups: Record<string, any[]> = {};
+    batterPitches.forEach(pitch => {
+      if (pitch.atBatId) {
+        if (!atBatGroups[pitch.atBatId]) {
+          atBatGroups[pitch.atBatId] = [];
+        }
+        atBatGroups[pitch.atBatId].push(pitch);
+      }
+    });
+
+    // Convert to array with sequences
+    return Object.entries(atBatGroups).map(([atBatId, pitches], index) => {
+      const sortedPitches = pitches.sort((a, b) => a.pitchNumber - b.pitchNumber);
+      const pitchSequence = sortedPitches.map(p => p.pitchType || 'Unknown').join(' ');
+      return {
+        atBatNumber: index + 1,
+        atBatId,
+        sequence: pitchSequence,
+        pitchCount: pitches.length
+      };
+    });
+  };
+
+  const pitchSequences = getBatterPitchSequences();
 
   // Determine which team is batting based on home/away and inning half
   const isTeamBatting = () => {
@@ -176,6 +232,27 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
               </Button>
             </div>
           </div>
+
+          {/* Pitch Sequences Dropdown */}
+          {pitchSequences.length > 0 && (
+            <div className="mt-4">
+              <Select>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder={`${getCurrentBatterName()} - Pitch Sequences (${pitchSequences.length} AB${pitchSequences.length !== 1 ? 's' : ''})`} />
+                </SelectTrigger>
+                <SelectContent>
+                  {pitchSequences.map((atBat) => (
+                    <SelectItem key={atBat.atBatId} value={atBat.atBatId}>
+                      <div className="flex items-center justify-between w-full">
+                        <span className="font-medium">At Bat {atBat.atBatNumber}:</span>
+                        <span className="ml-3 font-mono text-sm">{atBat.sequence}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </CardContent>
       </Card>
 
