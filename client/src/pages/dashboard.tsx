@@ -48,6 +48,12 @@ export default function Dashboard() {
     retry: false,
   });
 
+  const { data: players } = useQuery<any[]>({
+    queryKey: ["/api/teams", selectedTeam?.id, "players"],
+    enabled: !!selectedTeam?.id,
+    retry: false,
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -79,6 +85,40 @@ export default function Dashboard() {
 
   const stats = teamStats || { gamesPlayed: 0, totalPitches: 0, avgVelocity: 0, strikePercentage: 0 };
 
+  // Get current matchup information
+  const getCurrentMatchup = () => {
+    const currentGame = liveGames?.[0];
+    if (!currentGame) return { batter: "", pitcher: "" };
+
+    const lineup = (currentGame as any)?.lineup;
+    if (!lineup) return { batter: "", pitcher: "" };
+
+    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
+    
+    // Get current batter
+    let currentBatter = "Unknown";
+    if (isTeamBatting && lineup?.team?.battingOrder) {
+      const batterIdOrName = lineup.team.battingOrder[0]; // Using index 0 for now, could be dynamic
+      const player = players?.find(p => p.id === batterIdOrName);
+      currentBatter = player?.playerName || batterIdOrName || "Unknown";
+    } else if (!isTeamBatting && lineup?.opponent?.battingOrder) {
+      currentBatter = lineup.opponent.battingOrder[0] || "Unknown";
+    }
+
+    // Get current pitcher  
+    let currentPitcher = "Unknown";
+    if (isTeamBatting && lineup?.opponent?.startingPitcher) {
+      currentPitcher = lineup.opponent.startingPitcher;
+    } else if (!isTeamBatting && lineup?.team?.startingPitcher) {
+      const player = players?.find(p => p.id === lineup.team.startingPitcher);
+      currentPitcher = player?.playerName || "Unknown";
+    }
+
+    return { batter: currentBatter, pitcher: currentPitcher };
+  };
+
+  const matchup = getCurrentMatchup();
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
@@ -104,6 +144,14 @@ export default function Dashboard() {
                     <p className="text-green-100">
                       vs <span>{liveGames[0]?.opponent}</span>
                     </p>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-sm font-semibold text-green-100">
+                      {matchup.batter} vs {matchup.pitcher}
+                    </div>
+                    <div className="text-xs text-green-200">
+                      Current Matchup
+                    </div>
                   </div>
                   <div className="text-right">
                     <div className="text-2xl font-bold font-mono">
