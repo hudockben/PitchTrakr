@@ -97,6 +97,14 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
     setOpponentBattingOrder(newOrder);
   };
 
+  const addTeamBatter = () => {
+    setTeamBattingOrder([...teamBattingOrder, ""]);
+  };
+
+  const addOpponentBatter = () => {
+    setOpponentBattingOrder([...opponentBattingOrder, ""]);
+  };
+
   const getAvailableTeamPlayers = (currentPosition: number) => {
     if (!players) return [];
     const usedPlayers = teamBattingOrder.filter((id, index) => id && index !== currentPosition);
@@ -158,14 +166,14 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                   Batting Order
                 </h3>
                 <div className="space-y-3">
-                  {Array.from({ length: 9 }, (_, index) => (
+                  {teamBattingOrder.map((playerId, index) => (
                     <div key={index} className="flex items-center space-x-3">
                       <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
                         <span className="font-bold text-baseball-green-700">{index + 1}</span>
                       </div>
                       <div className="flex-1">
                         <Select
-                          value={teamBattingOrder[index]}
+                          value={playerId}
                           onValueChange={(value) => updateTeamBattingOrder(index, value)}
                         >
                           <SelectTrigger data-testid={`select-team-batter-${index + 1}`}>
@@ -182,6 +190,16 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                       </div>
                     </div>
                   ))}
+                  <Button 
+                    type="button"
+                    variant="outline" 
+                    onClick={addTeamBatter} 
+                    className="w-full mt-3 text-baseball-green-600 border-baseball-green-600 hover:bg-baseball-green-50"
+                    data-testid="button-add-team-batter"
+                  >
+                    <i className="fas fa-plus mr-2"></i>
+                    Add Batter
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -222,7 +240,7 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                   Batting Order
                 </h3>
                 <div className="space-y-3">
-                  {Array.from({ length: 9 }, (_, index) => (
+                  {opponentBattingOrder.map((playerName, index) => (
                     <div key={index} className="flex items-center space-x-3">
                       <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
                         <span className="font-bold text-red-700">{index + 1}</span>
@@ -230,7 +248,7 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                       <div className="flex-1">
                         <input
                           type="text"
-                          value={opponentBattingOrder[index]}
+                          value={playerName}
                           onChange={(e) => updateOpponentBattingOrder(index, e.target.value)}
                           placeholder={`Enter ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter name`}
                           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
@@ -239,6 +257,16 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                       </div>
                     </div>
                   ))}
+                  <Button 
+                    type="button"
+                    variant="outline" 
+                    onClick={addOpponentBatter} 
+                    className="w-full mt-3 text-red-600 border-red-600 hover:bg-red-50"
+                    data-testid="button-add-opponent-batter"
+                  >
+                    <i className="fas fa-plus mr-2"></i>
+                    Add Batter
+                  </Button>
                 </div>
               </CardContent>
             </Card>
