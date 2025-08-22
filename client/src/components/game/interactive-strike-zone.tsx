@@ -1,0 +1,408 @@
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import type { TeamPlayer, Game } from "@shared/schema";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+
+interface InteractiveStrikeZoneProps {
+  gameId: string;
+  currentBatterIndex: number;
+  currentPitcher: string;
+  teamId: string;
+  onBatterAdvance: (newIndex: number) => void;
+}
+
+const PITCH_TYPES = [
+  { id: "fastball", label: "FB", color: "bg-red-500" },
+  { id: "slider", label: "SL", color: "bg-blue-500" },
+  { id: "changeup", label: "CH", color: "bg-green-500" },
+  { id: "curveball", label: "CB", color: "bg-purple-500" },
+];
+
+const UMPIRE_CALLS = [
+  { id: "strike", label: "Strike", color: "bg-red-500" },
+  { id: "ball", label: "Ball", color: "bg-blue-500" },
+  { id: "foul", label: "Foul", color: "bg-yellow-500" },
+  { id: "in_play", label: "In Play", color: "bg-green-500" },
+];
+
+const RESULTS = [
+  { id: "single", label: "1B" },
+  { id: "double", label: "2B" },
+  { id: "triple", label: "3B" },
+  { id: "homerun", label: "HR" },
+  { id: "walk", label: "BB" },
+  { id: "strikeout", label: "K" },
+  { id: "groundout", label: "GO" },
+  { id: "flyout", label: "FO" },
+  { id: "hit_by_pitch", label: "HBP" },
+  { id: "error", label: "E" },
+];
+
+export default function InteractiveStrikeZone({
+  gameId,
+  currentBatterIndex,
+  currentPitcher,
+  teamId,
+  onBatterAdvance,
+}: InteractiveStrikeZoneProps) {
+  const { toast } = useToast();
+  const { user } = useAuth();
+  
+  const [selectedZone, setSelectedZone] = useState<string>("");
+  const [selectedPitchType, setSelectedPitchType] = useState<string>("");
+  const [selectedCall, setSelectedCall] = useState<string>("");
+  const [selectedResult, setSelectedResult] = useState<string>("");
+  const [velocity, setVelocity] = useState<string>("");
+
+  const { data: players } = useQuery<TeamPlayer[]>({
+    queryKey: ["/api/teams", teamId, "players"],
+    enabled: !!teamId,
+    retry: false,
+  });
+
+  const { data: game } = useQuery<Game>({
+    queryKey: ["/api/games", gameId],
+    enabled: !!gameId,
+    retry: false,
+  });
+
+  const { data: stats } = useQuery<{
+    strikeZoneData?: Array<{ zone: string; count: number }>;
+  }>({
+    queryKey: ["/api/games", gameId, "stats"],
+    retry: false,
+  });
+
+  const lineup = (game as any)?.lineup;
+
+  // Generate heatmap data for zones
+  const generateHeatmapData = () => {
+    if (!stats?.strikeZoneData) {
+      return Array.from({ length: 9 }, (_, i) => ({
+        zone: i + 1,
+        count: 0,
+        intensity: "very-low"
+      }));
+    }
+
+    const zoneData = stats.strikeZoneData;
+    const maxCount = Math.max(...zoneData.map(z => z.count), 1);
+    
+    return Array.from({ length: 9 }, (_, i) => {
+      const zoneNumber = i + 1;
+      const zoneEntry = zoneData.find(z => z.zone === zoneNumber.toString());
+      const count = zoneEntry?.count || 0;
+      
+      let intensity = "very-low";
+      if (count > 0) {
+        const ratio = count / maxCount;
+        if (ratio >= 0.8) intensity = "very-high";
+        else if (ratio >= 0.6) intensity = "high";
+        else if (ratio >= 0.4) intensity = "medium";
+        else if (ratio >= 0.2) intensity = "low";
+      }
+      
+      return { zone: zoneNumber, count, intensity };
+    });
+  };
+
+  const heatmapData = generateHeatmapData();
+
+  const getZoneColor = (intensity: string, isSelected: boolean) => {
+    if (isSelected) return "border-4 border-blue-600 bg-blue-100";
+    
+    switch (intensity) {
+      case "very-high": return "bg-red-500 text-white";
+      case "high": return "bg-red-400 text-white";
+      case "medium": return "bg-yellow-300 text-black";
+      case "low": return "bg-green-200 text-black";
+      default: return "bg-gray-100 text-black hover:bg-gray-200";
+    }
+  };
+
+  // Get current batting lineup
+  const getCurrentBattingLineup = () => {
+    if (!game || !lineup) return [];
+    
+    const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
+    
+    if (isTeamBatting) {
+      return lineup?.team?.battingOrder || [];
+    } else {
+      return lineup?.opponent?.battingOrder || [];
+    }
+  };
+
+  const getCurrentBatter = () => {
+    const currentLineup = getCurrentBattingLineup();
+    const batterIdOrName = currentLineup[currentBatterIndex];
+    
+    if (!batterIdOrName || !game) return "Unknown";
+
+    const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
+    
+    if (isTeamBatting) {
+      const player = players?.find(p => p.id === batterIdOrName);
+      return player?.playerName || "Unknown";
+    } else {
+      return batterIdOrName;
+    }
+  };
+
+  const logPitchMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedPitchType || !selectedCall) {
+        throw new Error("Please select pitch type and call");
+      }
+
+      if (!game) {
+        throw new Error("Game data not available");
+      }
+
+      const currentLineup = getCurrentBattingLineup();
+      const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
+      const batterIdOrName = currentLineup[currentBatterIndex];
+
+      // Create at-bat first
+      const atBatData = {
+        gameId,
+        batterId: isTeamBatting ? batterIdOrName : null,
+        batterName: isTeamBatting ? null : batterIdOrName,
+        pitcherId: isTeamBatting ? null : currentPitcher,
+        pitcherName: isTeamBatting ? currentPitcher : null,
+        inning: game.inning || 1,
+        halfInning: game.halfInning || "top",
+        outs: game.outs || 0,
+      };
+
+      const atBat = await apiRequest("POST", "/api/at-bats", atBatData) as { id: string };
+
+      // Get current pitch count for this at-bat
+      const pitchNumber = 1; // For now, simplified to single pitch at-bats
+
+      // Create pitch
+      const pitchData = {
+        atBatId: atBat.id,
+        pitchNumber,
+        pitchType: selectedPitchType,
+        velocity: velocity ? parseFloat(velocity) : null,
+        umpireCall: selectedCall,
+        result: selectedResult || null,
+        location: selectedZone,
+      };
+      
+      await apiRequest("POST", "/api/pitches", pitchData);
+
+      // Handle game state updates and batter advancement
+      const outResults = ["strikeout", "groundout", "flyout", "doubleplay"];
+      const hitResults = ["single", "double", "triple", "homerun"];
+      const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
+
+      let gameUpdates: any = {};
+      let teamsSwitched = false;
+
+      if (selectedResult && outResults.includes(selectedResult)) {
+        const outsToAdd = selectedResult === "doubleplay" ? 2 : 1;
+        let newOuts = (game.outs || 0) + outsToAdd;
+        let newHalfInning = game.halfInning || "top";
+        let newInning = game.inning || 1;
+
+        if (newOuts >= 3) {
+          newOuts = 0;
+          teamsSwitched = true;
+          if (newHalfInning === "top") {
+            newHalfInning = "bottom";
+          } else {
+            newHalfInning = "top";
+            newInning += 1;
+          }
+        }
+
+        gameUpdates = {
+          outs: newOuts,
+          halfInning: newHalfInning,
+          inning: newInning
+        };
+      }
+
+      // Advance batter if at-bat ended but teams didn't switch
+      if (selectedResult && atBatEndingResults.includes(selectedResult) && !teamsSwitched) {
+        const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
+        onBatterAdvance(nextBatterIndex);
+      }
+
+      // Update game state if needed
+      if (Object.keys(gameUpdates).length > 0) {
+        await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "stats"] });
+      
+      toast({
+        title: "Success",
+        description: "Pitch logged successfully",
+      });
+
+      // Reset form
+      setSelectedZone("");
+      setSelectedPitchType("");
+      setSelectedCall("");
+      setSelectedResult("");
+      setVelocity("");
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Please log in again.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to log pitch",
+          variant: "destructive",
+        });
+      }
+    },
+  });
+
+  const canLogPitch = selectedPitchType && selectedCall;
+
+  return (
+    <div className="space-y-4">
+      {/* Current Batter Info */}
+      <div className="bg-blue-50 rounded-lg p-3">
+        <div className="text-center">
+          <h3 className="font-semibold text-gray-900">Current Batter</h3>
+          <p className="text-lg font-bold text-blue-700">{getCurrentBatter()}</p>
+        </div>
+      </div>
+
+      {/* Strike Zone Grid */}
+      <div className="bg-white rounded-lg p-4">
+        <h4 className="font-semibold text-gray-900 mb-3 text-center">Tap Zone to Select Location</h4>
+        <div className="flex justify-center">
+          <div className="grid grid-cols-3 gap-2 w-64 h-64">
+            {heatmapData.map((zone) => (
+              <button
+                key={zone.zone}
+                onClick={() => setSelectedZone(zone.zone.toString())}
+                className={`
+                  rounded-lg border-2 border-gray-300 flex flex-col items-center justify-center text-sm font-bold
+                  transition-all duration-200 active:scale-95
+                  ${getZoneColor(zone.intensity, selectedZone === zone.zone.toString())}
+                `}
+                data-testid={`zone-${zone.zone}`}
+              >
+                <div className="text-lg">{zone.zone}</div>
+                <div className="text-xs opacity-75">{zone.count}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+        {selectedZone && (
+          <p className="text-center text-sm text-gray-600 mt-2">
+            Zone {selectedZone} selected
+          </p>
+        )}
+      </div>
+
+      {/* Quick Pitch Type Selection */}
+      <div className="bg-white rounded-lg p-4">
+        <h4 className="font-semibold text-gray-900 mb-3">Pitch Type</h4>
+        <div className="grid grid-cols-2 gap-2">
+          {PITCH_TYPES.map((pitch) => (
+            <button
+              key={pitch.id}
+              onClick={() => setSelectedPitchType(pitch.id)}
+              className={`
+                py-3 px-4 rounded-lg border-2 font-semibold transition-all
+                ${selectedPitchType === pitch.id
+                  ? `${pitch.color} text-white border-gray-800`
+                  : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'
+                }
+              `}
+            >
+              {pitch.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Umpire Call */}
+      <div className="bg-white rounded-lg p-4">
+        <h4 className="font-semibold text-gray-900 mb-3">Umpire Call</h4>
+        <div className="grid grid-cols-2 gap-2">
+          {UMPIRE_CALLS.map((call) => (
+            <button
+              key={call.id}
+              onClick={() => setSelectedCall(call.id)}
+              className={`
+                py-3 px-4 rounded-lg border-2 font-semibold transition-all
+                ${selectedCall === call.id
+                  ? `${call.color} text-white border-gray-800`
+                  : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'
+                }
+              `}
+            >
+              {call.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Velocity (Optional) */}
+      <div className="bg-white rounded-lg p-4">
+        <h4 className="font-semibold text-gray-900 mb-3">Velocity (Optional)</h4>
+        <input
+          type="number"
+          placeholder="MPH"
+          value={velocity}
+          onChange={(e) => setVelocity(e.target.value)}
+          className="w-full py-3 px-4 border-2 border-gray-300 rounded-lg text-lg"
+          min="40"
+          max="110"
+        />
+      </div>
+
+      {/* Result (Optional) */}
+      <div className="bg-white rounded-lg p-4">
+        <h4 className="font-semibold text-gray-900 mb-3">Result (if at-bat ends)</h4>
+        <div className="grid grid-cols-3 gap-2">
+          {RESULTS.map((result) => (
+            <button
+              key={result.id}
+              onClick={() => setSelectedResult(selectedResult === result.id ? "" : result.id)}
+              className={`
+                py-2 px-3 rounded-lg border-2 font-semibold transition-all text-sm
+                ${selectedResult === result.id
+                  ? 'bg-green-500 text-white border-gray-800'
+                  : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'
+                }
+              `}
+            >
+              {result.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Log Pitch Button */}
+      <Button
+        onClick={() => logPitchMutation.mutate()}
+        disabled={!canLogPitch || logPitchMutation.isPending}
+        className="w-full py-4 text-lg bg-green-600 hover:bg-green-700 disabled:bg-gray-400"
+      >
+        {logPitchMutation.isPending ? "Logging..." : "Log Pitch"}
+      </Button>
+    </div>
+  );
+}

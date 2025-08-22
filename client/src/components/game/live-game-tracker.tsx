@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import PitchLoggingModal from "./pitch-logging-modal";
 import PlayerSubstitutionModal from "./player-substitution-modal";
+import InteractiveStrikeZone from "./interactive-strike-zone";
 
 interface LiveGameTrackerProps {
   teamId: string;
@@ -234,32 +235,32 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
             </div>
           </div>
 
-          {/* Current At-Bat */}
+          {/* Interactive Strike Zone & Pitch Logging */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h4 className="font-semibold text-gray-900">Current At-Bat</h4>
-              <Button
-                onClick={() => setIsPitchModalOpen(true)}
-                className="bg-baseball-green-600 text-white hover:bg-baseball-green-700 transition-colors"
-                data-testid="button-log-pitch"
-              >
-                <i className="fas fa-plus mr-1"></i>Log Pitch
-              </Button>
-            </div>
-            <div className="bg-gray-50 rounded-lg p-4">
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="text-gray-600">Outs:</span>
-                  <span className="font-mono font-medium ml-2" data-testid={`text-outs-${currentGame.id}`}>
-                    {currentGame.outs || 0}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-gray-600">Status:</span>
-                  <span className="font-medium ml-2 capitalize" data-testid={`text-status-${currentGame.id}`}>
-                    {currentGame.status}
-                  </span>
-                </div>
+            <h4 className="font-semibold text-gray-900">Quick Pitch Logging</h4>
+            <InteractiveStrikeZone
+              gameId={currentGame.id}
+              currentBatterIndex={currentBatterIndex}
+              currentPitcher={currentPitcher}
+              teamId={teamId}
+              onBatterAdvance={setCurrentBatterIndex}
+            />
+          </div>
+
+          {/* Game Status Info */}
+          <div className="bg-gray-50 rounded-lg p-4">
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <span className="text-gray-600">Outs:</span>
+                <span className="font-mono font-medium ml-2" data-testid={`text-outs-${currentGame.id}`}>
+                  {currentGame.outs || 0}
+                </span>
+              </div>
+              <div>
+                <span className="text-gray-600">Status:</span>
+                <span className="font-medium ml-2 capitalize" data-testid={`text-status-${currentGame.id}`}>
+                  {currentGame.status}
+                </span>
               </div>
             </div>
           </div>
