@@ -77,13 +77,13 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     }
   };
 
-  // Auto-advance batter when outs increase or half-inning changes
+  // Auto-advance batter when half-inning changes (new side batting)
   useEffect(() => {
-    if (currentGame?.outs === 0 && currentGame?.halfInning) {
-      // Reset to first batter when new half-inning starts
+    if (currentGame?.halfInning) {
+      // Reset to first batter when half-inning changes (teams switch)
       setCurrentBatterIndex(0);
     }
-  }, [currentGame?.halfInning, currentGame?.outs]);
+  }, [currentGame?.halfInning]);
   
   const updateGameStateMutation = useMutation({
     mutationFn: async (updates: any) => {
