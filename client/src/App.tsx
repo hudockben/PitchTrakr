@@ -13,6 +13,7 @@ import Dashboard from "@/pages/dashboard";
 import Games from "@/pages/games";
 import Players from "@/pages/players";
 import Clubhouse from "@/pages/clubhouse";
+import Reports from "@/pages/reports";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -50,6 +51,7 @@ function Router() {
           <Route path="/games" component={Games} />
           <Route path="/players" component={Players} />
           <Route path="/clubhouse" component={Clubhouse} />
+          <Route path="/reports" component={Reports} />
         </>
       )}
       <Route component={NotFound} />

@@ -1,0 +1,303 @@
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { Game } from "@shared/schema";
+import { useAuth } from "@/hooks/useAuth";
+import { useTeam } from "@/contexts/TeamContext";
+import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import Header from "@/components/layout/header";
+import Sidebar from "@/components/layout/sidebar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+export default function Reports() {
+  const { toast } = useToast();
+  const { isAuthenticated, isLoading } = useAuth();
+  const { selectedTeam } = useTeam();
+  const [selectedGameId, setSelectedGameId] = useState<string>("");
+
+  // Redirect to home if not authenticated
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      toast({
+        title: "Unauthorized",
+        description: "You are logged out. Logging in again...",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        window.location.href = "/api/login";
+      }, 500);
+      return;
+    }
+  }, [isAuthenticated, isLoading, toast]);
+
+  const { data: games, isLoading: gamesLoading } = useQuery<Game[]>({
+    queryKey: ["/api/teams", selectedTeam?.id, "games"],
+    enabled: !!selectedTeam?.id,
+    retry: false,
+  });
+
+  const { data: gameStats, isLoading: statsLoading } = useQuery<{
+    gamesPlayed: number;
+    totalPitches: number;
+    pitchTypeBreakdown: Record<string, number>;
+    strikePercentage: number;
+    firstPitchStrikePercentage: number;
+    strikeZoneData?: Array<{ zone: string; count: number }>;
+  }>({
+    queryKey: ["/api/games", selectedGameId, "stats"],
+    enabled: !!selectedGameId,
+    retry: false,
+  });
+
+  const completedGames = games?.filter(game => game.status === "completed") || [];
+
+  const downloadExcel = async () => {
+    if (!selectedGameId || !gameStats) {
+      toast({
+        title: "Error",
+        description: "Please select a game first",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      // Create CSV content
+      const csvContent = generateGameReportCSV(gameStats, selectedGameId);
+      
+      // Create and download file
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `game-report-${selectedGameId}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast({
+        title: "Success",
+        description: "Game report downloaded successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to download report",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const generateGameReportCSV = (stats: any, gameId: string) => {
+    const selectedGame = completedGames.find(g => g.id === gameId);
+    const csv = [
+      // Header
+      `Game Report - ${selectedGame?.opponent || 'Unknown'} vs ${selectedTeam?.name || 'Team'}`,
+      `Date: ${selectedGame ? new Date(selectedGame.gameDate).toLocaleDateString() : 'Unknown'}`,
+      `Final Score: ${selectedGame?.finalScore || 'N/A'}`,
+      '',
+      'TEAM STATISTICS',
+      `Total Pitches,${stats.totalPitches || 0}`,
+      `Strike Percentage,${stats.strikePercentage ? Math.round(stats.strikePercentage) : 0}%`,
+      `First Pitch Strike Percentage,${stats.firstPitchStrikePercentage ? Math.round(stats.firstPitchStrikePercentage) : 0}%`,
+      '',
+      'PITCH TYPE BREAKDOWN',
+      ...(stats.pitchTypeBreakdown ? Object.entries(stats.pitchTypeBreakdown).map(([type, pct]) => 
+        `${type.charAt(0).toUpperCase() + type.slice(1)},${pct}%`
+      ) : ['No pitch data available']),
+      '',
+      'STRIKE ZONE DATA',
+      'Zone,Pitch Count',
+      ...(stats.strikeZoneData ? stats.strikeZoneData.map((zone: any) => 
+        `Zone ${zone.zone},${zone.count}`
+      ) : ['No zone data available'])
+    ];
+    
+    return csv.join('\n');
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <i className="fas fa-baseball-ball animate-spin text-4xl text-baseball-green-600 mb-4"></i>
+          <p className="text-gray-600">Loading reports...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!selectedTeam) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="flex">
+          <Sidebar />
+          <main className="flex-1 p-6">
+            <div className="text-center py-12">
+              <i className="fas fa-users text-6xl text-gray-300 mb-4"></i>
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">No Teams Found</h2>
+              <p className="text-gray-600 mb-6">Create your first team to view game reports.</p>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <div className="flex">
+        <Sidebar />
+        <main className="flex-1 overflow-auto">
+          <div className="p-6 max-w-7xl mx-auto">
+            <div className="flex justify-between items-center mb-8">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-reports-title">Game Reports</h1>
+                <p className="text-gray-600">Analyze completed games and export detailed statistics</p>
+              </div>
+            </div>
+
+            <div className="grid gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Select Game for Analysis</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex gap-4 items-end">
+                    <div className="flex-1">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Completed Games
+                      </label>
+                      <Select value={selectedGameId} onValueChange={setSelectedGameId}>
+                        <SelectTrigger data-testid="select-game">
+                          <SelectValue placeholder="Choose a completed game" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {completedGames.length === 0 ? (
+                            <SelectItem value="" disabled>No completed games available</SelectItem>
+                          ) : (
+                            completedGames.map((game) => (
+                              <SelectItem key={game.id} value={game.id}>
+                                vs {game.opponent} - {new Date(game.gameDate).toLocaleDateString()} 
+                                {game.finalScore && ` (${game.finalScore})`}
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button
+                      onClick={downloadExcel}
+                      disabled={!selectedGameId || statsLoading}
+                      className="bg-baseball-green-600 hover:bg-baseball-green-700"
+                      data-testid="button-download-report"
+                    >
+                      <i className="fas fa-download mr-2"></i>
+                      Download CSV Report
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {selectedGameId && gameStats && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Game Summary</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="text-center">
+                        <div className="text-2xl font-bold font-mono text-baseball-green-600" data-testid="text-total-pitches-report">
+                          {gameStats.totalPitches || 0}
+                        </div>
+                        <div className="text-xs text-gray-600">Total Pitches</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold font-mono text-blue-600" data-testid="text-strike-percentage-report">
+                          {gameStats.strikePercentage ? Math.round(gameStats.strikePercentage) : 0}%
+                        </div>
+                        <div className="text-xs text-gray-600">Strike %</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold font-mono text-warning-amber" data-testid="text-first-pitch-strikes-report">
+                          {gameStats.firstPitchStrikePercentage ? Math.round(gameStats.firstPitchStrikePercentage) : 0}%
+                        </div>
+                        <div className="text-xs text-gray-600">First Pitch Strike %</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold font-mono text-purple-600" data-testid="text-zone-coverage">
+                          {gameStats.strikeZoneData ? gameStats.strikeZoneData.length : 0}
+                        </div>
+                        <div className="text-xs text-gray-600">Zones Used</div>
+                      </div>
+                    </div>
+
+                    {gameStats.pitchTypeBreakdown && Object.keys(gameStats.pitchTypeBreakdown).length > 0 && (
+                      <div className="mt-6">
+                        <h4 className="font-semibold text-gray-900 mb-3">Pitch Mix</h4>
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                          {Object.entries(gameStats.pitchTypeBreakdown)
+                            .filter(([, percentage]) => (percentage as number) > 0)
+                            .map(([pitchType, percentage]) => (
+                              <div key={pitchType} className="bg-gray-50 rounded p-2 text-center">
+                                <div className="font-bold">{percentage}%</div>
+                                <div className="text-xs text-gray-600">
+                                  {pitchType.charAt(0).toUpperCase() + pitchType.slice(1)}
+                                </div>
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {gameStats.strikeZoneData && gameStats.strikeZoneData.length > 0 && (
+                      <div className="mt-6">
+                        <h4 className="font-semibold text-gray-900 mb-3">Strike Zone Distribution</h4>
+                        <div className="bg-gradient-to-br from-baseball-green-50 to-blue-50 rounded-lg p-4">
+                          <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
+                            {Array.from({ length: 9 }, (_, i) => {
+                              const zoneNumber = i + 1;
+                              const zoneData = gameStats.strikeZoneData?.find((z) => z.zone === zoneNumber.toString());
+                              const count = zoneData?.count || 0;
+                              return (
+                                <div
+                                  key={zoneNumber}
+                                  className="w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold bg-green-100 text-black"
+                                  title={`Zone ${zoneNumber}: ${count} pitches`}
+                                >
+                                  {count}
+                                </div>
+                              );
+                            })}
+                          </div>
+                          <p className="text-center text-xs text-gray-600 mt-2">
+                            Pitches per zone for this game
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              {completedGames.length === 0 && (
+                <Card>
+                  <CardContent className="text-center py-12">
+                    <i className="fas fa-chart-bar text-6xl text-gray-300 mb-4"></i>
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">No Completed Games</h2>
+                    <p className="text-gray-600 mb-6">Complete some games to generate detailed reports and analytics.</p>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

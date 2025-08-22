@@ -10,7 +10,7 @@ export default function Sidebar() {
   ];
 
   const analytics = [
-    { name: "Heatmaps", href: "/", icon: "fas fa-fire" },
+    { name: "Game Reports", href: "/reports", icon: "fas fa-chart-bar" },
   ];
 
   return (
