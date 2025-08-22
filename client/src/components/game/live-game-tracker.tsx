@@ -80,10 +80,25 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
   // Auto-advance batter when half-inning changes (new side batting)
   useEffect(() => {
     if (currentGame?.halfInning) {
+      console.log("Half-inning changed to:", currentGame.halfInning, "Resetting batter index to 0");
       // Reset to first batter when half-inning changes (teams switch)
       setCurrentBatterIndex(0);
     }
   }, [currentGame?.halfInning]);
+
+  // Debug logging for game state
+  useEffect(() => {
+    if (currentGame) {
+      console.log("Game state:", {
+        inning: currentGame.inning,
+        halfInning: currentGame.halfInning,
+        outs: currentGame.outs,
+        homeTeam: currentGame.homeTeam,
+        isTeamBatting: isTeamBatting(),
+        batterIndex: currentBatterIndex
+      });
+    }
+  }, [currentGame?.inning, currentGame?.halfInning, currentGame?.outs, currentBatterIndex]);
   
   const updateGameStateMutation = useMutation({
     mutationFn: async (updates: any) => {
