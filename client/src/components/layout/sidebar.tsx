@@ -5,7 +5,7 @@ export default function Sidebar() {
 
   const navigation = [
     { name: "Press Box", href: "/", icon: "fas fa-chart-line" },
-    { name: "Active Games", href: "/games", icon: "fas fa-gamepad" },
+    { name: "Schedule", href: "/games", icon: "fas fa-gamepad" },
     { name: "Clubhouse", href: "/clubhouse", icon: "fas fa-home" },
   ];
 
