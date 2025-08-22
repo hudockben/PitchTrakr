@@ -364,70 +364,29 @@ export default function InteractiveStrikeZone({
 
   return (
     <div className="space-y-4">
-      {/* Current Batter Strike Zone */}
-      <div className="bg-white rounded-lg p-4">
-        <h4 className="font-semibold text-gray-900 mb-3 text-center">Tap Zone to Log Pitch</h4>
-        <div className="text-center">
-          <h5 className="text-sm font-medium text-gray-700 mb-3">Current Batter History</h5>
-          <div className="grid grid-cols-3 gap-2 w-48 h-48 mx-auto">
-            {batterHeatmapData.map((zone) => (
-              <button
-                key={`batter-${zone.zone}`}
-                onClick={() => {
-                  setSelectedZone(zone.zone.toString());
-                  setShowPitchModal(true);
-                }}
-                className={`
-                  rounded border border-gray-300 flex flex-col items-center justify-center text-sm font-bold
-                  transition-all duration-200 active:scale-95 hover:border-blue-500
-                  ${getZoneColor(zone.intensity, false)}
-                `}
-                data-testid={`batter-zone-${zone.zone}`}
-              >
-                <div className="text-lg">{zone.zone}</div>
-                <div className="text-xs opacity-75">{zone.count}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Game Score Header */}
-      <div className="bg-gradient-to-r from-baseball-green-600 to-baseball-green-700 rounded-lg p-4 text-white">
-        <div className="flex justify-between items-center">
-          <div>
-            <h3 className="font-bold text-lg">
-              {game?.homeTeam ? "Home" : "Away"}
-            </h3>
-            <p className="text-green-100">
-              vs <span>{game?.opponent}</span>
-            </p>
-          </div>
-          <div className="text-right">
-            <div className="text-2xl font-bold font-mono">
-              {game?.finalScore || "0-0"}
-            </div>
-            <div className="text-green-100 text-sm">
-              {game?.halfInning === "top" ? "Top" : "Bottom"} {game?.inning}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Per-Batter Analytics */}
+      {/* Interactive Strike Zone - Same size as right side */}
       <div className="space-y-6">
         <div>
-          <h4 className="font-semibold text-gray-900 mb-4">Batter Strike Zone Activity</h4>
+          <h4 className="font-semibold text-gray-900 mb-4">Tap Zone to Log Pitch</h4>
           <div className="bg-gradient-to-br from-blue-50 to-green-50 rounded-lg p-4">
             <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
               {batterHeatmapData.map((zone) => (
-                <div
-                  key={zone.zone}
-                  className={`w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold ${getZoneColor(zone.intensity, false)}`}
+                <button
+                  key={`batter-${zone.zone}`}
+                  onClick={() => {
+                    setSelectedZone(zone.zone.toString());
+                    setShowPitchModal(true);
+                  }}
+                  className={`
+                    w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold
+                    transition-all duration-200 active:scale-95 hover:border-blue-500
+                    ${getZoneColor(zone.intensity, false)}
+                  `}
+                  data-testid={`batter-zone-${zone.zone}`}
                   title={`Zone ${zone.zone}: ${zone.count} pitches to ${getCurrentBatter()}`}
                 >
                   {zone.count}
-                </div>
+                </button>
               ))}
             </div>
             <p className="text-center text-xs text-gray-600 mt-2">
@@ -494,6 +453,29 @@ export default function InteractiveStrikeZone({
           </div>
         </div>
       </div>
+
+      {/* Game Score Header */}
+      <div className="bg-gradient-to-r from-baseball-green-600 to-baseball-green-700 rounded-lg p-4 text-white">
+        <div className="flex justify-between items-center">
+          <div>
+            <h3 className="font-bold text-lg">
+              {game?.homeTeam ? "Home" : "Away"}
+            </h3>
+            <p className="text-green-100">
+              vs <span>{game?.opponent}</span>
+            </p>
+          </div>
+          <div className="text-right">
+            <div className="text-2xl font-bold font-mono">
+              {game?.finalScore || "0-0"}
+            </div>
+            <div className="text-green-100 text-sm">
+              {game?.halfInning === "top" ? "Top" : "Bottom"} {game?.inning}
+            </div>
+          </div>
+        </div>
+      </div>
+
 
       {/* Pitch Logging Modal */}
       <Dialog open={showPitchModal} onOpenChange={setShowPitchModal}>
