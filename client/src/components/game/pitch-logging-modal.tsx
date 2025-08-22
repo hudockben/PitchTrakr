@@ -324,7 +324,11 @@ export default function PitchLoggingModal({
                 }
               </span>
               <span>
-                <strong>Pitcher:</strong> {players?.find(p => p.id === currentPitcher)?.playerName || "Not selected"}
+                <strong>Pitcher:</strong> {
+                  isTeamBatting() 
+                    ? currentPitcher || "Not selected" // Opponent pitcher (name string)
+                    : players?.find(p => p.id === currentPitcher)?.playerName || "Not selected" // Team pitcher (ID lookup)
+                }
               </span>
             </div>
           </div>
