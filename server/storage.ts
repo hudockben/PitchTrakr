@@ -274,6 +274,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteGame(id: string): Promise<void> {
+    // Delete in correct order due to foreign key constraints
+    // First delete pitches, then at-bats, then the game
+    
+    // Get all at-bats for this game
+    const gameAtBats = await db
+      .select({ id: atBats.id })
+      .from(atBats)
+      .where(eq(atBats.gameId, id));
+    
+    // Delete all pitches for each at-bat
+    for (const atBat of gameAtBats) {
+      await db.delete(pitches).where(eq(pitches.atBatId, atBat.id));
+    }
+    
+    // Delete all at-bats for this game
+    await db.delete(atBats).where(eq(atBats.gameId, id));
+    
+    // Finally delete the game
     await db.delete(games).where(eq(games.id, id));
   }
 
