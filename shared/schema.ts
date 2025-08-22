@@ -87,8 +87,10 @@ export const games = pgTable("games", {
 export const atBats = pgTable("at_bats", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   gameId: varchar("game_id").references(() => games.id).notNull(),
-  batterId: varchar("batter_id").references(() => users.id).notNull(),
-  pitcherId: varchar("pitcher_id").references(() => users.id).notNull(),
+  batterId: varchar("batter_id").references(() => users.id), // nullable for opponent batters
+  batterName: varchar("batter_name"), // for opponent batter names
+  pitcherId: varchar("pitcher_id").references(() => users.id), // nullable for opponent pitchers  
+  pitcherName: varchar("pitcher_name"), // for opponent pitcher names
   inning: integer("inning").notNull(),
   halfInning: varchar("half_inning", { enum: ["top", "bottom"] }).notNull(),
   outs: integer("outs").notNull(),

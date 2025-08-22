@@ -78,10 +78,10 @@ export default function PitchLoggingModal({
     
     // If home team: bat in bottom half
     // If away team: bat in top half  
-    if (game.homeTeam) {
-      return game.halfInning === "bottom";
+    if ((game as any).homeTeam) {
+      return (game as any).halfInning === "bottom";
     } else {
-      return game.halfInning === "top";
+      return (game as any).halfInning === "top";
     }
   };
 
@@ -144,30 +144,46 @@ export default function PitchLoggingModal({
         }
       };
 
-      // Get current batter ID - for team batters use ID, for opponent create placeholder ID from name
-      const getCurrentBatterId = () => {
+      // Get current batter info - for team batters use ID, for opponent use name
+      const getCurrentBatterInfo = () => {
         const currentLineup = getCurrentBattingLineup();
         const batterIdOrName = currentLineup[currentBatterIndex];
         
         if (isTeamBatting()) {
-          return batterIdOrName; // Return actual player ID
+          return { 
+            batterId: batterIdOrName, // Actual player ID
+            batterName: null // Not needed for team players
+          };
         } else {
-          // For opponent batters, create a consistent placeholder ID from the name
-          return batterIdOrName ? `opponent-${batterIdOrName.replace(/\s+/g, '-').toLowerCase()}` : null;
+          return {
+            batterId: null, // No ID for opponent players
+            batterName: batterIdOrName // Use the opponent name
+          };
         }
       };
 
-      const currentBatterId = getCurrentBatterId();
+      const { batterId, batterName } = getCurrentBatterInfo();
       
-      if (!currentBatterId || !currentPitcher) {
-        throw new Error("Please select both current batter and pitcher before logging pitches");
+      // Check if we have pitcher info - opponent pitchers need to be handled too
+      const isPitcherFromTeam = !isTeamBatting(); // If team is batting, opponent is pitching
+      const pitcherInfo = isPitcherFromTeam 
+        ? { pitcherId: currentPitcher, pitcherName: null }
+        : { pitcherId: null, pitcherName: currentPitcher }; // For opponent pitchers, currentPitcher might be a name
+      
+      if (!batterId && !batterName) {
+        throw new Error("Please select a current batter before logging pitches");
+      }
+      if (!pitcherInfo.pitcherId && !pitcherInfo.pitcherName) {
+        throw new Error("Please select a current pitcher before logging pitches");
       }
 
       // First create an at-bat record for this pitch
       const atBatData = {
         gameId,
-        batterId: currentBatterId, // Use actual selected batter
-        pitcherId: currentPitcher, // Use actual selected pitcher
+        batterId: batterId,
+        batterName: batterName,
+        pitcherId: pitcherInfo.pitcherId,
+        pitcherName: pitcherInfo.pitcherName,
         inning: game.inning || 1,
         halfInning: game.halfInning || "top",
         outs: game.outs || 0,
