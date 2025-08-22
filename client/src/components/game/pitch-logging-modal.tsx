@@ -170,16 +170,26 @@ export default function PitchLoggingModal({
 
       const { batterId, batterName } = getCurrentBatterInfo();
       
-      // Handle pitcher info - check if it's a manual player (no playerId) or actual user
-      const selectedPitcher = players?.find(p => p.id === currentPitcher);
-      if (!selectedPitcher) {
-        throw new Error("Please select a valid pitcher from your team roster before logging pitches");
-      }
+      // Handle pitcher info - check if it's a team pitcher (ID) or opponent pitcher (name)
+      let pitcherInfo;
       
-      // If the player has a playerId, it's a real user; otherwise it's a manual entry
-      const pitcherInfo = selectedPitcher.playerId 
-        ? { pitcherId: selectedPitcher.playerId, pitcherName: null }
-        : { pitcherId: null, pitcherName: selectedPitcher.playerName };
+      if (isTeamBatting()) {
+        // Team is batting, opponent is pitching - use pitcher name
+        if (!currentPitcher) {
+          throw new Error("Please enter the opponent pitcher's name before logging pitches");
+        }
+        pitcherInfo = { pitcherId: null, pitcherName: currentPitcher };
+      } else {
+        // Opponent is batting, team is pitching - use pitcher ID
+        const selectedPitcher = players?.find(p => p.id === currentPitcher);
+        if (!selectedPitcher) {
+          throw new Error("Please select a valid pitcher from your team roster before logging pitches");
+        }
+        
+        pitcherInfo = selectedPitcher.playerId 
+          ? { pitcherId: selectedPitcher.playerId, pitcherName: null }
+          : { pitcherId: null, pitcherName: selectedPitcher.playerName };
+      }
       
       if (!batterId && !batterName) {
         throw new Error("Please select a current batter before logging pitches");

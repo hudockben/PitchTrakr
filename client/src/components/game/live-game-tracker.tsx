@@ -80,25 +80,10 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
   // Auto-advance batter when half-inning changes (new side batting)
   useEffect(() => {
     if (currentGame?.halfInning) {
-      console.log("Half-inning changed to:", currentGame.halfInning, "Resetting batter index to 0");
       // Reset to first batter when half-inning changes (teams switch)
       setCurrentBatterIndex(0);
     }
   }, [currentGame?.halfInning]);
-
-  // Debug logging for game state
-  useEffect(() => {
-    if (currentGame) {
-      console.log("Game state:", {
-        inning: currentGame.inning,
-        halfInning: currentGame.halfInning,
-        outs: currentGame.outs,
-        homeTeam: currentGame.homeTeam,
-        isTeamBatting: isTeamBatting(),
-        batterIndex: currentBatterIndex
-      });
-    }
-  }, [currentGame?.inning, currentGame?.halfInning, currentGame?.outs, currentBatterIndex]);
   
   const updateGameStateMutation = useMutation({
     mutationFn: async (updates: any) => {
@@ -199,21 +184,33 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Current Pitcher ({isTeamBatting() ? "Opponent" : "Your Team"})
                 </label>
-                <Select 
-                  value={currentPitcher || ""} 
-                  onValueChange={setCurrentPitcher}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select pitcher" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {players?.map((player) => (
-                      <SelectItem key={player.id} value={player.id!}>
-                        {player.playerName} ({player.position || "N/A"})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {isTeamBatting() ? (
+                  // When team is batting, opponent is pitching - use text input
+                  <input
+                    type="text"
+                    placeholder="Enter opponent pitcher name"
+                    value={currentPitcher || ""}
+                    onChange={(e) => setCurrentPitcher(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                ) : (
+                  // When opponent is batting, team is pitching - use dropdown
+                  <Select 
+                    value={currentPitcher || ""} 
+                    onValueChange={setCurrentPitcher}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select pitcher" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {players?.map((player) => (
+                        <SelectItem key={player.id} value={player.id!}>
+                          {player.playerName} ({player.position || "N/A"})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
             </div>
             <div className="mt-4 flex justify-end">
