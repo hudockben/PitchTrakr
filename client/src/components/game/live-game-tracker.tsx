@@ -57,49 +57,32 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     }
   };
 
-  // Initialize current pitcher from lineup when game loads
+  // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
-    console.log("Pitcher initialization effect:", {
-      gameLineup: !!gameLineup,
-      currentPitcher,
-      isTeamBatting: isTeamBatting(),
-      opponentStartingPitcher: gameLineup?.opponent?.startingPitcher,
-      teamStartingPitcher: gameLineup?.team?.startingPitcher
-    });
-    
-    if (gameLineup && !currentPitcher) {
+    if (gameLineup) {
       if (isTeamBatting()) {
         // Team is batting, opponent is pitching - use opponent's starting pitcher name
-        if (gameLineup.opponent?.startingPitcher) {
-          console.log("Setting opponent pitcher:", gameLineup.opponent.startingPitcher);
+        if (gameLineup.opponent?.startingPitcher && currentPitcher !== gameLineup.opponent.startingPitcher) {
           setCurrentPitcher(gameLineup.opponent.startingPitcher);
         }
       } else {
         // Opponent is batting, team is pitching - use team's starting pitcher ID
         if (gameLineup.team?.startingPitcher && players) {
           const startingPitcherExists = players.some(p => p.id === gameLineup.team.startingPitcher);
-          if (startingPitcherExists) {
-            console.log("Setting team pitcher:", gameLineup.team.startingPitcher);
+          if (startingPitcherExists && currentPitcher !== gameLineup.team.startingPitcher) {
             setCurrentPitcher(gameLineup.team.startingPitcher);
           }
         }
       }
     }
-  }, [gameLineup, currentPitcher, players]);
+  }, [gameLineup, players, currentGame?.halfInning]); // React to half-inning changes
 
   // Get current batting lineup based on who's batting
   const getCurrentBattingLineup = () => {
-    console.log("getCurrentBattingLineup - isTeamBatting:", isTeamBatting());
-    console.log("getCurrentBattingLineup - gameLineup:", gameLineup);
-    
     if (isTeamBatting()) {
-      const teamLineup = gameLineup?.team?.battingOrder || [];
-      console.log("Using team lineup:", teamLineup);
-      return teamLineup;
+      return gameLineup?.team?.battingOrder || [];
     } else {
-      const opponentLineup = gameLineup?.opponent?.battingOrder || [];
-      console.log("Using opponent lineup:", opponentLineup);
-      return opponentLineup;
+      return gameLineup?.opponent?.battingOrder || [];
     }
   };
 
@@ -108,8 +91,7 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     if (currentGame?.halfInning) {
       // Reset to first batter when half-inning changes (teams switch)
       setCurrentBatterIndex(0);
-      // Reset pitcher when teams switch, will be reinitialized by the pitcher effect
-      setCurrentPitcher("");
+      // Don't reset pitcher here - let the pitcher effect handle it
     }
   }, [currentGame?.halfInning]);
   
