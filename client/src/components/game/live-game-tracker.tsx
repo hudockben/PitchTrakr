@@ -32,6 +32,9 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     retry: false,
   });
 
+  const currentGame = liveGames?.[0];
+  const gameLineup = (currentGame as any)?.lineup;
+
   const { data: gamePitches } = useQuery<any[]>({
     queryKey: ["/api/games", currentGame?.id, "pitches"],
     enabled: !!currentGame?.id,
@@ -47,9 +50,6 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
       }
     }
   }, [currentPitcher, players]);
-
-  const currentGame = liveGames?.[0];
-  const gameLineup = (currentGame as any)?.lineup;
 
   // Get current batter name
   const getCurrentBatterName = () => {
