@@ -51,6 +51,19 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     }
   }, [currentPitcher, players]);
 
+  // Determine which team is batting based on home/away and inning half
+  const isTeamBatting = () => {
+    if (!currentGame) return true;
+    
+    // If home team: bat in bottom half
+    // If away team: bat in top half
+    if (currentGame.homeTeam) {
+      return currentGame.halfInning === "bottom";
+    } else {
+      return currentGame.halfInning === "top";
+    }
+  };
+
   // Get current batter name
   const getCurrentBatterName = () => {
     if (!currentGame || !gameLineup) return "Unknown";
@@ -100,19 +113,6 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
   };
 
   const pitchSequences = getBatterPitchSequences();
-
-  // Determine which team is batting based on home/away and inning half
-  const isTeamBatting = () => {
-    if (!currentGame) return true;
-    
-    // If home team: bat in bottom half
-    // If away team: bat in top half
-    if (currentGame.homeTeam) {
-      return currentGame.halfInning === "bottom";
-    } else {
-      return currentGame.halfInning === "top";
-    }
-  };
 
   // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
