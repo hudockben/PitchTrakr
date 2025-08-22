@@ -85,68 +85,6 @@ export default function Dashboard() {
               <p className="text-gray-600">Track games, analyze performance, and develop your players</p>
             </div>
 
-            {/* Quick Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Games This Season</p>
-                      <p className="text-3xl font-bold text-gray-900 font-mono" data-testid="text-games-played">{stats.gamesPlayed}</p>
-                    </div>
-                    <div className="w-12 h-12 bg-baseball-green-100 rounded-lg flex items-center justify-center">
-                      <i className="fas fa-gamepad text-baseball-green-600 text-xl"></i>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Avg Velocity</p>
-                      <p className="text-3xl font-bold text-gray-900 font-mono" data-testid="text-avg-velocity">
-                        {stats.avgVelocity ? Number(stats.avgVelocity).toFixed(1) : '0.0'}
-                      </p>
-                    </div>
-                    <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                      <i className="fas fa-bullseye text-blue-600 text-xl"></i>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Strike Percentage</p>
-                      <p className="text-3xl font-bold text-gray-900 font-mono" data-testid="text-strike-percentage">
-                        {Math.round(stats.strikePercentage)}%
-                      </p>
-                    </div>
-                    <div className="w-12 h-12 bg-warning-amber/20 rounded-lg flex items-center justify-center">
-                      <i className="fas fa-trophy text-warning-amber text-xl"></i>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">Pitches Logged</p>
-                      <p className="text-3xl font-bold text-gray-900 font-mono" data-testid="text-total-pitches">{stats.totalPitches}</p>
-                    </div>
-                    <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                      <i className="fas fa-baseball-ball text-purple-600 text-xl"></i>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
 
             {/* Active Game Section */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
