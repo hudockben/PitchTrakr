@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
@@ -15,6 +15,7 @@ export default function Dashboard() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
+  const [currentBatterIndex, setCurrentBatterIndex] = useState(0);
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -102,14 +103,14 @@ export default function Dashboard() {
 
     const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
     
-    // Get current batter
+    // Get current batter using dynamic index
     let currentBatter = "Unknown";
     if (isTeamBatting && lineup?.team?.battingOrder) {
-      const batterIdOrName = lineup.team.battingOrder[0]; // Using index 0 for now, could be dynamic
+      const batterIdOrName = lineup.team.battingOrder[currentBatterIndex] || lineup.team.battingOrder[0];
       const player = players?.find(p => p.id === batterIdOrName);
       currentBatter = player?.playerName || batterIdOrName || "Unknown";
     } else if (!isTeamBatting && lineup?.opponent?.battingOrder) {
-      currentBatter = lineup.opponent.battingOrder[0] || "Unknown";
+      currentBatter = lineup.opponent.battingOrder[currentBatterIndex] || lineup.opponent.battingOrder[0] || "Unknown";
     }
 
     // Get current pitcher  
@@ -189,7 +190,11 @@ export default function Dashboard() {
 
             {/* Active Game Section */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-              <LiveGameTracker teamId={selectedTeam.id} />
+              <LiveGameTracker 
+                teamId={selectedTeam.id} 
+                onBatterIndexChange={setCurrentBatterIndex}
+                currentBatterIndex={currentBatterIndex}
+              />
               
               <Card>
                 <CardHeader>

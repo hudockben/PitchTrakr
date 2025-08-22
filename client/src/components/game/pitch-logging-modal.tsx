@@ -221,6 +221,16 @@ export default function PitchLoggingModal({
           )
           .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
           
+        console.log("Debug at-bat detection:", {
+          batterName,
+          pitcherName: pitcherInfo.pitcherName,
+          inning: game.inning || 1,
+          halfInning: game.halfInning || "top",
+          allPitchesCount: allPitches.length,
+          recentPitchesCount: recentPitches.length,
+          recentPitches: recentPitches.slice(0, 3) // Show first 3 for debugging
+        });
+          
         
         if (recentPitches.length > 0) {
           // Use the at-bat from the most recent pitch

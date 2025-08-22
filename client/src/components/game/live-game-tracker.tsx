@@ -13,13 +13,20 @@ import InteractiveStrikeZone from "./interactive-strike-zone";
 
 interface LiveGameTrackerProps {
   teamId: string;
+  onBatterIndexChange?: (index: number) => void;
+  currentBatterIndex?: number;
 }
 
-export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
+export default function LiveGameTracker({ 
+  teamId, 
+  onBatterIndexChange,
+  currentBatterIndex: propCurrentBatterIndex 
+}: LiveGameTrackerProps) {
   const { toast } = useToast();
   const [isPitchModalOpen, setIsPitchModalOpen] = useState(false);
   const [isSubstitutionModalOpen, setIsSubstitutionModalOpen] = useState(false);
-  const [currentBatterIndex, setCurrentBatterIndex] = useState(0);
+  const [localBatterIndex, setLocalBatterIndex] = useState(0);
+  const currentBatterIndex = propCurrentBatterIndex ?? localBatterIndex;
   const [currentPitcher, setCurrentPitcher] = useState("");
 
   const { data: liveGames } = useQuery<Game[]>({
@@ -155,6 +162,21 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
   const pitchSequences = getBatterPitchSequences(selectedBatterForSequences === "current" ? "" : selectedBatterForSequences);
   const battersWithAtBats = getBattersWithAtBats();
 
+  // Function to update batter index
+  const updateBatterIndex = (index: number) => {
+    setLocalBatterIndex(index);
+    onBatterIndexChange?.(index);
+  };
+
+  // Auto-advance batter when half-inning changes (new side batting)
+  useEffect(() => {
+    if (currentGame?.halfInning) {
+      // Reset to first batter when half-inning changes (teams switch)
+      updateBatterIndex(0);
+      // Don't reset pitcher here - let the pitcher effect handle it
+    }
+  }, [currentGame?.halfInning]);
+
   // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
     if (gameLineup && currentGame?.halfInning) {
@@ -182,14 +204,6 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     }
   };
 
-  // Auto-advance batter when half-inning changes (new side batting)
-  useEffect(() => {
-    if (currentGame?.halfInning) {
-      // Reset to first batter when half-inning changes (teams switch)
-      setCurrentBatterIndex(0);
-      // Don't reset pitcher here - let the pitcher effect handle it
-    }
-  }, [currentGame?.halfInning]);
   
   const updateGameStateMutation = useMutation({
     mutationFn: async (updates: any) => {
@@ -240,7 +254,7 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
             currentBatterIndex={currentBatterIndex}
             currentPitcher={currentPitcher}
             teamId={teamId}
-            onBatterAdvance={setCurrentBatterIndex}
+            onBatterAdvance={updateBatterIndex}
           />
 
           {/* Game Status Info */}
@@ -338,7 +352,7 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
         currentBatterIndex={currentBatterIndex}
         currentPitcher={currentPitcher}
         teamId={teamId}
-        onBatterAdvance={setCurrentBatterIndex}
+        onBatterAdvance={updateBatterIndex}
       />
 
       <PlayerSubstitutionModal
