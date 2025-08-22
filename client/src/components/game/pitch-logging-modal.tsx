@@ -116,11 +116,38 @@ export default function PitchLoggingModal({
         location: selectedZone,
       };
       await apiRequest("POST", "/api/pitches", pitchData);
+      
+      // Check if this pitch resulted in an out and update game state accordingly
+      const outResults = ["strikeout", "groundout", "flyout"];
+      if (data.result && outResults.includes(data.result)) {
+        let newOuts = (game.outs || 0) + 1;
+        let newHalfInning = game.halfInning || "top";
+        let newInning = game.inning || 1;
+        
+        // If 3 outs, switch sides
+        if (newOuts >= 3) {
+          newOuts = 0;
+          if (newHalfInning === "top") {
+            newHalfInning = "bottom";
+          } else {
+            newHalfInning = "top";
+            newInning += 1; // Advance inning when both teams have batted
+          }
+        }
+        
+        // Update game state
+        await apiRequest("PATCH", `/api/games/${gameId}`, {
+          outs: newOuts,
+          halfInning: newHalfInning,
+          inning: newInning
+        });
+      }
     },
     onSuccess: () => {
       // Invalidate multiple cache keys to update all related data
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] });
       queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
       // This will refresh team stats that depend on pitch data - use partial matching
       queryClient.invalidateQueries({ 
         predicate: (query) => {

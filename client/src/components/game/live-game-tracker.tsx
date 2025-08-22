@@ -40,6 +40,36 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
       setCurrentPitcher(gameLineup.team.startingPitcher);
     }
   }, [gameLineup?.team?.startingPitcher, currentPitcher]);
+
+  // Determine which team is batting based on home/away and inning half
+  const isTeamBatting = () => {
+    if (!currentGame) return true;
+    
+    // If home team: bat in bottom half
+    // If away team: bat in top half
+    if (currentGame.homeTeam) {
+      return currentGame.halfInning === "bottom";
+    } else {
+      return currentGame.halfInning === "top";
+    }
+  };
+
+  // Get current batting lineup based on who's batting
+  const getCurrentBattingLineup = () => {
+    if (isTeamBatting()) {
+      return gameLineup?.team?.battingOrder || [];
+    } else {
+      return gameLineup?.opponent?.battingOrder || [];
+    }
+  };
+
+  // Auto-advance batter when outs increase or half-inning changes
+  useEffect(() => {
+    if (currentGame?.outs === 0 && currentGame?.halfInning) {
+      // Reset to first batter when new half-inning starts
+      setCurrentBatterIndex(0);
+    }
+  }, [currentGame?.halfInning, currentGame?.outs]);
   
   const updateGameStateMutation = useMutation({
     mutationFn: async (updates: any) => {
@@ -114,7 +144,9 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Current Batter</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Current Batter ({isTeamBatting() ? "Your Team" : "Opponent"})
+                </label>
                 <Select 
                   value={currentBatterIndex.toString()} 
                   onValueChange={(value) => setCurrentBatterIndex(parseInt(value))}
@@ -123,16 +155,21 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
                     <SelectValue placeholder="Select batter" />
                   </SelectTrigger>
                   <SelectContent>
-                    {gameLineup?.team?.battingOrder?.map((playerId: string, i: number) => (
+                    {getCurrentBattingLineup().map((playerIdOrName: string, i: number) => (
                       <SelectItem key={i} value={i.toString()}>
-                        {i + 1}. {players?.find(p => p.id === playerId)?.playerName || "Not set"}
+                        {i + 1}. {isTeamBatting() 
+                          ? players?.find(p => p.id === playerIdOrName)?.playerName || "Not set"
+                          : playerIdOrName || "Not set"
+                        }
                       </SelectItem>
-                    )) || []}
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Current Pitcher</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Current Pitcher ({isTeamBatting() ? "Opponent" : "Your Team"})
+                </label>
                 <Select 
                   value={currentPitcher || gameLineup?.team?.startingPitcher || ""} 
                   onValueChange={setCurrentPitcher}
