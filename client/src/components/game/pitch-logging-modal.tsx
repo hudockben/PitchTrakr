@@ -144,16 +144,22 @@ export default function PitchLoggingModal({
         }
       };
 
-      // Get current batter info - for team batters use ID, for opponent use name
+      // Get current batter info - handle both team players and opponents
       const getCurrentBatterInfo = () => {
         const currentLineup = getCurrentBattingLineup();
         const batterIdOrName = currentLineup[currentBatterIndex];
         
         if (isTeamBatting()) {
-          return { 
-            batterId: batterIdOrName, // Actual player ID
-            batterName: null // Not needed for team players
-          };
+          // For team batters, find the actual player record
+          const selectedBatter = players?.find(p => p.id === batterIdOrName);
+          if (!selectedBatter) {
+            throw new Error("Invalid batter selection");
+          }
+          
+          // Use playerId if it exists (real user), otherwise use name (manual entry)
+          return selectedBatter.playerId 
+            ? { batterId: selectedBatter.playerId, batterName: null }
+            : { batterId: null, batterName: selectedBatter.playerName };
         } else {
           return {
             batterId: null, // No ID for opponent players
@@ -164,22 +170,16 @@ export default function PitchLoggingModal({
 
       const { batterId, batterName } = getCurrentBatterInfo();
       
-      // Validate that currentPitcher is a valid team player ID
-      const validPitcherIds = players?.map(p => p.id) || [];
-      const isValidPitcher = currentPitcher && validPitcherIds.includes(currentPitcher);
-      
-      console.log("Debug - currentPitcher:", currentPitcher);
-      console.log("Debug - validPitcherIds:", validPitcherIds);
-      console.log("Debug - isValidPitcher:", isValidPitcher);
-      
-      if (!isValidPitcher) {
-        throw new Error(`Please select a valid pitcher from your team roster before logging pitches. Invalid pitcher ID: ${currentPitcher}. Valid IDs: ${validPitcherIds.join(', ')}`);
+      // Handle pitcher info - check if it's a manual player (no playerId) or actual user
+      const selectedPitcher = players?.find(p => p.id === currentPitcher);
+      if (!selectedPitcher) {
+        throw new Error("Please select a valid pitcher from your team roster before logging pitches");
       }
       
-      const pitcherInfo = { 
-        pitcherId: currentPitcher, 
-        pitcherName: null 
-      };
+      // If the player has a playerId, it's a real user; otherwise it's a manual entry
+      const pitcherInfo = selectedPitcher.playerId 
+        ? { pitcherId: selectedPitcher.playerId, pitcherName: null }
+        : { pitcherId: null, pitcherName: selectedPitcher.playerName };
       
       if (!batterId && !batterName) {
         throw new Error("Please select a current batter before logging pitches");
