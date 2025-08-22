@@ -6,7 +6,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import type { TeamPlayer, Game } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface InteractiveStrikeZoneProps {
   gameId: string;
@@ -172,10 +172,12 @@ export default function InteractiveStrikeZone({
       // Create at-bat first
       const atBatData = {
         gameId,
-        batterId: isTeamBatting ? batterIdOrName : null,
-        batterName: isTeamBatting ? null : batterIdOrName,
-        pitcherId: isTeamBatting ? null : currentPitcher,
-        pitcherName: isTeamBatting ? currentPitcher : null,
+        batterId: null, // Team players are manual entries, not linked user accounts
+        batterName: isTeamBatting 
+          ? (players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName)
+          : batterIdOrName,
+        pitcherId: null, // Pitchers are also manual entries  
+        pitcherName: currentPitcher,
         inning: game.inning || 1,
         halfInning: game.halfInning || "top",
         outs: game.outs || 0,
@@ -322,6 +324,9 @@ export default function InteractiveStrikeZone({
             <DialogTitle className="text-center">
               Zone {selectedZone} Pitch Details
             </DialogTitle>
+            <DialogDescription className="text-center text-sm text-gray-600">
+              Log pitch details for the selected strike zone location
+            </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-4">
