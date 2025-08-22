@@ -246,25 +246,62 @@ export default function InteractiveStrikeZone({
       const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
       const batterIdOrName = currentLineup[currentBatterIndex];
 
-      // Create at-bat first
-      const atBatData = {
-        gameId,
-        batterId: null, // Team players are manual entries, not linked user accounts
-        batterName: isTeamBatting 
-          ? (players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName)
-          : batterIdOrName,
-        pitcherId: null, // Pitchers are also manual entries  
-        pitcherName: currentPitcher,
-        inning: game.inning || 1,
-        halfInning: game.halfInning || "top",
-        outs: game.outs || 0,
-      };
+      // At-bat detection logic - check if current at-bat exists
+      const currentBatterName = isTeamBatting 
+        ? (players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName)
+        : batterIdOrName;
+      
+      console.log("🔍 At-bat detection check:", {
+        batter: currentBatterName,
+        pitcher: currentPitcher,
+        inning: game.inning,
+        halfInning: game.halfInning,
+        outs: game.outs
+      });
 
-      const atBatResponse = await apiRequest("POST", "/api/at-bats", atBatData);
-      const atBat = await atBatResponse.json();
+      // Check if there's an existing at-bat in progress for this batter/pitcher/inning
+      const existingAtBatResponse = await apiRequest("GET", `/api/games/${gameId}/pitches`);
+      const allGamePitches = await existingAtBatResponse.json();
+      
+      // Find the most recent at-bat for this combination
+      const currentAtBat = allGamePitches
+        .filter((pitch: any) => 
+          pitch.atBat?.batterName === currentBatterName &&
+          pitch.atBat?.pitcherName === currentPitcher &&
+          pitch.atBat?.inning === game.inning &&
+          pitch.atBat?.halfInning === game.halfInning &&
+          pitch.atBat?.outs === game.outs
+        )
+        .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+
+      let atBat;
+      
+      if (currentAtBat?.atBat) {
+        // Use existing at-bat
+        atBat = currentAtBat.atBat;
+        console.log("✅ Using existing at-bat:", atBat.id);
+      } else {
+        // Create new at-bat
+        const atBatData = {
+          gameId,
+          batterId: null, // Team players are manual entries, not linked user accounts
+          batterName: currentBatterName,
+          pitcherId: null, // Pitchers are also manual entries  
+          pitcherName: currentPitcher,
+          inning: game.inning || 1,
+          halfInning: game.halfInning || "top",
+          outs: game.outs || 0,
+        };
+
+        const atBatResponse = await apiRequest("POST", "/api/at-bats", atBatData);
+        atBat = await atBatResponse.json();
+        console.log("🆕 Created new at-bat:", atBat.id);
+      }
 
       // Get current pitch count for this at-bat
-      const pitchNumber = 1; // For now, simplified to single pitch at-bats
+      const existingPitchesInAtBat = allGamePitches.filter((pitch: any) => pitch.atBatId === atBat.id);
+      const pitchNumber = existingPitchesInAtBat.length + 1;
+      console.log(`⚾ Adding pitch ${pitchNumber} to at-bat ${atBat.id}`);
 
       // Create pitch
       const pitchData = {
