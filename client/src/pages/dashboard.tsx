@@ -9,6 +9,7 @@ import Sidebar from "@/components/layout/sidebar";
 import LiveGameTracker from "@/components/game/live-game-tracker";
 import StrikeZoneHeatmap from "@/components/analytics/strike-zone-heatmap";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { Game } from "@shared/schema";
 
 export default function Dashboard() {
   const { toast } = useToast();
@@ -37,6 +38,12 @@ export default function Dashboard() {
     strikePercentage: number;
   }>({
     queryKey: ["/api/teams", selectedTeam?.id, "stats"],
+    enabled: !!selectedTeam?.id,
+    retry: false,
+  });
+
+  const { data: liveGames } = useQuery<Game[]>({
+    queryKey: ["/api/teams", selectedTeam?.id, "games", "live"],
     enabled: !!selectedTeam?.id,
     retry: false,
   });
@@ -85,6 +92,30 @@ export default function Dashboard() {
               <p className="text-gray-600">Track games, analyze performance, and develop your players</p>
             </div>
 
+
+            {/* Game Score Banner - Above Both Grid Sections */}
+            {liveGames?.[0] && (
+              <div className="bg-gradient-to-r from-baseball-green-600 to-baseball-green-700 rounded-lg p-4 text-white mb-6">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h3 className="font-bold text-lg">
+                      {liveGames[0]?.homeTeam ? "Home" : "Away"}
+                    </h3>
+                    <p className="text-green-100">
+                      vs <span>{liveGames[0]?.opponent}</span>
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-2xl font-bold font-mono">
+                      {liveGames[0]?.finalScore || "0-0"}
+                    </div>
+                    <div className="text-green-100 text-sm">
+                      {liveGames[0]?.halfInning === "top" ? "Top" : "Bottom"} {liveGames[0]?.inning}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Active Game Section */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
