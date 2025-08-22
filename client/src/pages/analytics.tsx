@@ -2,6 +2,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect } from "react";
+import { useLocation } from "wouter";
 import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
 import ComprehensiveHeatmaps from "@/components/analytics/comprehensive-heatmaps";
@@ -14,6 +15,15 @@ export default function Analytics() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
+  const [location] = useLocation();
+
+  // Determine default tab based on URL
+  const getDefaultTab = () => {
+    if (location.includes('/analytics/players')) return 'players';
+    if (location.includes('/analytics/heatmaps')) return 'heatmaps';
+    if (location.includes('/analytics/pitches')) return 'trends';
+    return 'heatmaps';
+  };
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -98,7 +108,7 @@ export default function Analytics() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <Tabs defaultValue="heatmaps" className="w-full">
+                <Tabs defaultValue={getDefaultTab()} className="w-full">
                   <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="heatmaps" data-testid="tab-heatmaps">Heat Maps</TabsTrigger>
                     <TabsTrigger value="trends" data-testid="tab-trends">Trends</TabsTrigger>

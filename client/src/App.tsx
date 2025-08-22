@@ -52,6 +52,8 @@ function Router() {
           <Route path="/players" component={Players} />
           <Route path="/analytics" component={Analytics} />
           <Route path="/analytics/heatmaps" component={Analytics} />
+          <Route path="/analytics/players" component={Analytics} />
+          <Route path="/analytics/pitches" component={Analytics} />
           <Route path="/clubhouse" component={Clubhouse} />
         </>
       )}
