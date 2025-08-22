@@ -242,6 +242,13 @@ export default function InteractiveStrikeZone({
         throw new Error("Game data not available");
       }
 
+      console.log("🎮 Current game state at start of pitch:", {
+        outs: game.outs,
+        halfInning: game.halfInning,
+        inning: game.inning,
+        gameId: game.id
+      });
+
       const currentLineup = getCurrentBattingLineup();
       const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
       const batterIdOrName = currentLineup[currentBatterIndex];
@@ -380,11 +387,18 @@ export default function InteractiveStrikeZone({
       // Update game state if needed
       if (Object.keys(gameUpdates).length > 0) {
         console.log("🎯 Updating game state:", gameUpdates);
-        await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
+        const response = await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
+        const updatedGame = await response.json();
+        console.log("🎯 Game state updated successfully:", {
+          before: { outs: game.outs, halfInning: game.halfInning, inning: game.inning },
+          after: { outs: updatedGame.outs, halfInning: updatedGame.halfInning, inning: updatedGame.inning }
+        });
       }
     },
     onSuccess: () => {
+      console.log("✅ Pitch logged successfully - invalidating caches");
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId] }); // Invalidate current game state
       queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
       queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "stats"] });
       
