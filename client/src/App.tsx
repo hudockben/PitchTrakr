@@ -12,6 +12,7 @@ import TeamSetup from "@/pages/team-setup";
 import Dashboard from "@/pages/dashboard";
 import Games from "@/pages/games";
 import Players from "@/pages/players";
+import Analytics from "@/pages/analytics";
 import Clubhouse from "@/pages/clubhouse";
 
 function Router() {
@@ -49,6 +50,8 @@ function Router() {
           <Route path="/" component={Dashboard} />
           <Route path="/games" component={Games} />
           <Route path="/players" component={Players} />
+          <Route path="/analytics" component={Analytics} />
+          <Route path="/analytics/heatmaps" component={Analytics} />
           <Route path="/clubhouse" component={Clubhouse} />
         </>
       )}
