@@ -34,12 +34,16 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
   const currentGame = liveGames?.[0];
   const gameLineup = (currentGame as any)?.lineup;
 
-  // Initialize current pitcher from lineup when game loads
+  // Initialize current pitcher from lineup when game loads - only if valid
   useEffect(() => {
-    if (gameLineup?.team?.startingPitcher && !currentPitcher) {
-      setCurrentPitcher(gameLineup.team.startingPitcher);
+    if (gameLineup?.team?.startingPitcher && !currentPitcher && players) {
+      // Only set if the starting pitcher ID exists in current players
+      const startingPitcherExists = players.some(p => p.id === gameLineup.team.startingPitcher);
+      if (startingPitcherExists) {
+        setCurrentPitcher(gameLineup.team.startingPitcher);
+      }
     }
-  }, [gameLineup?.team?.startingPitcher, currentPitcher]);
+  }, [gameLineup?.team?.startingPitcher, currentPitcher, players]);
 
   // Determine which team is batting based on home/away and inning half
   const isTeamBatting = () => {
@@ -171,7 +175,7 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
                   Current Pitcher ({isTeamBatting() ? "Opponent" : "Your Team"})
                 </label>
                 <Select 
-                  value={currentPitcher || gameLineup?.team?.startingPitcher || ""} 
+                  value={currentPitcher || ""} 
                   onValueChange={setCurrentPitcher}
                 >
                   <SelectTrigger className="w-full">

@@ -164,11 +164,12 @@ export default function PitchLoggingModal({
 
       const { batterId, batterName } = getCurrentBatterInfo();
       
-      // Check if we have pitcher info - opponent pitchers need to be handled too
-      const isPitcherFromTeam = !isTeamBatting(); // If team is batting, opponent is pitching
-      const pitcherInfo = isPitcherFromTeam 
-        ? { pitcherId: currentPitcher, pitcherName: null }
-        : { pitcherId: null, pitcherName: currentPitcher }; // For opponent pitchers, currentPitcher might be a name
+      // Check if we have pitcher info - for now, always treat currentPitcher as a team player ID
+      // The live game tracker currently only allows selecting team players as pitchers
+      const pitcherInfo = { 
+        pitcherId: currentPitcher, 
+        pitcherName: null 
+      };
       
       if (!batterId && !batterName) {
         throw new Error("Please select a current batter before logging pitches");
