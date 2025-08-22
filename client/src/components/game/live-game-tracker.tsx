@@ -70,10 +70,17 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
 
   // Get current batting lineup based on who's batting
   const getCurrentBattingLineup = () => {
+    console.log("getCurrentBattingLineup - isTeamBatting:", isTeamBatting());
+    console.log("getCurrentBattingLineup - gameLineup:", gameLineup);
+    
     if (isTeamBatting()) {
-      return gameLineup?.team?.battingOrder || [];
+      const teamLineup = gameLineup?.team?.battingOrder || [];
+      console.log("Using team lineup:", teamLineup);
+      return teamLineup;
     } else {
-      return gameLineup?.opponent?.battingOrder || [];
+      const opponentLineup = gameLineup?.opponent?.battingOrder || [];
+      console.log("Using opponent lineup:", opponentLineup);
+      return opponentLineup;
     }
   };
 
