@@ -19,9 +19,20 @@ export default function Analytics() {
 
   // Determine default tab based on URL
   const getDefaultTab = () => {
-    if (location.includes('/analytics/players')) return 'players';
-    if (location.includes('/analytics/heatmaps')) return 'heatmaps';
-    if (location.includes('/analytics/pitches')) return 'trends';
+    console.log('Current location:', location);
+    if (location.includes('/analytics/players')) {
+      console.log('Setting tab to players');
+      return 'players';
+    }
+    if (location.includes('/analytics/heatmaps')) {
+      console.log('Setting tab to heatmaps');
+      return 'heatmaps';
+    }
+    if (location.includes('/analytics/pitches')) {
+      console.log('Setting tab to trends');
+      return 'trends';
+    }
+    console.log('Defaulting to heatmaps');
     return 'heatmaps';
   };
 
@@ -149,6 +160,15 @@ export default function Analytics() {
                   </TabsContent>
                   
                   <TabsContent value="players" className="space-y-4">
+                    <div className="mb-4 p-3 bg-purple-100 rounded-lg">
+                      <h3 className="text-lg font-medium text-purple-800 flex items-center gap-2">
+                        <i className="fas fa-users"></i>
+                        Individual Player Performance Analysis
+                      </h3>
+                      <p className="text-purple-700 text-sm mt-1">
+                        Detailed statistics and analytics for individual team players
+                      </p>
+                    </div>
                     <PlayerAnalytics teamId={selectedTeam.id} />
                   </TabsContent>
                 </Tabs>

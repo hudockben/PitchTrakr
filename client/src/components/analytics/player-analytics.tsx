@@ -108,7 +108,10 @@ export default function PlayerAnalytics({ teamId }: PlayerAnalyticsProps) {
         <div className="space-y-6">
           {/* Player Overview */}
           <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">{selectedPlayer} Performance</h3>
+            <div className="flex items-center gap-2 mb-4">
+              <i className="fas fa-user-circle text-2xl text-purple-600"></i>
+              <h3 className="text-lg font-semibold text-gray-900">{selectedPlayer} Performance Analysis</h3>
+            </div>
             
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="text-center">
@@ -182,9 +185,16 @@ export default function PlayerAnalytics({ teamId }: PlayerAnalyticsProps) {
         </div>
       ) : (
         <div className="text-center py-12">
-          <i className="fas fa-user-circle text-6xl text-gray-300 mb-4"></i>
-          <h3 className="text-xl font-medium text-gray-900 mb-2">Select a Player</h3>
-          <p className="text-gray-600">Choose a player from the dropdown to view detailed analytics</p>
+          <i className="fas fa-user-circle text-6xl text-purple-300 mb-4"></i>
+          <h3 className="text-xl font-medium text-gray-900 mb-2">Player Performance Analytics</h3>
+          <p className="text-gray-600 mb-4">Choose a player from the dropdown to view detailed performance metrics</p>
+          <div className="bg-purple-50 rounded-lg p-4 max-w-md mx-auto">
+            <p className="text-sm text-purple-700">
+              📊 View individual batting statistics<br/>
+              🎯 Analyze pitch type preferences<br/>
+              📍 See strike zone patterns
+            </p>
+          </div>
         </div>
       )}
     </div>
