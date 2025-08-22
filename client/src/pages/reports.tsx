@@ -45,6 +45,18 @@ export default function Reports() {
     strikePercentage: number;
     firstPitchStrikePercentage: number;
     strikeZoneData?: Array<{ zone: string; count: number }>;
+    hitterVsPitcherStats?: Array<{
+      batter: string;
+      pitcher: string;
+      atBats: number;
+      hits: number;
+      strikeouts: number;
+      walks: number;
+      totalPitches: number;
+      strikes: number;
+      balls: number;
+      fouls: number;
+    }>;
   }>({
     queryKey: ["/api/games", selectedGameId, "stats"],
     enabled: !!selectedGameId,
@@ -113,7 +125,15 @@ export default function Reports() {
       'Zone,Pitch Count',
       ...(stats.strikeZoneData ? stats.strikeZoneData.map((zone: any) => 
         `Zone ${zone.zone},${zone.count}`
-      ) : ['No zone data available'])
+      ) : ['No zone data available']),
+      '',
+      'HITTER VS PITCHER MATCHUPS',
+      'Batter,Pitcher,At Bats,Hits,Strikeouts,Walks,Total Pitches,Strikes,Balls,Fouls,Batting Avg,Strike %',
+      ...(stats.hitterVsPitcherStats ? stats.hitterVsPitcherStats.map((matchup: any) => {
+        const battingAvg = matchup.atBats > 0 ? (matchup.hits / matchup.atBats).toFixed(3) : '.000';
+        const strikePercentage = matchup.totalPitches > 0 ? Math.round((matchup.strikes / matchup.totalPitches) * 100) : 0;
+        return `${matchup.batter},${matchup.pitcher},${matchup.atBats},${matchup.hits},${matchup.strikeouts},${matchup.walks},${matchup.totalPitches},${matchup.strikes},${matchup.balls},${matchup.fouls},${battingAvg},${strikePercentage}%`;
+      }) : ['No matchup data available'])
     ];
     
     return csv.join('\n');
@@ -278,6 +298,61 @@ export default function Reports() {
                           <p className="text-center text-xs text-gray-600 mt-2">
                             Pitches per zone for this game
                           </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {gameStats.hitterVsPitcherStats && gameStats.hitterVsPitcherStats.length > 0 && (
+                      <div className="mt-6">
+                        <h4 className="font-semibold text-gray-900 mb-3">Hitter vs Pitcher Matchups</h4>
+                        <div className="overflow-x-auto">
+                          <table className="min-w-full bg-white border border-gray-200 rounded-lg">
+                            <thead className="bg-gray-50">
+                              <tr>
+                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Batter</th>
+                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pitcher</th>
+                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">AB</th>
+                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">H</th>
+                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">K</th>
+                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">BB</th>
+                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">AVG</th>
+                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Pitches</th>
+                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Strike %</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-200">
+                              {gameStats.hitterVsPitcherStats.map((matchup, index) => {
+                                const battingAvg = matchup.atBats > 0 ? (matchup.hits / matchup.atBats).toFixed(3) : '.000';
+                                const strikePercentage = matchup.totalPitches > 0 ? Math.round((matchup.strikes / matchup.totalPitches) * 100) : 0;
+                                return (
+                                  <tr key={index} className="hover:bg-gray-50">
+                                    <td className="px-3 py-2 text-sm text-gray-900 font-medium">{matchup.batter}</td>
+                                    <td className="px-3 py-2 text-sm text-gray-900">{matchup.pitcher}</td>
+                                    <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.atBats}</td>
+                                    <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.hits}</td>
+                                    <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.strikeouts}</td>
+                                    <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.walks}</td>
+                                    <td className="px-3 py-2 text-sm text-center font-mono">
+                                      <span className={`${parseFloat(battingAvg) >= 0.300 ? 'text-green-600 font-bold' : parseFloat(battingAvg) >= 0.250 ? 'text-blue-600' : 'text-gray-900'}`}>
+                                        {battingAvg}
+                                      </span>
+                                    </td>
+                                    <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.totalPitches}</td>
+                                    <td className="px-3 py-2 text-sm text-center font-mono">
+                                      <span className={`${strikePercentage >= 65 ? 'text-green-600 font-bold' : strikePercentage >= 55 ? 'text-blue-600' : 'text-gray-900'}`}>
+                                        {strikePercentage}%
+                                      </span>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                          <div className="mt-2 text-xs text-gray-500">
+                            <span className="font-medium">Legend:</span> AB = At Bats, H = Hits, K = Strikeouts, BB = Walks, AVG = Batting Average
+                            <br />
+                            <span className="text-green-600">Green</span> = Excellent, <span className="text-blue-600">Blue</span> = Good, Gray = Average
+                          </div>
                         </div>
                       </div>
                     )}

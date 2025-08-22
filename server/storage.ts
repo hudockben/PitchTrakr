@@ -500,6 +500,9 @@ export class DatabaseStorage implements IStorage {
       return acc;
     }, {} as Record<string, number>);
 
+    // Get hitter vs pitcher matchups
+    const hitterVsPitcherStats = await this.getHitterVsPitcherStats(gameId);
+
     return {
       gamesPlayed: 1, // Current live game
       totalPitches: totalPitchCount,
@@ -511,7 +514,78 @@ export class DatabaseStorage implements IStorage {
         ? (Number(firstPitchStrikes[0].strikes) / Number(firstPitchStrikes[0].total)) * 100
         : 0,
       strikeZoneData: strikeZoneData,
+      hitterVsPitcherStats: hitterVsPitcherStats,
     };
+  }
+
+  async getHitterVsPitcherStats(gameId: string): Promise<any[]> {
+    const matchups = await db
+      .select({
+        batterId: atBats.batterId,
+        batterName: atBats.batterName,
+        pitcherId: atBats.pitcherId,
+        pitcherName: atBats.pitcherName,
+        result: atBats.result,
+        totalPitches: count(pitches.id),
+        strikes: count(sql`CASE WHEN ${pitches.umpireCall} = 'strike' THEN 1 END`),
+        balls: count(sql`CASE WHEN ${pitches.umpireCall} = 'ball' THEN 1 END`),
+        fouls: count(sql`CASE WHEN ${pitches.umpireCall} = 'foul' THEN 1 END`),
+      })
+      .from(atBats)
+      .leftJoin(pitches, eq(pitches.atBatId, atBats.id))
+      .where(eq(atBats.gameId, gameId))
+      .groupBy(
+        atBats.batterId,
+        atBats.batterName,
+        atBats.pitcherId,
+        atBats.pitcherName,
+        atBats.result
+      )
+      .orderBy(atBats.batterName, atBats.pitcherName);
+
+    // Group by batter-pitcher combinations
+    const grouped = matchups.reduce((acc, matchup) => {
+      const batterKey = matchup.batterName || `Batter ${matchup.batterId}`;
+      const pitcherKey = matchup.pitcherName || `Pitcher ${matchup.pitcherId}`;
+      const key = `${batterKey} vs ${pitcherKey}`;
+      
+      if (!acc[key]) {
+        acc[key] = {
+          batter: batterKey,
+          pitcher: pitcherKey,
+          atBats: 0,
+          hits: 0,
+          strikeouts: 0,
+          walks: 0,
+          totalPitches: 0,
+          strikes: 0,
+          balls: 0,
+          fouls: 0,
+        };
+      }
+      
+      acc[key].atBats += 1;
+      acc[key].totalPitches += Number(matchup.totalPitches);
+      acc[key].strikes += Number(matchup.strikes);
+      acc[key].balls += Number(matchup.balls);
+      acc[key].fouls += Number(matchup.fouls);
+      
+      // Count results
+      if (matchup.result?.includes('single') || matchup.result?.includes('double') || 
+          matchup.result?.includes('triple') || matchup.result?.includes('home_run')) {
+        acc[key].hits += 1;
+      }
+      if (matchup.result === 'strikeout') {
+        acc[key].strikeouts += 1;
+      }
+      if (matchup.result === 'walk') {
+        acc[key].walks += 1;
+      }
+      
+      return acc;
+    }, {} as Record<string, any>);
+
+    return Object.values(grouped);
   }
 
   async getPlayerStats(playerId: string): Promise<any> {
