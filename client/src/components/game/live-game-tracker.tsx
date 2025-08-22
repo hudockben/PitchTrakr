@@ -39,7 +39,7 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     queryKey: ["/api/games", currentGame?.id, "pitches"],
     enabled: !!currentGame?.id,
     retry: false,
-    refetchInterval: 5000, // Auto-refresh every 5 seconds for testing
+    refetchInterval: 2000, // Auto-refresh every 2 seconds for testing
   });
   
   // Reset pitcher if current selection is invalid

@@ -339,7 +339,7 @@ export class DatabaseStorage implements IStorage {
       .orderBy(pitches.pitchNumber);
   }
 
-  async getPitchesByGame(gameId: string): Promise<Pitch[]> {
+  async getPitchesByGame(gameId: string): Promise<any[]> {
     return db
       .select({
         id: pitches.id,
@@ -351,6 +351,15 @@ export class DatabaseStorage implements IStorage {
         umpireCall: pitches.umpireCall,
         result: pitches.result,
         createdAt: pitches.createdAt,
+        atBat: {
+          id: atBats.id,
+          batterName: atBats.batterName,
+          pitcherName: atBats.pitcherName,
+          inning: atBats.inning,
+          halfInning: atBats.halfInning,
+          outs: atBats.outs,
+          result: atBats.result
+        }
       })
       .from(pitches)
       .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
