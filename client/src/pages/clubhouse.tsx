@@ -116,6 +116,18 @@ export default function Clubhouse() {
     retry: false,
   });
 
+  // Get team statistics
+  const { data: teamStats } = useQuery<{
+    gamesPlayed: number;
+    totalPitches: number;
+    avgVelocity: number;
+    strikePercentage: number;
+  }>({
+    queryKey: ["/api/teams", selectedTeam?.id, "stats"],
+    enabled: !!selectedTeam?.id,
+    retry: false,
+  });
+
   const addStaffForm = useForm<AddStaffFormData>({
     resolver: zodResolver(addStaffSchema),
     defaultValues: {
@@ -574,52 +586,74 @@ export default function Clubhouse() {
               </div>
             </div>
 
-            {/* Current Players Section - Live Game Status */}
-            {selectedTeam && currentGame && gameDetails && (
+            {/* Team Statistics Section */}
+            {selectedTeam && teamStats && (
               <div className="mb-8">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center">
-                      <i className="fas fa-play-circle mr-2 text-green-600"></i>
-                      Current Players in Game
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-2 gap-6">
-                      <div className="bg-blue-50 rounded-lg p-4">
-                        <div className="flex items-center mb-2">
-                          <i className="fas fa-baseball-ball mr-2 text-blue-600"></i>
-                          <span className="font-semibold text-blue-800">Current Batter</span>
+                <h2 className="text-2xl font-bold text-gray-900 mb-6">
+                  <i className="fas fa-chart-line mr-2 text-baseball-green-600"></i>
+                  Team Performance
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-gray-600">Games This Season</p>
+                          <p className="text-3xl font-bold text-gray-900 font-mono" data-testid="text-games-played">{teamStats.gamesPlayed}</p>
                         </div>
-                        <p className="text-lg font-bold text-blue-700">
-                          {gameDetails.battingOrder?.[gameDetails.currentBatterIndex] || "Not Set"}
-                        </p>
-                        <span className="text-sm text-blue-600">
-                          {gameDetails.homeTeam ? 
-                            (gameDetails.halfInning === "bottom" ? "Your Team" : "Opponent") : 
-                            (gameDetails.halfInning === "top" ? "Your Team" : "Opponent")
-                          }
-                        </span>
-                      </div>
-                      <div className="bg-green-50 rounded-lg p-4">
-                        <div className="flex items-center mb-2">
-                          <i className="fas fa-bullseye mr-2 text-green-600"></i>
-                          <span className="font-semibold text-green-800">Current Pitcher</span>
+                        <div className="w-12 h-12 bg-baseball-green-100 rounded-lg flex items-center justify-center">
+                          <i className="fas fa-gamepad text-baseball-green-600 text-xl"></i>
                         </div>
-                        <p className="text-lg font-bold text-green-700">
-                          {gameDetails.currentPitcher || "Not Set"}
-                        </p>
-                        <span className="text-sm text-green-600">Opponent</span>
                       </div>
-                    </div>
-                    <div className="mt-4 text-center">
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-baseball-green-100 text-baseball-green-800">
-                        <i className="fas fa-circle text-xs mr-1"></i>
-                        Live: {gameDetails.halfInning === "top" ? "Top" : "Bottom"} {gameDetails.inning} vs {gameDetails.opponent}
-                      </span>
-                    </div>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-gray-600">Avg Velocity</p>
+                          <p className="text-3xl font-bold text-gray-900 font-mono" data-testid="text-avg-velocity">
+                            {teamStats.avgVelocity ? Number(teamStats.avgVelocity).toFixed(1) : '0.0'}
+                          </p>
+                        </div>
+                        <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                          <i className="fas fa-bullseye text-blue-600 text-xl"></i>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-gray-600">Strike Percentage</p>
+                          <p className="text-3xl font-bold text-gray-900 font-mono" data-testid="text-strike-percentage">
+                            {Math.round(teamStats.strikePercentage)}%
+                          </p>
+                        </div>
+                        <div className="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                          <i className="fas fa-trophy text-yellow-600 text-xl"></i>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm font-medium text-gray-600">Pitches Logged</p>
+                          <p className="text-3xl font-bold text-gray-900 font-mono" data-testid="text-pitches-logged">{teamStats.totalPitches}</p>
+                        </div>
+                        <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                          <i className="fas fa-database text-purple-600 text-xl"></i>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
               </div>
             )}
 

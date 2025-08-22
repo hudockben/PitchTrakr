@@ -410,6 +410,26 @@ export default function InteractiveStrikeZone({
         </div>
       </div>
 
+      {/* Current Players Info */}
+      <div className="bg-white rounded-lg p-4">
+        <h3 className="font-semibold text-gray-900 mb-3">Current Players</h3>
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <span className="text-gray-600">Current Batter:</span>
+            <p className="font-bold text-blue-700">{getCurrentBatter()}</p>
+            <span className="text-xs text-gray-500">
+              {game?.homeTeam ? (game?.halfInning === "bottom" ? "Your Team" : "Opponent") : 
+               (game?.halfInning === "top" ? "Your Team" : "Opponent")}
+            </span>
+          </div>
+          <div>
+            <span className="text-gray-600">Current Pitcher:</span>
+            <p className="font-bold text-green-700">{currentPitcher || "Not Set"}</p>
+            <span className="text-xs text-gray-500">Opponent</span>
+          </div>
+        </div>
+      </div>
+
       {/* Pitch Logging Modal */}
       <Dialog open={showPitchModal} onOpenChange={setShowPitchModal}>
         <DialogContent className="w-[95vw] max-w-md mx-auto">
