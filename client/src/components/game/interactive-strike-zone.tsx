@@ -410,22 +410,83 @@ export default function InteractiveStrikeZone({
         </div>
       </div>
 
-      {/* Current Players Info */}
-      <div className="bg-white rounded-lg p-4">
-        <h3 className="font-semibold text-gray-900 mb-3">Current Players</h3>
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div>
-            <span className="text-gray-600">Current Batter:</span>
-            <p className="font-bold text-blue-700">{getCurrentBatter()}</p>
-            <span className="text-xs text-gray-500">
-              {game?.homeTeam ? (game?.halfInning === "bottom" ? "Your Team" : "Opponent") : 
-               (game?.halfInning === "top" ? "Your Team" : "Opponent")}
-            </span>
+      {/* Per-Batter Analytics */}
+      <div className="space-y-6">
+        <div>
+          <h4 className="font-semibold text-gray-900 mb-4">Batter Strike Zone Activity</h4>
+          <div className="bg-gradient-to-br from-blue-50 to-green-50 rounded-lg p-4">
+            <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
+              {batterHeatmapData.map((zone) => (
+                <div
+                  key={zone.zone}
+                  className={`w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold ${getZoneColor(zone.intensity, false)}`}
+                  title={`Zone ${zone.zone}: ${zone.count} pitches to ${getCurrentBatter()}`}
+                >
+                  {zone.count}
+                </div>
+              ))}
+            </div>
+            <p className="text-center text-xs text-gray-600 mt-2">
+              Pitches to {getCurrentBatter()} this game
+            </p>
           </div>
-          <div>
-            <span className="text-gray-600">Current Pitcher:</span>
-            <p className="font-bold text-green-700">{currentPitcher || "Not Set"}</p>
-            <span className="text-xs text-gray-500">Opponent</span>
+        </div>
+
+        <div>
+          <h4 className="font-semibold text-gray-900 mb-4">
+            Key Stats ({getCurrentBatter()})
+          </h4>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="text-center">
+              <div className="text-2xl font-bold font-mono text-baseball-green-600">
+                {batterPitches.length > 0 
+                  ? Math.round((batterPitches.filter(p => p.umpireCall === 'strike').length / batterPitches.length) * 100)
+                  : 0
+                }%
+              </div>
+              <div className="text-xs text-gray-600">Strike %</div>
+            </div>
+            <div className="text-center">
+              <div className="text-xs font-bold font-mono text-blue-600">
+                {batterPitches.length > 0 ? (
+                  (() => {
+                    const pitchTypes = batterPitches.reduce((acc, pitch) => {
+                      acc[pitch.pitchType] = (acc[pitch.pitchType] || 0) + 1;
+                      return acc;
+                    }, {} as Record<string, number>);
+                    
+                    const total = batterPitches.length;
+                    return Object.entries(pitchTypes)
+                      .filter(([_, count]) => count > 0)
+                      .map(([type, count]) => (
+                        <div key={type} className="leading-tight">
+                          {Math.round((count / total) * 100)}% {type.charAt(0).toUpperCase() + type.slice(1)}
+                        </div>
+                      ));
+                  })()
+                ) : (
+                  <div className="text-gray-400">No Data</div>
+                )}
+              </div>
+              <div className="text-xs text-gray-600">Pitch Mix</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-bold font-mono text-warning-amber">
+                {(() => {
+                  const firstPitches = batterPitches.filter(p => p.pitchNumber === 1);
+                  return firstPitches.length > 0 
+                    ? Math.round((firstPitches.filter(p => p.umpireCall === 'strike').length / firstPitches.length) * 100)
+                    : 0;
+                })()}%
+              </div>
+              <div className="text-xs text-gray-600">First Pitch Strike %</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-bold font-mono text-purple-600">
+                {batterPitches.length}
+              </div>
+              <div className="text-xs text-gray-600">Total Pitches</div>
+            </div>
           </div>
         </div>
       </div>
