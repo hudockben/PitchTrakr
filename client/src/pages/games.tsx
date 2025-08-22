@@ -373,7 +373,7 @@ export default function Games() {
                             )}
                             {game.status === "completed" && (
                               <Button
-                                onClick={() => console.log("View game details:", game.id)}
+                                onClick={() => window.location.href = `/`}
                                 variant="outline"
                                 size="sm"
                                 data-testid={`button-view-game-${game.id}`}
