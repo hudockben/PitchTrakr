@@ -200,26 +200,72 @@ export default function PitchLoggingModal({
         throw new Error("Please select a current pitcher before logging pitches");
       }
 
-      // First create an at-bat record for this pitch
-      const atBatData = {
-        gameId,
-        batterId: batterId,
-        batterName: batterName,
-        pitcherId: pitcherInfo.pitcherId,
-        pitcherName: pitcherInfo.pitcherName,
-        inning: game.inning || 1,
-        halfInning: game.halfInning || "top",
-        outs: game.outs || 0,
-      };
+      // Check if there's an existing ongoing at-bat for this batter/pitcher combo
+      let atBat;
+      let pitchNumber = 1;
       
-      const atBatResponse = await apiRequest("POST", "/api/at-bats", atBatData);
-      const atBat = await atBatResponse.json();
+      try {
+        // Get current at-bats for this game to find an ongoing one
+        const atBatsResponse = await apiRequest("GET", `/api/games/${gameId}/at-bats`);
+        const atBats = await atBatsResponse.json();
+        
+        // Find the most recent at-bat for this batter that doesn't have a result (still ongoing)
+        const ongoingAtBat = atBats
+          .filter((ab: any) => 
+            ab.batterName === batterName && 
+            ab.pitcherName === pitcherInfo.pitcherName &&
+            !ab.result && // No result means at-bat is still ongoing
+            ab.inning === (game.inning || 1) &&
+            ab.halfInning === (game.halfInning || "top")
+          )
+          .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+        
+        if (ongoingAtBat) {
+          // Use existing at-bat
+          atBat = ongoingAtBat;
+          
+          // Get existing pitches to determine pitch number
+          const pitchesResponse = await apiRequest("GET", `/api/at-bats/${atBat.id}/pitches`);
+          const existingPitches = await pitchesResponse.json();
+          pitchNumber = existingPitches.length + 1;
+        } else {
+          // Create new at-bat
+          const atBatData = {
+            gameId,
+            batterId: batterId,
+            batterName: batterName,
+            pitcherId: pitcherInfo.pitcherId,
+            pitcherName: pitcherInfo.pitcherName,
+            inning: game.inning || 1,
+            halfInning: game.halfInning || "top",
+            outs: game.outs || 0,
+          };
+          
+          const atBatResponse = await apiRequest("POST", "/api/at-bats", atBatData);
+          atBat = await atBatResponse.json();
+        }
+      } catch (error) {
+        // If we can't get at-bats, create a new one
+        const atBatData = {
+          gameId,
+          batterId: batterId,
+          batterName: batterName,
+          pitcherId: pitcherInfo.pitcherId,
+          pitcherName: pitcherInfo.pitcherName,
+          inning: game.inning || 1,
+          halfInning: game.halfInning || "top",
+          outs: game.outs || 0,
+        };
+        
+        const atBatResponse = await apiRequest("POST", "/api/at-bats", atBatData);
+        atBat = await atBatResponse.json();
+      }
       
-      // Then create the pitch with the real at-bat ID
+      // Create the pitch with the correct at-bat ID and pitch number
       const pitchData = {
         ...data,
         atBatId: atBat.id,
-        pitchNumber: 1, // This should be calculated based on existing pitches in the at-bat
+        pitchNumber: pitchNumber,
         location: selectedZone,
       };
       await apiRequest("POST", "/api/pitches", pitchData);
