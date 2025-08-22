@@ -179,7 +179,7 @@ export default function Reports() {
                         </SelectTrigger>
                         <SelectContent>
                           {completedGames.length === 0 ? (
-                            <SelectItem value="" disabled>No completed games available</SelectItem>
+                            <SelectItem value="no-games" disabled>No completed games available</SelectItem>
                           ) : (
                             completedGames.map((game) => (
                               <SelectItem key={game.id} value={game.id}>
