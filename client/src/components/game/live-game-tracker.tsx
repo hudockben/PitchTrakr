@@ -137,28 +137,6 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-6">
-          {/* Game Header */}
-          <div className="bg-gradient-to-r from-baseball-green-600 to-baseball-green-700 rounded-lg p-4 mb-6 text-white">
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="font-bold text-lg" data-testid={`text-home-team-${currentGame.id}`}>
-                  {currentGame.homeTeam ? "Home" : "Away"}
-                </h3>
-                <p className="text-green-100">
-                  vs <span data-testid={`text-opponent-${currentGame.id}`}>{currentGame.opponent}</span>
-                </p>
-              </div>
-              <div className="text-right">
-                <div className="text-2xl font-bold font-mono" data-testid={`text-score-${currentGame.id}`}>
-                  {currentGame.finalScore || "0-0"}
-                </div>
-                <div className="text-green-100 text-sm" data-testid={`text-inning-${currentGame.id}`}>
-                  {currentGame.halfInning === "top" ? "Top" : "Bottom"} {currentGame.inning}
-                </div>
-              </div>
-            </div>
-          </div>
-
           {/* Substitutions Button */}
           <div className="flex justify-end mb-4">
             <Button
