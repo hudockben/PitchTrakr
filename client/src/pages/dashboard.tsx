@@ -7,8 +7,10 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
 import LiveGameTracker from "@/components/game/live-game-tracker";
-import StrikeZoneHeatmap from "@/components/analytics/strike-zone-heatmap";
+import ComprehensiveHeatmaps from "@/components/analytics/comprehensive-heatmaps";
+import PlayerAnalytics from "@/components/analytics/player-analytics";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Game } from "@shared/schema";
 
 export default function Dashboard() {
@@ -198,10 +200,42 @@ export default function Dashboard() {
               
               <Card>
                 <CardHeader>
-                  <CardTitle>Analytics Overview</CardTitle>
+                  <CardTitle>Analytics Dashboard</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <StrikeZoneHeatmap teamId={selectedTeam.id} />
+                  <Tabs defaultValue="heatmap" className="w-full">
+                    <TabsList className="grid w-full grid-cols-3">
+                      <TabsTrigger value="heatmap" data-testid="tab-heatmap">Heat Maps</TabsTrigger>
+                      <TabsTrigger value="trends" data-testid="tab-trends">Trends</TabsTrigger>
+                      <TabsTrigger value="players" data-testid="tab-players">Players</TabsTrigger>
+                    </TabsList>
+                    
+                    <TabsContent value="heatmap" className="space-y-4">
+                      <ComprehensiveHeatmaps teamId={selectedTeam.id} />
+                    </TabsContent>
+                    
+                    <TabsContent value="trends" className="space-y-4">
+                      <div className="text-center py-8">
+                        <i className="fas fa-chart-line text-4xl text-gray-300 mb-4"></i>
+                        <h3 className="text-lg font-medium text-gray-900 mb-2">Trends Analysis</h3>
+                        <p className="text-gray-600">Performance trends over time</p>
+                        <div className="mt-4 grid grid-cols-2 gap-4">
+                          <div className="bg-blue-50 rounded-lg p-4">
+                            <div className="text-2xl font-bold text-blue-600">{stats.totalPitches}</div>
+                            <div className="text-sm text-gray-600">Total Pitches</div>
+                          </div>
+                          <div className="bg-green-50 rounded-lg p-4">
+                            <div className="text-2xl font-bold text-green-600">{Math.round(stats.strikePercentage || 0)}%</div>
+                            <div className="text-sm text-gray-600">Strike Rate</div>
+                          </div>
+                        </div>
+                      </div>
+                    </TabsContent>
+                    
+                    <TabsContent value="players" className="space-y-4">
+                      <PlayerAnalytics teamId={selectedTeam.id} />
+                    </TabsContent>
+                  </Tabs>
                 </CardContent>
               </Card>
             </div>
