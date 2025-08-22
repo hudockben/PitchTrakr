@@ -11,8 +11,6 @@ export default function Sidebar() {
 
   const analytics = [
     { name: "Heatmaps", href: "/analytics/heatmaps", icon: "fas fa-fire" },
-    { name: "Player Stats", href: "/analytics/players", icon: "fas fa-chart-bar" },
-    { name: "Pitch Analysis", href: "/analytics/pitches", icon: "fas fa-bullseye" },
   ];
 
   return (
