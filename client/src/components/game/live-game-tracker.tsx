@@ -132,16 +132,6 @@ export default function LiveGameTracker({
     
     const batterPitches = gamePitches.filter(pitch => pitch.atBat?.batterName === targetBatterName);
     
-    console.log(`🔍 Pitch sequences for ${targetBatterName}:`, {
-      totalGamePitches: gamePitches.length,
-      batterPitches: batterPitches.length,
-      batterPitchesData: batterPitches.map(p => ({ 
-        id: p.id, 
-        atBatId: p.atBatId, 
-        pitchType: p.pitchType,
-        pitchNumber: p.pitchNumber 
-      }))
-    });
     
     // Group pitches by at-bat
     const atBatGroups: Record<string, any[]> = {};
@@ -154,11 +144,6 @@ export default function LiveGameTracker({
       }
     });
 
-    console.log(`🎯 At-bat groups for ${targetBatterName}:`, Object.keys(atBatGroups).map(atBatId => ({
-      atBatId,
-      pitchCount: atBatGroups[atBatId].length,
-      pitches: atBatGroups[atBatId].map(p => p.pitchType).join(' ')
-    })));
 
     // Convert to array with sequences
     const sequences = Object.entries(atBatGroups).map(([atBatId, pitches], index) => {
@@ -188,11 +173,6 @@ export default function LiveGameTracker({
   // Auto-advance batter when half-inning changes (new side batting)
   useEffect(() => {
     if (currentGame?.halfInning) {
-      console.log("🔄 Half-inning changed - resetting batter to #1", {
-        newHalfInning: currentGame.halfInning,
-        newInning: currentGame.inning,
-        newOuts: currentGame.outs
-      });
       // Reset to first batter when half-inning changes (teams switch)
       updateBatterIndex(0);
       // Don't reset pitcher here - let the pitcher effect handle it

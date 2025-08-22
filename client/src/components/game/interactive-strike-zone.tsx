@@ -242,12 +242,6 @@ export default function InteractiveStrikeZone({
         throw new Error("Game data not available");
       }
 
-      console.log("🎮 Current game state at start of pitch:", {
-        outs: game.outs,
-        halfInning: game.halfInning,
-        inning: game.inning,
-        gameId: game.id
-      });
 
       const currentLineup = getCurrentBattingLineup();
       const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
@@ -258,13 +252,6 @@ export default function InteractiveStrikeZone({
         ? (players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName)
         : batterIdOrName;
       
-      console.log("🔍 At-bat detection check:", {
-        batter: currentBatterName,
-        pitcher: currentPitcher,
-        inning: game.inning,
-        halfInning: game.halfInning,
-        outs: game.outs
-      });
 
       // Check if there's an existing at-bat in progress for this batter/pitcher/inning
       const existingAtBatResponse = await apiRequest("GET", `/api/games/${gameId}/pitches`);
@@ -286,7 +273,6 @@ export default function InteractiveStrikeZone({
       if (currentAtBat?.atBat) {
         // Use existing at-bat
         atBat = currentAtBat.atBat;
-        console.log("✅ Using existing at-bat:", atBat.id);
       } else {
         // Create new at-bat
         const atBatData = {
@@ -302,13 +288,11 @@ export default function InteractiveStrikeZone({
 
         const atBatResponse = await apiRequest("POST", "/api/at-bats", atBatData);
         atBat = await atBatResponse.json();
-        console.log("🆕 Created new at-bat:", atBat.id);
       }
 
       // Get current pitch count for this at-bat
       const existingPitchesInAtBat = allGamePitches.filter((pitch: any) => pitch.atBatId === atBat.id);
       const pitchNumber = existingPitchesInAtBat.length + 1;
-      console.log(`⚾ Adding pitch ${pitchNumber} to at-bat ${atBat.id}`);
 
       // Create pitch
       const pitchData = {
@@ -337,14 +321,6 @@ export default function InteractiveStrikeZone({
         let newHalfInning = game.halfInning || "top";
         let newInning = game.inning || 1;
 
-        console.log("⚾ Out recorded!", {
-          result: selectedResult,
-          currentOuts: game.outs,
-          outsToAdd,
-          newOuts,
-          currentHalfInning: newHalfInning,
-          willSwitchTeams: newOuts >= 3
-        });
 
         if (newOuts >= 3) {
           newOuts = 0;
@@ -357,11 +333,6 @@ export default function InteractiveStrikeZone({
             newInning += 1;
           }
           
-          console.log("🔄 Teams switching!", {
-            from: `${oldHalfInning} ${game.inning}`,
-            to: `${newHalfInning} ${newInning}`,
-            newOuts: 0
-          });
         }
 
         gameUpdates = {
@@ -374,29 +345,15 @@ export default function InteractiveStrikeZone({
       // Advance batter if at-bat ended but teams didn't switch
       if (selectedResult && atBatEndingResults.includes(selectedResult) && !teamsSwitched) {
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
-        console.log("👤 Advancing batter (no team switch)", {
-          from: currentBatterIndex,
-          to: nextBatterIndex,
-          result: selectedResult
-        });
         onBatterAdvance(nextBatterIndex);
-      } else if (teamsSwitched) {
-        console.log("🔄 Teams switched - batter reset will happen via useEffect when halfInning updates");
       }
 
       // Update game state if needed
       if (Object.keys(gameUpdates).length > 0) {
-        console.log("🎯 Updating game state:", gameUpdates);
-        const response = await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
-        const updatedGame = await response.json();
-        console.log("🎯 Game state updated successfully:", {
-          before: { outs: game.outs, halfInning: game.halfInning, inning: game.inning },
-          after: { outs: updatedGame.outs, halfInning: updatedGame.halfInning, inning: updatedGame.inning }
-        });
+        await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
       }
     },
     onSuccess: () => {
-      console.log("✅ Pitch logged successfully - invalidating caches");
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId] }); // Invalidate current game state
       queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
