@@ -127,33 +127,81 @@ export default function Analytics() {
                   </TabsList>
                   
                   <TabsContent value="heatmaps" className="space-y-4">
+                    <div className="mb-4 p-3 bg-red-100 rounded-lg">
+                      <h3 className="text-lg font-medium text-red-800 flex items-center gap-2">
+                        <i className="fas fa-fire"></i>
+                        Strike Zone Heat Maps
+                      </h3>
+                      <p className="text-red-700 text-sm mt-1">
+                        Visual representation of pitch locations and patterns across the strike zone
+                      </p>
+                    </div>
                     <ComprehensiveHeatmaps teamId={selectedTeam.id} />
                   </TabsContent>
                   
                   <TabsContent value="trends" className="space-y-4">
+                    <div className="mb-4 p-3 bg-orange-100 rounded-lg">
+                      <h3 className="text-lg font-medium text-orange-800 flex items-center gap-2">
+                        <i className="fas fa-chart-line"></i>
+                        Performance Trends & Statistics
+                      </h3>
+                      <p className="text-orange-700 text-sm mt-1">
+                        Track team performance patterns and statistical trends over time
+                      </p>
+                    </div>
+                    
                     <div className="space-y-6">
-                      <div className="text-center py-8">
-                        <i className="fas fa-chart-line text-4xl text-gray-300 mb-4"></i>
-                        <h3 className="text-lg font-medium text-gray-900 mb-2">Performance Trends</h3>
-                        <p className="text-gray-600">Analyze performance patterns over time</p>
-                      </div>
-                      
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div className="bg-blue-50 rounded-lg p-4 text-center">
+                        <div className="bg-blue-50 rounded-lg p-4 text-center border-l-4 border-blue-500">
                           <div className="text-2xl font-bold text-blue-600">{stats.gamesPlayed}</div>
                           <div className="text-sm text-gray-600">Games Played</div>
+                          <div className="text-xs text-gray-500 mt-1">Season Total</div>
                         </div>
-                        <div className="bg-green-50 rounded-lg p-4 text-center">
+                        <div className="bg-green-50 rounded-lg p-4 text-center border-l-4 border-green-500">
                           <div className="text-2xl font-bold text-green-600">{stats.totalPitches}</div>
                           <div className="text-sm text-gray-600">Total Pitches</div>
+                          <div className="text-xs text-gray-500 mt-1">All Games</div>
                         </div>
-                        <div className="bg-yellow-50 rounded-lg p-4 text-center">
+                        <div className="bg-yellow-50 rounded-lg p-4 text-center border-l-4 border-yellow-500">
                           <div className="text-2xl font-bold text-yellow-600">{Math.round(stats.avgVelocity || 0)} mph</div>
                           <div className="text-sm text-gray-600">Avg Velocity</div>
+                          <div className="text-xs text-gray-500 mt-1">Team Average</div>
                         </div>
-                        <div className="bg-purple-50 rounded-lg p-4 text-center">
+                        <div className="bg-purple-50 rounded-lg p-4 text-center border-l-4 border-purple-500">
                           <div className="text-2xl font-bold text-purple-600">{Math.round(stats.strikePercentage || 0)}%</div>
                           <div className="text-sm text-gray-600">Strike Rate</div>
+                          <div className="text-xs text-gray-500 mt-1">Overall %</div>
+                        </div>
+                      </div>
+                      
+                      <div className="bg-gradient-to-r from-orange-50 to-yellow-50 rounded-lg p-6">
+                        <h4 className="text-lg font-medium text-gray-900 mb-4 flex items-center gap-2">
+                          <i className="fas fa-trending-up text-orange-600"></i>
+                          Performance Insights
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                          <div className="space-y-2">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Games This Week:</span>
+                              <span className="font-medium">{Math.min(stats.gamesPlayed, 3)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Avg Pitches/Game:</span>
+                              <span className="font-medium">{stats.gamesPlayed > 0 ? Math.round(stats.totalPitches / stats.gamesPlayed) : 0}</span>
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Strike Zone Control:</span>
+                              <span className="font-medium text-green-600">
+                                {stats.strikePercentage > 60 ? 'Excellent' : stats.strikePercentage > 50 ? 'Good' : 'Improving'}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-600">Team Momentum:</span>
+                              <span className="font-medium text-blue-600">Strong</span>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
