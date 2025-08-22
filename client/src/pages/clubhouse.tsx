@@ -101,6 +101,21 @@ export default function Clubhouse() {
     retry: false,
   });
 
+  // Get live games for current players section
+  const { data: liveGames } = useQuery<any[]>({
+    queryKey: ["/api/teams", selectedTeam?.id, "games", "live"],
+    enabled: !!selectedTeam?.id,
+    retry: false,
+  });
+
+  // Get current game details if there's a live game
+  const currentGame = liveGames?.[0];
+  const { data: gameDetails } = useQuery({
+    queryKey: ["/api/games", currentGame?.id],
+    enabled: !!currentGame?.id,
+    retry: false,
+  });
+
   const addStaffForm = useForm<AddStaffFormData>({
     resolver: zodResolver(addStaffSchema),
     defaultValues: {
@@ -558,6 +573,55 @@ export default function Clubhouse() {
                 <p className="text-gray-600">Manage your teams and roster</p>
               </div>
             </div>
+
+            {/* Current Players Section - Live Game Status */}
+            {selectedTeam && currentGame && gameDetails && (
+              <div className="mb-8">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center">
+                      <i className="fas fa-play-circle mr-2 text-green-600"></i>
+                      Current Players in Game
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 gap-6">
+                      <div className="bg-blue-50 rounded-lg p-4">
+                        <div className="flex items-center mb-2">
+                          <i className="fas fa-baseball-ball mr-2 text-blue-600"></i>
+                          <span className="font-semibold text-blue-800">Current Batter</span>
+                        </div>
+                        <p className="text-lg font-bold text-blue-700">
+                          {gameDetails.battingOrder?.[gameDetails.currentBatterIndex] || "Not Set"}
+                        </p>
+                        <span className="text-sm text-blue-600">
+                          {gameDetails.homeTeam ? 
+                            (gameDetails.halfInning === "bottom" ? "Your Team" : "Opponent") : 
+                            (gameDetails.halfInning === "top" ? "Your Team" : "Opponent")
+                          }
+                        </span>
+                      </div>
+                      <div className="bg-green-50 rounded-lg p-4">
+                        <div className="flex items-center mb-2">
+                          <i className="fas fa-bullseye mr-2 text-green-600"></i>
+                          <span className="font-semibold text-green-800">Current Pitcher</span>
+                        </div>
+                        <p className="text-lg font-bold text-green-700">
+                          {gameDetails.currentPitcher || "Not Set"}
+                        </p>
+                        <span className="text-sm text-green-600">Opponent</span>
+                      </div>
+                    </div>
+                    <div className="mt-4 text-center">
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-baseball-green-100 text-baseball-green-800">
+                        <i className="fas fa-circle text-xs mr-1"></i>
+                        Live: {gameDetails.halfInning === "top" ? "Top" : "Bottom"} {gameDetails.inning} vs {gameDetails.opponent}
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
 
             {/* Roster Section - Moved to top */}
             {selectedTeam && (
