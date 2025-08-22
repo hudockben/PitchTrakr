@@ -136,18 +136,15 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
             </span>
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-6">
-
+        <CardContent>
           {/* Interactive Strike Zone & Pitch Logging */}
-          <div className="space-y-4">
-            <InteractiveStrikeZone
-              gameId={currentGame.id}
-              currentBatterIndex={currentBatterIndex}
-              currentPitcher={currentPitcher}
-              teamId={teamId}
-              onBatterAdvance={setCurrentBatterIndex}
-            />
-          </div>
+          <InteractiveStrikeZone
+            gameId={currentGame.id}
+            currentBatterIndex={currentBatterIndex}
+            currentPitcher={currentPitcher}
+            teamId={teamId}
+            onBatterAdvance={setCurrentBatterIndex}
+          />
 
           {/* Game Status Info */}
           <div className="bg-gray-50 rounded-lg p-4">
