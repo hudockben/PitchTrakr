@@ -399,6 +399,50 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  async getLiveGameStats(gameId: string): Promise<any> {
+    const totalPitches = await db
+      .select({ count: count() })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .where(eq(atBats.gameId, gameId));
+
+    const avgVelocity = await db
+      .select({ avg: avg(pitches.velocity) })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .where(eq(atBats.gameId, gameId));
+
+    const strikePercentage = await db
+      .select({
+        strikes: count(sql`CASE WHEN ${pitches.umpireCall} = 'strike' THEN 1 END`),
+        total: count(),
+      })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .where(eq(atBats.gameId, gameId));
+
+    // Get strike zone data for heatmap
+    const strikeZoneData = await db
+      .select({
+        zone: pitches.location,
+        count: count(),
+      })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .where(and(eq(atBats.gameId, gameId), sql`${pitches.location} IS NOT NULL`))
+      .groupBy(pitches.location);
+
+    return {
+      gamesPlayed: 1, // Current live game
+      totalPitches: totalPitches[0]?.count || 0,
+      avgVelocity: avgVelocity[0]?.avg || 0,
+      strikePercentage: strikePercentage[0]
+        ? (Number(strikePercentage[0].strikes) / Number(strikePercentage[0].total)) * 100
+        : 0,
+      strikeZoneData: strikeZoneData,
+    };
+  }
+
   async getPlayerStats(playerId: string): Promise<any> {
     const atBatsCount = await db
       .select({ count: count() })

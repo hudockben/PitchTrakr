@@ -325,6 +325,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Live game stats endpoint
+  app.get('/api/games/:gameId/stats', isAuthenticated, async (req, res) => {
+    try {
+      const stats = await storage.getLiveGameStats(req.params.gameId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching live game stats:", error);
+      res.status(500).json({ message: "Failed to fetch live game stats" });
+    }
+  });
+
   // Game routes
   app.post('/api/games', isAuthenticated, async (req, res) => {
     try {

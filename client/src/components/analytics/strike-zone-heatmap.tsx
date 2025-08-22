@@ -1,32 +1,67 @@
 import { useQuery } from "@tanstack/react-query";
+import type { Game } from "@shared/schema";
 
 interface StrikeZoneHeatmapProps {
   teamId: string;
 }
 
 export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
+  // Get live games to check if there's a current game
+  const { data: liveGames } = useQuery<Game[]>({
+    queryKey: ["/api/teams", teamId, "games", "live"],
+    retry: false,
+  });
+
+  const currentGame = liveGames?.[0];
+
+  // Use live game stats if there's a live game, otherwise use team stats
   const { data: stats } = useQuery<{
     gamesPlayed: number;
     totalPitches: number;
     avgVelocity: number;
     strikePercentage: number;
+    strikeZoneData?: Array<{ zone: string; count: number }>;
   }>({
-    queryKey: ["/api/teams", teamId, "stats"],
+    queryKey: currentGame 
+      ? ["/api/games", currentGame.id, "stats"]
+      : ["/api/teams", teamId, "stats"],
     retry: false,
   });
 
-  // Mock heatmap data - in a real implementation, this would come from pitch location analysis
-  const heatmapData = [
-    { zone: 1, count: 2, intensity: "low" },
-    { zone: 2, count: 8, intensity: "high" },
-    { zone: 3, count: 3, intensity: "low" },
-    { zone: 4, count: 5, intensity: "medium" },
-    { zone: 5, count: 12, intensity: "very-high" },
-    { zone: 6, count: 4, intensity: "medium" },
-    { zone: 7, count: 1, intensity: "very-low" },
-    { zone: 8, count: 6, intensity: "medium" },
-    { zone: 9, count: 1, intensity: "very-low" },
-  ];
+  // Convert real strike zone data to heatmap format
+  const generateHeatmapData = () => {
+    if (!stats?.strikeZoneData) {
+      // Default empty zones if no data
+      return Array.from({ length: 9 }, (_, i) => ({
+        zone: i + 1,
+        count: 0,
+        intensity: "very-low"
+      }));
+    }
+
+    const zoneData = stats.strikeZoneData;
+    const maxCount = Math.max(...zoneData.map(z => z.count), 1);
+    
+    return Array.from({ length: 9 }, (_, i) => {
+      const zoneNumber = i + 1;
+      const zoneEntry = zoneData.find(z => z.zone === zoneNumber.toString());
+      const count = zoneEntry?.count || 0;
+      
+      // Calculate intensity based on count relative to max
+      let intensity = "very-low";
+      if (count > 0) {
+        const ratio = count / maxCount;
+        if (ratio >= 0.8) intensity = "very-high";
+        else if (ratio >= 0.6) intensity = "high";
+        else if (ratio >= 0.4) intensity = "medium";
+        else if (ratio >= 0.2) intensity = "low";
+      }
+      
+      return { zone: zoneNumber, count, intensity };
+    });
+  };
+
+  const heatmapData = generateHeatmapData();
 
   const getZoneColor = (intensity: string) => {
     switch (intensity) {
@@ -62,12 +97,16 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
               </div>
             ))}
           </div>
-          <p className="text-center text-xs text-gray-600 mt-2">Pitches per zone today</p>
+          <p className="text-center text-xs text-gray-600 mt-2">
+            Pitches per zone {currentGame ? "this game" : "all time"}
+          </p>
         </div>
       </div>
 
       <div>
-        <h4 className="font-semibold text-gray-900 mb-4">Key Stats</h4>
+        <h4 className="font-semibold text-gray-900 mb-4">
+          Key Stats {currentGame ? "(Current Game)" : "(All Time)"}
+        </h4>
         <div className="grid grid-cols-2 gap-4">
           <div className="text-center">
             <div className="text-2xl font-bold font-mono text-baseball-green-600" data-testid="text-strike-percentage-detail">
@@ -83,9 +122,9 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold font-mono text-warning-amber" data-testid="text-first-pitch-strikes">
-              73%
+              {currentGame ? "Live" : "All"}
             </div>
-            <div className="text-xs text-gray-600">1st Pitch Strike %</div>
+            <div className="text-xs text-gray-600">{currentGame ? "Game Active" : "Season Stats"}</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold font-mono text-purple-600" data-testid="text-total-pitches-detail">

@@ -146,6 +146,7 @@ export default function PitchLoggingModal({
     onSuccess: () => {
       // Invalidate multiple cache keys to update all related data
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] }); // Live game stats
       queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
       queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
       // This will refresh team stats that depend on pitch data - use partial matching
