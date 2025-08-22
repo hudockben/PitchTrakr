@@ -330,15 +330,31 @@ export default function InteractiveStrikeZone({
         let newHalfInning = game.halfInning || "top";
         let newInning = game.inning || 1;
 
+        console.log("⚾ Out recorded!", {
+          result: selectedResult,
+          currentOuts: game.outs,
+          outsToAdd,
+          newOuts,
+          currentHalfInning: newHalfInning,
+          willSwitchTeams: newOuts >= 3
+        });
+
         if (newOuts >= 3) {
           newOuts = 0;
           teamsSwitched = true;
+          const oldHalfInning = newHalfInning;
           if (newHalfInning === "top") {
             newHalfInning = "bottom";
           } else {
             newHalfInning = "top";
             newInning += 1;
           }
+          
+          console.log("🔄 Teams switching!", {
+            from: `${oldHalfInning} ${game.inning}`,
+            to: `${newHalfInning} ${newInning}`,
+            newOuts: 0
+          });
         }
 
         gameUpdates = {
@@ -356,6 +372,7 @@ export default function InteractiveStrikeZone({
 
       // Update game state if needed
       if (Object.keys(gameUpdates).length > 0) {
+        console.log("🎯 Updating game state:", gameUpdates);
         await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
       }
     },
