@@ -210,15 +210,27 @@ export default function PitchLoggingModal({
         const atBats = await atBatsResponse.json();
         
         // Find the most recent at-bat for this batter that doesn't have a result (still ongoing)
+        console.log("Looking for ongoing at-bat:", {
+          batterName,
+          pitcherName: pitcherInfo.pitcherName,
+          inning: game.inning || 1,
+          halfInning: game.halfInning || "top"
+        });
+        console.log("Available at-bats:", atBats);
+        
         const ongoingAtBat = atBats
-          .filter((ab: any) => 
-            ab.batterName === batterName && 
-            ab.pitcherName === pitcherInfo.pitcherName &&
-            !ab.result && // No result means at-bat is still ongoing
-            ab.inning === (game.inning || 1) &&
-            ab.halfInning === (game.halfInning || "top")
-          )
+          .filter((ab: any) => {
+            const matches = ab.batterName === batterName && 
+              ab.pitcherName === pitcherInfo.pitcherName &&
+              !ab.result && // No result means at-bat is still ongoing
+              ab.inning === (game.inning || 1) &&
+              ab.halfInning === (game.halfInning || "top");
+            console.log("At-bat match check:", ab, "matches:", matches);
+            return matches;
+          })
           .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+          
+        console.log("Found ongoing at-bat:", ongoingAtBat);
         
         if (ongoingAtBat) {
           // Use existing at-bat
