@@ -35,7 +35,11 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
   useEffect(() => {
     if (currentPitcher && players) {
       const isValidPitcher = players.some(p => p.id === currentPitcher);
+      console.log("Live tracker - currentPitcher:", currentPitcher);
+      console.log("Live tracker - players count:", players.length);
+      console.log("Live tracker - isValidPitcher:", isValidPitcher);
       if (!isValidPitcher) {
+        console.log("Live tracker - Resetting invalid pitcher");
         setCurrentPitcher("");
       }
     }

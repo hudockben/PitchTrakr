@@ -168,8 +168,12 @@ export default function PitchLoggingModal({
       const validPitcherIds = players?.map(p => p.id) || [];
       const isValidPitcher = currentPitcher && validPitcherIds.includes(currentPitcher);
       
+      console.log("Debug - currentPitcher:", currentPitcher);
+      console.log("Debug - validPitcherIds:", validPitcherIds);
+      console.log("Debug - isValidPitcher:", isValidPitcher);
+      
       if (!isValidPitcher) {
-        throw new Error(`Please select a valid pitcher from your team roster before logging pitches. Current selection is invalid.`);
+        throw new Error(`Please select a valid pitcher from your team roster before logging pitches. Invalid pitcher ID: ${currentPitcher}. Valid IDs: ${validPitcherIds.join(', ')}`);
       }
       
       const pitcherInfo = { 
