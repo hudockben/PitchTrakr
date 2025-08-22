@@ -85,13 +85,20 @@ export default function Dashboard() {
 
   const stats = teamStats || { gamesPlayed: 0, totalPitches: 0, avgVelocity: 0, strikePercentage: 0 };
 
-  // Get current matchup information
-  const getCurrentMatchup = () => {
+  // Get pitches for current game to calculate batter stats
+  const { data: gamePitches } = useQuery<any[]>({
+    queryKey: ["/api/games", liveGames?.[0]?.id, "pitches"],
+    enabled: !!liveGames?.[0]?.id,
+    retry: false,
+  });
+
+  // Get current matchup information and batter stats
+  const getCurrentMatchupAndStats = () => {
     const currentGame = liveGames?.[0];
-    if (!currentGame) return { batter: "", pitcher: "" };
+    if (!currentGame) return { batter: "", pitcher: "", batterStats: { atBats: 0, pitches: 0, strikes: 0, balls: 0 } };
 
     const lineup = (currentGame as any)?.lineup;
-    if (!lineup) return { batter: "", pitcher: "" };
+    if (!lineup) return { batter: "", pitcher: "", batterStats: { atBats: 0, pitches: 0, strikes: 0, balls: 0 } };
 
     const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
     
@@ -114,10 +121,25 @@ export default function Dashboard() {
       currentPitcher = player?.playerName || "Unknown";
     }
 
-    return { batter: currentBatter, pitcher: currentPitcher };
+    // Calculate batter stats for this game
+    const batterPitches = gamePitches?.filter(pitch => pitch.atBat?.batterName === currentBatter) || [];
+    const strikes = batterPitches.filter(p => p.umpireCall === 'strike' || p.umpireCall === 'foul').length;
+    const balls = batterPitches.filter(p => p.umpireCall === 'ball').length;
+    
+    // Calculate unique at-bats (simplified - could be more sophisticated)
+    const uniqueAtBats = new Set(batterPitches.map(p => p.atBatId)).size;
+
+    const batterStats = {
+      atBats: uniqueAtBats,
+      pitches: batterPitches.length,
+      strikes: strikes,
+      balls: balls
+    };
+
+    return { batter: currentBatter, pitcher: currentPitcher, batterStats };
   };
 
-  const matchup = getCurrentMatchup();
+  const { batter, pitcher, batterStats } = getCurrentMatchupAndStats();
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -147,10 +169,10 @@ export default function Dashboard() {
                   </div>
                   <div className="text-center">
                     <div className="text-sm font-semibold text-green-100">
-                      {matchup.batter} vs {matchup.pitcher}
+                      {batter} vs {pitcher}
                     </div>
-                    <div className="text-xs text-green-200">
-                      Current Matchup
+                    <div className="text-xs text-green-200 mt-1">
+                      AB: {batterStats.atBats} | P: {batterStats.pitches} | S: {batterStats.strikes} | B: {batterStats.balls}
                     </div>
                   </div>
                   <div className="text-right">
