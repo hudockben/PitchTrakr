@@ -250,16 +250,6 @@ export default function LiveGameTracker({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {/* Current Batter Display */}
-          <div className="bg-blue-50 rounded-lg p-3 mb-4">
-            <div className="text-center">
-              <div className="text-sm text-gray-600">Current Batter</div>
-              <div className="text-lg font-bold text-blue-900">
-                #{currentBatterIndex + 1}: {getCurrentBatterName()}
-              </div>
-            </div>
-          </div>
-
           {/* Interactive Strike Zone & Pitch Logging */}
           <InteractiveStrikeZone
             gameId={currentGame.id}
