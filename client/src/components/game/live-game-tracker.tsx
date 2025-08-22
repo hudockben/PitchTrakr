@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { Game, TeamPlayer } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,6 +32,14 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
   });
 
   const currentGame = liveGames?.[0];
+  const gameLineup = (currentGame as any)?.lineup;
+
+  // Initialize current pitcher from lineup when game loads
+  useEffect(() => {
+    if (gameLineup?.team?.startingPitcher && !currentPitcher) {
+      setCurrentPitcher(gameLineup.team.startingPitcher);
+    }
+  }, [gameLineup?.team?.startingPitcher, currentPitcher]);
   
   const updateGameStateMutation = useMutation({
     mutationFn: async (updates: any) => {
@@ -115,17 +123,20 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
                     <SelectValue placeholder="Select batter" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Array.from({ length: 9 }, (_, i) => (
+                    {gameLineup?.team?.battingOrder?.map((playerId: string, i: number) => (
                       <SelectItem key={i} value={i.toString()}>
-                        {i + 1}. {players?.find(p => p.id === (currentGame as any)?.lineup?.battingOrder?.[i])?.playerName || "Not set"}
+                        {i + 1}. {players?.find(p => p.id === playerId)?.playerName || "Not set"}
                       </SelectItem>
-                    ))}
+                    )) || []}
                   </SelectContent>
                 </Select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Current Pitcher</label>
-                <Select value={currentPitcher} onValueChange={setCurrentPitcher}>
+                <Select 
+                  value={currentPitcher || gameLineup?.team?.startingPitcher || ""} 
+                  onValueChange={setCurrentPitcher}
+                >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select pitcher" />
                   </SelectTrigger>
