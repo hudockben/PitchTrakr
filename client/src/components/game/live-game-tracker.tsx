@@ -44,17 +44,6 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
   const currentGame = liveGames?.[0];
   const gameLineup = (currentGame as any)?.lineup;
 
-  // Initialize current pitcher from lineup when game loads - only if valid
-  useEffect(() => {
-    if (gameLineup?.team?.startingPitcher && !currentPitcher && players) {
-      // Only set if the starting pitcher ID exists in current players
-      const startingPitcherExists = players.some(p => p.id === gameLineup.team.startingPitcher);
-      if (startingPitcherExists) {
-        setCurrentPitcher(gameLineup.team.startingPitcher);
-      }
-    }
-  }, [gameLineup?.team?.startingPitcher, currentPitcher, players]);
-
   // Determine which team is batting based on home/away and inning half
   const isTeamBatting = () => {
     if (!currentGame) return true;
@@ -67,6 +56,26 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
       return currentGame.halfInning === "top";
     }
   };
+
+  // Initialize current pitcher from lineup when game loads
+  useEffect(() => {
+    if (gameLineup && !currentPitcher) {
+      if (isTeamBatting()) {
+        // Team is batting, opponent is pitching - use opponent's starting pitcher name
+        if (gameLineup.opponent?.startingPitcher) {
+          setCurrentPitcher(gameLineup.opponent.startingPitcher);
+        }
+      } else {
+        // Opponent is batting, team is pitching - use team's starting pitcher ID
+        if (gameLineup.team?.startingPitcher && players) {
+          const startingPitcherExists = players.some(p => p.id === gameLineup.team.startingPitcher);
+          if (startingPitcherExists) {
+            setCurrentPitcher(gameLineup.team.startingPitcher);
+          }
+        }
+      }
+    }
+  }, [gameLineup, currentPitcher, players]);
 
   // Get current batting lineup based on who's batting
   const getCurrentBattingLineup = () => {
@@ -89,7 +98,7 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     if (currentGame?.halfInning) {
       // Reset to first batter when half-inning changes (teams switch)
       setCurrentBatterIndex(0);
-      // Reset pitcher when teams switch (different pitcher type needed)
+      // Reset pitcher when teams switch, will be reinitialized by the pitcher effect
       setCurrentPitcher("");
     }
   }, [currentGame?.halfInning]);
