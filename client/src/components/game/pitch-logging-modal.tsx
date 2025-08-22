@@ -230,6 +230,7 @@ export default function PitchLoggingModal({
       const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
       
       let gameUpdates: any = {};
+      let teamsSwitched = false;
       
       // Handle outs - update outs count and potentially switch sides
       if (data.result && outResults.includes(data.result)) {
@@ -242,6 +243,7 @@ export default function PitchLoggingModal({
         // If 3 or more outs, switch sides
         if (newOuts >= 3) {
           newOuts = 0;
+          teamsSwitched = true;
           if (newHalfInning === "top") {
             newHalfInning = "bottom";
           } else {
@@ -258,7 +260,7 @@ export default function PitchLoggingModal({
       }
       
       // For any at-bat ending result, advance the batter (unless teams switched)
-      if (data.result && atBatEndingResults.includes(data.result) && !gameUpdates.halfInning) {
+      if (data.result && atBatEndingResults.includes(data.result) && !teamsSwitched) {
         // Only advance batter if we're not switching sides
         const currentLineup = getCurrentBattingLineup();
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;

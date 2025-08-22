@@ -57,9 +57,9 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     }
   };
 
-  // Initialize current pitcher from lineup when game loads or teams switch
+  // Initialize current pitcher from lineup when game loads or teams switch (halfInning changes)
   useEffect(() => {
-    if (gameLineup && currentGame) {
+    if (gameLineup && currentGame?.halfInning) {
       const teamBatting = isTeamBatting();
       
       if (teamBatting && gameLineup.opponent?.startingPitcher) {
@@ -73,7 +73,7 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
         }
       }
     }
-  }, [gameLineup, players, currentGame?.halfInning, currentGame?.id, currentGame?.outs]); // Also react to outs changes
+  }, [gameLineup, players, currentGame?.halfInning]); // Only react to half-inning changes, not outs
 
   // Get current batting lineup based on who's batting
   const getCurrentBattingLineup = () => {
