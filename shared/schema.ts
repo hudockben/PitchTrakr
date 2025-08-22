@@ -80,6 +80,7 @@ export const games = pgTable("games", {
   inning: integer("inning").default(1),
   halfInning: varchar("half_inning", { enum: ["top", "bottom"] }).default("top"),
   outs: integer("outs").default(0),
+  lineup: jsonb("lineup"), // Contains both team and opponent lineup data
   createdAt: timestamp("created_at").defaultNow(),
 });
 
