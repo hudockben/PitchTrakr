@@ -201,47 +201,41 @@ export default function PitchLoggingModal({
       }
 
       // Check if there's an existing ongoing at-bat for this batter/pitcher combo
+      // Use a simpler approach - check recent pitches to find ongoing at-bat
       let atBat;
       let pitchNumber = 1;
       
       try {
-        // Get current at-bats for this game to find an ongoing one
-        const atBatsResponse = await apiRequest("GET", `/api/games/${gameId}/at-bats`);
-        const atBats = await atBatsResponse.json();
+        // Get recent pitches for this game
+        const pitchesResponse = await apiRequest("GET", `/api/games/${gameId}/pitches`);
+        const allPitches = await pitchesResponse.json();
         
-        // Find the most recent at-bat for this batter that doesn't have a result (still ongoing)
-        console.log("Looking for ongoing at-bat:", {
-          batterName,
-          pitcherName: pitcherInfo.pitcherName,
-          inning: game.inning || 1,
-          halfInning: game.halfInning || "top"
-        });
-        console.log("Available at-bats:", atBats);
-        
-        const ongoingAtBat = atBats
-          .filter((ab: any) => {
-            const matches = ab.batterName === batterName && 
-              ab.pitcherName === pitcherInfo.pitcherName &&
-              !ab.result && // No result means at-bat is still ongoing
-              ab.inning === (game.inning || 1) &&
-              ab.halfInning === (game.halfInning || "top");
-            console.log("At-bat match check:", ab, "matches:", matches);
-            return matches;
-          })
-          .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
+        // Look for the most recent pitch from the same batter that didn't end the at-bat
+        const recentPitches = allPitches
+          .filter((pitch: any) => 
+            pitch.atBat?.batterName === batterName && 
+            pitch.atBat?.pitcherName === pitcherInfo.pitcherName &&
+            pitch.atBat?.inning === (game.inning || 1) &&
+            pitch.atBat?.halfInning === (game.halfInning || "top") &&
+            !pitch.result // No result means at-bat didn't end with this pitch
+          )
+          .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
           
-        console.log("Found ongoing at-bat:", ongoingAtBat);
+        console.log("Recent pitches for batter:", recentPitches);
         
-        if (ongoingAtBat) {
-          // Use existing at-bat
-          atBat = ongoingAtBat;
+        if (recentPitches.length > 0) {
+          // Use the at-bat from the most recent pitch
+          const mostRecentPitch = recentPitches[0];
+          atBat = mostRecentPitch.atBat;
           
-          // Get existing pitches to determine pitch number
-          const pitchesResponse = await apiRequest("GET", `/api/at-bats/${atBat.id}/pitches`);
-          const existingPitches = await pitchesResponse.json();
-          pitchNumber = existingPitches.length + 1;
+          // Count pitches in this at-bat to get the next pitch number
+          const atBatPitches = allPitches.filter((pitch: any) => pitch.atBatId === atBat.id);
+          pitchNumber = atBatPitches.length + 1;
+          
+          console.log("Using existing at-bat:", atBat.id, "pitch number:", pitchNumber);
         } else {
           // Create new at-bat
+          console.log("Creating new at-bat for batter:", batterName);
           const atBatData = {
             gameId,
             batterId: batterId,
@@ -257,7 +251,8 @@ export default function PitchLoggingModal({
           atBat = await atBatResponse.json();
         }
       } catch (error) {
-        // If we can't get at-bats, create a new one
+        console.error("Error checking for ongoing at-bats:", error);
+        // If we can't get pitches, create a new at-bat
         const atBatData = {
           gameId,
           batterId: batterId,
