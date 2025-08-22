@@ -412,6 +412,18 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(games, eq(atBats.gameId, games.id))
       .where(and(eq(games.teamId, teamId), eq(pitches.pitchNumber, 1)));
 
+    // Get strike zone data for heatmap
+    const strikeZoneData = await db
+      .select({
+        zone: pitches.location,
+        count: count(),
+      })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .innerJoin(games, eq(atBats.gameId, games.id))
+      .where(and(eq(games.teamId, teamId), sql`${pitches.location} IS NOT NULL`))
+      .groupBy(pitches.location);
+
     // Calculate pitch type percentages
     const totalPitchCount = Number(totalPitches[0]?.count || 0);
     const pitchTypePercentages = pitchTypeBreakdown.reduce((acc, item) => {
@@ -430,6 +442,7 @@ export class DatabaseStorage implements IStorage {
       firstPitchStrikePercentage: firstPitchStrikes[0]
         ? (Number(firstPitchStrikes[0].strikes) / Number(firstPitchStrikes[0].total)) * 100
         : 0,
+      strikeZoneData: strikeZoneData,
     };
   }
 
