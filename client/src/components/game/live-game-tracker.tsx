@@ -59,10 +59,19 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
 
   // Initialize current pitcher from lineup when game loads
   useEffect(() => {
+    console.log("Pitcher initialization effect:", {
+      gameLineup: !!gameLineup,
+      currentPitcher,
+      isTeamBatting: isTeamBatting(),
+      opponentStartingPitcher: gameLineup?.opponent?.startingPitcher,
+      teamStartingPitcher: gameLineup?.team?.startingPitcher
+    });
+    
     if (gameLineup && !currentPitcher) {
       if (isTeamBatting()) {
         // Team is batting, opponent is pitching - use opponent's starting pitcher name
         if (gameLineup.opponent?.startingPitcher) {
+          console.log("Setting opponent pitcher:", gameLineup.opponent.startingPitcher);
           setCurrentPitcher(gameLineup.opponent.startingPitcher);
         }
       } else {
@@ -70,6 +79,7 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
         if (gameLineup.team?.startingPitcher && players) {
           const startingPitcherExists = players.some(p => p.id === gameLineup.team.startingPitcher);
           if (startingPitcherExists) {
+            console.log("Setting team pitcher:", gameLineup.team.startingPitcher);
             setCurrentPitcher(gameLineup.team.startingPitcher);
           }
         }
