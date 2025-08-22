@@ -273,32 +273,11 @@ export default function PitchLoggingModal({
       }
     },
     onSuccess: () => {
-      // Invalidate multiple cache keys to update all related data
-      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] }); // Live game stats
-      queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
+      // Force invalidate all queries to ensure fresh data
+      queryClient.invalidateQueries();
       
-      // Invalidate all pitch-related queries including dashboard and sequences
-      queryClient.invalidateQueries({ 
-        predicate: (query) => {
-          const key = query.queryKey;
-          return Array.isArray(key) && 
-                 key.includes("/api/games") && 
-                 key.includes("pitches");
-        }
-      });
-      
-      // This will refresh team stats that depend on pitch data - use partial matching
-      queryClient.invalidateQueries({ 
-        predicate: (query) => {
-          const key = query.queryKey;
-          return Array.isArray(key) && 
-                 key.length === 3 && 
-                 key[0] === "/api/teams" && 
-                 key[2] === "stats";
-        }
-      });
+      // Specifically invalidate game pitches for immediate refresh
+      queryClient.refetchQueries({ queryKey: ["/api/games", gameId, "pitches"] });
       toast({
         title: "Success",
         description: "Pitch logged successfully",
