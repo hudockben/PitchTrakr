@@ -159,80 +159,17 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
             </div>
           </div>
 
-          {/* Current Players */}
-          <div className="bg-white rounded-lg p-4 mb-4">
-            <h4 className="font-semibold mb-3 flex items-center">
-              <i className="fas fa-users mr-2 text-baseball-green-600"></i>
-              Current Players
-            </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Current Batter ({isTeamBatting() ? "Your Team" : "Opponent"})
-                </label>
-                <Select 
-                  value={currentBatterIndex.toString()} 
-                  onValueChange={(value) => setCurrentBatterIndex(parseInt(value))}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select batter" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {getCurrentBattingLineup().map((playerIdOrName: string, i: number) => (
-                      <SelectItem key={i} value={i.toString()}>
-                        {i + 1}. {isTeamBatting() 
-                          ? players?.find(p => p.id === playerIdOrName)?.playerName || "Not set"
-                          : playerIdOrName || "Not set"
-                        }
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Current Pitcher ({isTeamBatting() ? "Opponent" : "Your Team"})
-                </label>
-                {isTeamBatting() ? (
-                  // When team is batting, opponent is pitching - use text input
-                  <input
-                    type="text"
-                    placeholder="Enter opponent pitcher name"
-                    value={currentPitcher || ""}
-                    onChange={(e) => setCurrentPitcher(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                ) : (
-                  // When opponent is batting, team is pitching - use dropdown
-                  <Select 
-                    value={currentPitcher || ""} 
-                    onValueChange={setCurrentPitcher}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select pitcher" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {players?.map((player) => (
-                        <SelectItem key={player.id} value={player.id!}>
-                          {player.playerName} ({player.position || "N/A"})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
-            </div>
-            <div className="mt-4 flex justify-end">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsSubstitutionModalOpen(true)}
-                className="text-blue-600 border-blue-600 hover:bg-blue-50"
-                data-testid="button-player-substitution"
-              >
-                <i className="fas fa-exchange-alt mr-1"></i>Substitutions
-              </Button>
-            </div>
+          {/* Substitutions Button */}
+          <div className="flex justify-end mb-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsSubstitutionModalOpen(true)}
+              className="text-blue-600 border-blue-600 hover:bg-blue-50"
+              data-testid="button-player-substitution"
+            >
+              <i className="fas fa-exchange-alt mr-1"></i>Substitutions
+            </Button>
           </div>
 
           {/* Interactive Strike Zone & Pitch Logging */}

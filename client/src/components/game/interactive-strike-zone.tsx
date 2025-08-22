@@ -79,6 +79,26 @@ export default function InteractiveStrikeZone({
     retry: false,
   });
 
+  // Get all game pitches to create batter-specific heatmap
+  const { data: allPitches } = useQuery<Array<{
+    id: string;
+    atBatId: string;
+    pitchNumber: number;
+    pitchType: string;
+    velocity?: number;
+    umpireCall: string;
+    result?: string;
+    location?: string;
+    atBat: {
+      batterName?: string;
+      batterId?: string;
+    };
+  }>>({
+    queryKey: ["/api/games", gameId, "pitches"],
+    enabled: !!gameId,
+    retry: false,
+  });
+
   const lineup = (game as any)?.lineup;
 
   // Generate heatmap data for zones
@@ -112,7 +132,7 @@ export default function InteractiveStrikeZone({
     });
   };
 
-  const heatmapData = generateHeatmapData();
+  const gameHeatmapData = generateHeatmapData();
 
   const getZoneColor = (intensity: string, isSelected: boolean) => {
     if (isSelected) return "border-4 border-blue-600 bg-blue-100";
@@ -154,6 +174,63 @@ export default function InteractiveStrikeZone({
       return batterIdOrName;
     }
   };
+
+  // Generate batter-specific heatmap data
+  const generateBatterHeatmapData = () => {
+    if (!allPitches || !game) {
+      return Array.from({ length: 9 }, (_, i) => ({
+        zone: i + 1,
+        count: 0,
+        intensity: "very-low"
+      }));
+    }
+
+    const currentLineup = getCurrentBattingLineup();
+    const batterIdOrName = currentLineup[currentBatterIndex];
+    const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
+    
+    // Get current batter name
+    let currentBatterName = "";
+    if (isTeamBatting) {
+      const player = players?.find(p => p.id === batterIdOrName);
+      currentBatterName = player?.playerName || batterIdOrName;
+    } else {
+      currentBatterName = batterIdOrName;
+    }
+
+    // Filter pitches for current batter
+    const batterPitches = allPitches.filter(pitch => 
+      pitch.atBat?.batterName === currentBatterName
+    );
+
+    // Count pitches by zone
+    const zoneCounts: Record<string, number> = {};
+    batterPitches.forEach(pitch => {
+      if (pitch.location) {
+        zoneCounts[pitch.location] = (zoneCounts[pitch.location] || 0) + 1;
+      }
+    });
+
+    const maxCount = Math.max(...Object.values(zoneCounts), 1);
+    
+    return Array.from({ length: 9 }, (_, i) => {
+      const zoneNumber = i + 1;
+      const count = zoneCounts[zoneNumber.toString()] || 0;
+      
+      let intensity = "very-low";
+      if (count > 0) {
+        const ratio = count / maxCount;
+        if (ratio >= 0.8) intensity = "very-high";
+        else if (ratio >= 0.6) intensity = "high";
+        else if (ratio >= 0.4) intensity = "medium";
+        else if (ratio >= 0.2) intensity = "low";
+      }
+      
+      return { zone: zoneNumber, count, intensity };
+    });
+  };
+
+  const batterHeatmapData = generateBatterHeatmapData();
 
   const logPitchMutation = useMutation({
     mutationFn: async () => {
@@ -283,37 +360,78 @@ export default function InteractiveStrikeZone({
 
   return (
     <div className="space-y-4">
-      {/* Current Batter Info */}
-      <div className="bg-blue-50 rounded-lg p-3">
-        <div className="text-center">
-          <h3 className="font-semibold text-gray-900">Current Batter</h3>
-          <p className="text-lg font-bold text-blue-700">{getCurrentBatter()}</p>
+      {/* Current Players Info */}
+      <div className="bg-white rounded-lg p-4">
+        <h3 className="font-semibold text-gray-900 mb-3">Current Players</h3>
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <span className="text-gray-600">Current Batter:</span>
+            <p className="font-bold text-blue-700">{getCurrentBatter()}</p>
+            <span className="text-xs text-gray-500">
+              {game?.homeTeam ? (game?.halfInning === "bottom" ? "Your Team" : "Opponent") : 
+               (game?.halfInning === "top" ? "Your Team" : "Opponent")}
+            </span>
+          </div>
+          <div>
+            <span className="text-gray-600">Current Pitcher:</span>
+            <p className="font-bold text-green-700">{currentPitcher || "Not Set"}</p>
+            <span className="text-xs text-gray-500">Opponent</span>
+          </div>
         </div>
       </div>
 
-      {/* Strike Zone Grid */}
+      {/* Dual Strike Zone Grid */}
       <div className="bg-white rounded-lg p-4">
-        <h4 className="font-semibold text-gray-900 mb-3 text-center">Tap Zone to Select Location</h4>
-        <div className="flex justify-center">
-          <div className="grid grid-cols-3 gap-2 w-64 h-64">
-            {heatmapData.map((zone) => (
-              <button
-                key={zone.zone}
-                onClick={() => {
-                  setSelectedZone(zone.zone.toString());
-                  setShowPitchModal(true);
-                }}
-                className={`
-                  rounded-lg border-2 border-gray-300 flex flex-col items-center justify-center text-sm font-bold
-                  transition-all duration-200 active:scale-95 hover:border-blue-500
-                  ${getZoneColor(zone.intensity, false)}
-                `}
-                data-testid={`zone-${zone.zone}`}
-              >
-                <div className="text-lg">{zone.zone}</div>
-                <div className="text-xs opacity-75">{zone.count}</div>
-              </button>
-            ))}
+        <h4 className="font-semibold text-gray-900 mb-3 text-center">Tap Zone to Log Pitch</h4>
+        <div className="grid grid-cols-2 gap-4">
+          {/* Left: Current Batter Zone */}
+          <div className="text-center">
+            <h5 className="text-sm font-medium text-gray-700 mb-2">Current Batter History</h5>
+            <div className="grid grid-cols-3 gap-1 w-32 h-32 mx-auto">
+              {batterHeatmapData.map((zone) => (
+                <button
+                  key={`batter-${zone.zone}`}
+                  onClick={() => {
+                    setSelectedZone(zone.zone.toString());
+                    setShowPitchModal(true);
+                  }}
+                  className={`
+                    rounded border border-gray-300 flex flex-col items-center justify-center text-xs font-bold
+                    transition-all duration-200 active:scale-95 hover:border-blue-500
+                    ${getZoneColor(zone.intensity, false)}
+                  `}
+                  data-testid={`batter-zone-${zone.zone}`}
+                >
+                  <div className="text-sm">{zone.zone}</div>
+                  <div className="text-xs opacity-75">{zone.count}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+          
+          {/* Right: Game Zone */}
+          <div className="text-center">
+            <h5 className="text-sm font-medium text-gray-700 mb-2">Overall Game</h5>
+            <div className="grid grid-cols-3 gap-1 w-32 h-32 mx-auto">
+              {gameHeatmapData.map((zone) => (
+                <button
+                  key={`game-${zone.zone}`}
+                  onClick={() => {
+                    setSelectedZone(zone.zone.toString());
+                    setShowPitchModal(true);
+                  }}
+                  className={`
+                    rounded border border-gray-300 flex flex-col items-center justify-center text-xs font-bold
+                    transition-all duration-200 active:scale-95 hover:border-blue-500
+                    ${getZoneColor(zone.intensity, false)}
+                  `}
+                  data-testid={`game-zone-${zone.zone}`}
+                >
+                  <div className="text-sm">{zone.zone}</div>
+                  <div className="text-xs opacity-75">{zone.count}</div>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
