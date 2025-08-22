@@ -137,17 +137,26 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-6">
-          {/* Substitutions Button */}
-          <div className="flex justify-end mb-4">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsSubstitutionModalOpen(true)}
-              className="text-blue-600 border-blue-600 hover:bg-blue-50"
-              data-testid="button-player-substitution"
-            >
-              <i className="fas fa-exchange-alt mr-1"></i>Substitutions
-            </Button>
+          {/* Game Score Header - Above Both Graphs */}
+          <div className="bg-gradient-to-r from-baseball-green-600 to-baseball-green-700 rounded-lg p-4 text-white mb-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <h3 className="font-bold text-lg">
+                  {currentGame?.homeTeam ? "Home" : "Away"}
+                </h3>
+                <p className="text-green-100">
+                  vs <span>{currentGame?.opponent}</span>
+                </p>
+              </div>
+              <div className="text-right">
+                <div className="text-2xl font-bold font-mono">
+                  {currentGame?.finalScore || "0-0"}
+                </div>
+                <div className="text-green-100 text-sm">
+                  {currentGame?.halfInning === "top" ? "Top" : "Bottom"} {currentGame?.inning}
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Interactive Strike Zone & Pitch Logging */}
@@ -177,6 +186,19 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
                   {currentGame.status}
                 </span>
               </div>
+            </div>
+
+            {/* Substitutions Button - Moved Below Outs */}
+            <div className="flex justify-end mt-4">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsSubstitutionModalOpen(true)}
+                className="text-blue-600 border-blue-600 hover:bg-blue-50"
+                data-testid="button-player-substitution"
+              >
+                <i className="fas fa-exchange-alt mr-1"></i>Substitutions
+              </Button>
             </div>
           </div>
         </CardContent>

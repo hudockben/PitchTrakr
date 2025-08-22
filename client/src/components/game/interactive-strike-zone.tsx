@@ -454,27 +454,6 @@ export default function InteractiveStrikeZone({
         </div>
       </div>
 
-      {/* Game Score Header */}
-      <div className="bg-gradient-to-r from-baseball-green-600 to-baseball-green-700 rounded-lg p-4 text-white">
-        <div className="flex justify-between items-center">
-          <div>
-            <h3 className="font-bold text-lg">
-              {game?.homeTeam ? "Home" : "Away"}
-            </h3>
-            <p className="text-green-100">
-              vs <span>{game?.opponent}</span>
-            </p>
-          </div>
-          <div className="text-right">
-            <div className="text-2xl font-bold font-mono">
-              {game?.finalScore || "0-0"}
-            </div>
-            <div className="text-green-100 text-sm">
-              {game?.halfInning === "top" ? "Top" : "Bottom"} {game?.inning}
-            </div>
-          </div>
-        </div>
-      </div>
 
 
       {/* Pitch Logging Modal */}
