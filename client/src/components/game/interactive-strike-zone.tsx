@@ -6,6 +6,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import type { TeamPlayer, Game } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface InteractiveStrikeZoneProps {
   gameId: string;
@@ -57,6 +58,7 @@ export default function InteractiveStrikeZone({
   const [selectedCall, setSelectedCall] = useState<string>("");
   const [selectedResult, setSelectedResult] = useState<string>("");
   const [velocity, setVelocity] = useState<string>("");
+  const [showPitchModal, setShowPitchModal] = useState(false);
 
   const { data: players } = useQuery<TeamPlayer[]>({
     queryKey: ["/api/teams", teamId, "players"],
@@ -179,7 +181,7 @@ export default function InteractiveStrikeZone({
         outs: game.outs || 0,
       };
 
-      const atBat = await apiRequest("POST", "/api/at-bats", atBatData) as { id: string };
+      const atBat = await apiRequest("POST", "/api/at-bats", atBatData) as any;
 
       // Get current pitch count for this at-bat
       const pitchNumber = 1; // For now, simplified to single pitch at-bats
@@ -294,11 +296,14 @@ export default function InteractiveStrikeZone({
             {heatmapData.map((zone) => (
               <button
                 key={zone.zone}
-                onClick={() => setSelectedZone(zone.zone.toString())}
+                onClick={() => {
+                  setSelectedZone(zone.zone.toString());
+                  setShowPitchModal(true);
+                }}
                 className={`
                   rounded-lg border-2 border-gray-300 flex flex-col items-center justify-center text-sm font-bold
-                  transition-all duration-200 active:scale-95
-                  ${getZoneColor(zone.intensity, selectedZone === zone.zone.toString())}
+                  transition-all duration-200 active:scale-95 hover:border-blue-500
+                  ${getZoneColor(zone.intensity, false)}
                 `}
                 data-testid={`zone-${zone.zone}`}
               >
@@ -308,101 +313,122 @@ export default function InteractiveStrikeZone({
             ))}
           </div>
         </div>
-        {selectedZone && (
-          <p className="text-center text-sm text-gray-600 mt-2">
-            Zone {selectedZone} selected
-          </p>
-        )}
       </div>
 
-      {/* Quick Pitch Type Selection */}
-      <div className="bg-white rounded-lg p-4">
-        <h4 className="font-semibold text-gray-900 mb-3">Pitch Type</h4>
-        <div className="grid grid-cols-2 gap-2">
-          {PITCH_TYPES.map((pitch) => (
-            <button
-              key={pitch.id}
-              onClick={() => setSelectedPitchType(pitch.id)}
-              className={`
-                py-3 px-4 rounded-lg border-2 font-semibold transition-all
-                ${selectedPitchType === pitch.id
-                  ? `${pitch.color} text-white border-gray-800`
-                  : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'
-                }
-              `}
-            >
-              {pitch.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Pitch Logging Modal */}
+      <Dialog open={showPitchModal} onOpenChange={setShowPitchModal}>
+        <DialogContent className="w-[95vw] max-w-md mx-auto">
+          <DialogHeader>
+            <DialogTitle className="text-center">
+              Zone {selectedZone} Pitch Details
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {/* Pitch Type */}
+            <div>
+              <h4 className="font-semibold text-gray-900 mb-2">Pitch Type</h4>
+              <div className="grid grid-cols-2 gap-2">
+                {PITCH_TYPES.map((pitch) => (
+                  <button
+                    key={pitch.id}
+                    onClick={() => setSelectedPitchType(pitch.id)}
+                    className={`
+                      py-3 px-4 rounded-lg border-2 font-semibold transition-all
+                      ${selectedPitchType === pitch.id
+                        ? `${pitch.color} text-white border-gray-800`
+                        : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'
+                      }
+                    `}
+                  >
+                    {pitch.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-      {/* Umpire Call */}
-      <div className="bg-white rounded-lg p-4">
-        <h4 className="font-semibold text-gray-900 mb-3">Umpire Call</h4>
-        <div className="grid grid-cols-2 gap-2">
-          {UMPIRE_CALLS.map((call) => (
-            <button
-              key={call.id}
-              onClick={() => setSelectedCall(call.id)}
-              className={`
-                py-3 px-4 rounded-lg border-2 font-semibold transition-all
-                ${selectedCall === call.id
-                  ? `${call.color} text-white border-gray-800`
-                  : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'
-                }
-              `}
-            >
-              {call.label}
-            </button>
-          ))}
-        </div>
-      </div>
+            {/* Umpire Call */}
+            <div>
+              <h4 className="font-semibold text-gray-900 mb-2">Umpire Call</h4>
+              <div className="grid grid-cols-2 gap-2">
+                {UMPIRE_CALLS.map((call) => (
+                  <button
+                    key={call.id}
+                    onClick={() => setSelectedCall(call.id)}
+                    className={`
+                      py-3 px-4 rounded-lg border-2 font-semibold transition-all
+                      ${selectedCall === call.id
+                        ? `${call.color} text-white border-gray-800`
+                        : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'
+                      }
+                    `}
+                  >
+                    {call.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-      {/* Velocity (Optional) */}
-      <div className="bg-white rounded-lg p-4">
-        <h4 className="font-semibold text-gray-900 mb-3">Velocity (Optional)</h4>
-        <input
-          type="number"
-          placeholder="MPH"
-          value={velocity}
-          onChange={(e) => setVelocity(e.target.value)}
-          className="w-full py-3 px-4 border-2 border-gray-300 rounded-lg text-lg"
-          min="40"
-          max="110"
-        />
-      </div>
+            {/* Velocity & Result in same row */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <h4 className="font-semibold text-gray-900 mb-2">Velocity</h4>
+                <input
+                  type="number"
+                  placeholder="MPH"
+                  value={velocity}
+                  onChange={(e) => setVelocity(e.target.value)}
+                  className="w-full py-2 px-3 border-2 border-gray-300 rounded-lg"
+                  min="40"
+                  max="110"
+                />
+              </div>
+              <div>
+                <h4 className="font-semibold text-gray-900 mb-2">Result</h4>
+                <select
+                  value={selectedResult}
+                  onChange={(e) => setSelectedResult(e.target.value)}
+                  className="w-full py-2 px-3 border-2 border-gray-300 rounded-lg"
+                >
+                  <option value="">None</option>
+                  {RESULTS.map((result) => (
+                    <option key={result.id} value={result.id}>
+                      {result.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-      {/* Result (Optional) */}
-      <div className="bg-white rounded-lg p-4">
-        <h4 className="font-semibold text-gray-900 mb-3">Result (if at-bat ends)</h4>
-        <div className="grid grid-cols-3 gap-2">
-          {RESULTS.map((result) => (
-            <button
-              key={result.id}
-              onClick={() => setSelectedResult(selectedResult === result.id ? "" : result.id)}
-              className={`
-                py-2 px-3 rounded-lg border-2 font-semibold transition-all text-sm
-                ${selectedResult === result.id
-                  ? 'bg-green-500 text-white border-gray-800'
-                  : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200'
-                }
-              `}
-            >
-              {result.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Log Pitch Button */}
-      <Button
-        onClick={() => logPitchMutation.mutate()}
-        disabled={!canLogPitch || logPitchMutation.isPending}
-        className="w-full py-4 text-lg bg-green-600 hover:bg-green-700 disabled:bg-gray-400"
-      >
-        {logPitchMutation.isPending ? "Logging..." : "Log Pitch"}
-      </Button>
+            {/* Action Buttons */}
+            <div className="flex gap-2 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowPitchModal(false);
+                  setSelectedPitchType("");
+                  setSelectedCall("");
+                  setSelectedResult("");
+                  setVelocity("");
+                }}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  logPitchMutation.mutate();
+                  setShowPitchModal(false);
+                }}
+                disabled={!canLogPitch || logPitchMutation.isPending}
+                className="flex-1 bg-green-600 hover:bg-green-700"
+              >
+                {logPitchMutation.isPending ? "Logging..." : "Log Pitch"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
