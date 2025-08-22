@@ -213,13 +213,15 @@ export default function PitchLoggingModal({
       await apiRequest("POST", "/api/pitches", pitchData);
       
       // Check if this pitch resulted in an out and update game state accordingly
-      const outResults = ["strikeout", "groundout", "flyout"];
+      const outResults = ["strikeout", "groundout", "flyout", "doubleplay"];
       if (data.result && outResults.includes(data.result)) {
-        let newOuts = (game.outs || 0) + 1;
+        // Double play counts as 2 outs, others count as 1
+        const outsToAdd = data.result === "doubleplay" ? 2 : 1;
+        let newOuts = (game.outs || 0) + outsToAdd;
         let newHalfInning = game.halfInning || "top";
         let newInning = game.inning || 1;
         
-        // If 3 outs, switch sides
+        // If 3 or more outs, switch sides
         if (newOuts >= 3) {
           newOuts = 0;
           if (newHalfInning === "top") {
