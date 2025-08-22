@@ -358,6 +358,10 @@ export default function InteractiveStrikeZone({
 
   const canLogPitch = selectedPitchType && selectedCall;
 
+  // Calculate batter-specific pitches for analytics
+  const currentBatterName = getCurrentBatter();
+  const batterPitches = allPitches?.filter((pitch: any) => pitch.atBat?.batterName === currentBatterName) || [];
+
   return (
     <div className="space-y-4">
       {/* Current Batter Strike Zone */}
@@ -440,7 +444,7 @@ export default function InteractiveStrikeZone({
             <div className="text-center">
               <div className="text-2xl font-bold font-mono text-baseball-green-600">
                 {batterPitches.length > 0 
-                  ? Math.round((batterPitches.filter(p => p.umpireCall === 'strike').length / batterPitches.length) * 100)
+                  ? Math.round((batterPitches.filter((p: any) => p.umpireCall === 'strike').length / batterPitches.length) * 100)
                   : 0
                 }%
               </div>
@@ -450,17 +454,17 @@ export default function InteractiveStrikeZone({
               <div className="text-xs font-bold font-mono text-blue-600">
                 {batterPitches.length > 0 ? (
                   (() => {
-                    const pitchTypes = batterPitches.reduce((acc, pitch) => {
+                    const pitchTypes = batterPitches.reduce((acc: Record<string, number>, pitch: any) => {
                       acc[pitch.pitchType] = (acc[pitch.pitchType] || 0) + 1;
                       return acc;
                     }, {} as Record<string, number>);
                     
                     const total = batterPitches.length;
                     return Object.entries(pitchTypes)
-                      .filter(([_, count]) => count > 0)
+                      .filter(([_, count]) => (count as number) > 0)
                       .map(([type, count]) => (
                         <div key={type} className="leading-tight">
-                          {Math.round((count / total) * 100)}% {type.charAt(0).toUpperCase() + type.slice(1)}
+                          {Math.round(((count as number) / total) * 100)}% {type.charAt(0).toUpperCase() + type.slice(1)}
                         </div>
                       ));
                   })()
@@ -473,9 +477,9 @@ export default function InteractiveStrikeZone({
             <div className="text-center">
               <div className="text-2xl font-bold font-mono text-warning-amber">
                 {(() => {
-                  const firstPitches = batterPitches.filter(p => p.pitchNumber === 1);
+                  const firstPitches = batterPitches.filter((p: any) => p.pitchNumber === 1);
                   return firstPitches.length > 0 
-                    ? Math.round((firstPitches.filter(p => p.umpireCall === 'strike').length / firstPitches.length) * 100)
+                    ? Math.round((firstPitches.filter((p: any) => p.umpireCall === 'strike').length / firstPitches.length) * 100)
                     : 0;
                 })()}%
               </div>
