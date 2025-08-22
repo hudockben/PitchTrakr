@@ -164,8 +164,14 @@ export default function PitchLoggingModal({
 
       const { batterId, batterName } = getCurrentBatterInfo();
       
-      // Check if we have pitcher info - for now, always treat currentPitcher as a team player ID
-      // The live game tracker currently only allows selecting team players as pitchers
+      // Validate that currentPitcher is a valid team player ID
+      const validPitcherIds = players?.map(p => p.id) || [];
+      const isValidPitcher = currentPitcher && validPitcherIds.includes(currentPitcher);
+      
+      if (!isValidPitcher) {
+        throw new Error(`Please select a valid pitcher from your team roster before logging pitches. Current selection is invalid.`);
+      }
+      
       const pitcherInfo = { 
         pitcherId: currentPitcher, 
         pitcherName: null 

@@ -19,6 +19,16 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
   const [isSubstitutionModalOpen, setIsSubstitutionModalOpen] = useState(false);
   const [currentBatterIndex, setCurrentBatterIndex] = useState(0);
   const [currentPitcher, setCurrentPitcher] = useState("");
+  
+  // Reset pitcher if current selection is invalid
+  useEffect(() => {
+    if (currentPitcher && players) {
+      const isValidPitcher = players.some(p => p.id === currentPitcher);
+      if (!isValidPitcher) {
+        setCurrentPitcher("");
+      }
+    }
+  }, [currentPitcher, players]);
 
   const { data: liveGames } = useQuery<Game[]>({
     queryKey: ["/api/teams", teamId, "games", "live"],
