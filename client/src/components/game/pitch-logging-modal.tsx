@@ -71,7 +71,43 @@ export default function PitchLoggingModal({
   });
 
   const lineup = (game as any)?.lineup;
-  const currentBatterId = lineup?.battingOrder?.[currentBatterIndex];
+
+  // Determine which team is batting based on home/away and inning half
+  const isTeamBatting = () => {
+    if (!game) return true;
+    
+    // If home team: bat in bottom half
+    // If away team: bat in top half  
+    if (game.homeTeam) {
+      return game.halfInning === "bottom";
+    } else {
+      return game.halfInning === "top";
+    }
+  };
+
+  // Get current batting lineup based on who's batting
+  const getCurrentBattingLineup = () => {
+    if (isTeamBatting()) {
+      return lineup?.team?.battingOrder || [];
+    } else {
+      return lineup?.opponent?.battingOrder || [];
+    }
+  };
+
+  // Get current batter ID - for team batters use ID, for opponent create placeholder ID from name
+  const getCurrentBatterId = () => {
+    const currentLineup = getCurrentBattingLineup();
+    const batterIdOrName = currentLineup[currentBatterIndex];
+    
+    if (isTeamBatting()) {
+      return batterIdOrName; // Return actual player ID
+    } else {
+      // For opponent batters, create a consistent placeholder ID from the name
+      return batterIdOrName ? `opponent-${batterIdOrName.replace(/\s+/g, '-').toLowerCase()}` : null;
+    }
+  };
+
+  const currentBatterId = getCurrentBatterId();
 
   const form = useForm<PitchFormData>({
     resolver: zodResolver(pitchSchema),
@@ -89,7 +125,39 @@ export default function PitchLoggingModal({
       
       // Get current lineup from the game
       const lineup = (game as any)?.lineup;
-      const currentBatterId = lineup?.battingOrder?.[currentBatterIndex];
+      
+      // Determine which team is batting based on home/away and inning half
+      const isTeamBatting = () => {
+        if (game.homeTeam) {
+          return game.halfInning === "bottom";
+        } else {
+          return game.halfInning === "top";
+        }
+      };
+
+      // Get current batting lineup based on who's batting
+      const getCurrentBattingLineup = () => {
+        if (isTeamBatting()) {
+          return lineup?.team?.battingOrder || [];
+        } else {
+          return lineup?.opponent?.battingOrder || [];
+        }
+      };
+
+      // Get current batter ID - for team batters use ID, for opponent create placeholder ID from name
+      const getCurrentBatterId = () => {
+        const currentLineup = getCurrentBattingLineup();
+        const batterIdOrName = currentLineup[currentBatterIndex];
+        
+        if (isTeamBatting()) {
+          return batterIdOrName; // Return actual player ID
+        } else {
+          // For opponent batters, create a consistent placeholder ID from the name
+          return batterIdOrName ? `opponent-${batterIdOrName.replace(/\s+/g, '-').toLowerCase()}` : null;
+        }
+      };
+
+      const currentBatterId = getCurrentBatterId();
       
       if (!currentBatterId || !currentPitcher) {
         throw new Error("Please select both current batter and pitcher before logging pitches");
@@ -210,7 +278,11 @@ export default function PitchLoggingModal({
           <div className="text-sm text-gray-600 mt-2">
             <div className="flex justify-between">
               <span>
-                <strong>Batter #{currentBatterIndex + 1}:</strong> {players?.find(p => p.id === currentBatterId)?.playerName || "Not selected"}
+                <strong>Batter #{currentBatterIndex + 1}:</strong> {
+                  isTeamBatting() 
+                    ? players?.find(p => p.id === currentBatterId)?.playerName || "Not selected"
+                    : getCurrentBattingLineup()[currentBatterIndex] || "Not selected"
+                }
               </span>
               <span>
                 <strong>Pitcher:</strong> {players?.find(p => p.id === currentPitcher)?.playerName || "Not selected"}
