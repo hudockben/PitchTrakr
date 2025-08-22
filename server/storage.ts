@@ -372,12 +372,16 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(games, eq(atBats.gameId, games.id))
       .where(eq(games.teamId, teamId));
 
-    const avgVelocity = await db
-      .select({ avg: avg(pitches.velocity) })
+    const pitchTypeBreakdown = await db
+      .select({
+        pitchType: pitches.pitchType,
+        count: count(),
+      })
       .from(pitches)
       .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
       .innerJoin(games, eq(atBats.gameId, games.id))
-      .where(eq(games.teamId, teamId));
+      .where(eq(games.teamId, teamId))
+      .groupBy(pitches.pitchType);
 
     const strikePercentage = await db
       .select({
@@ -399,10 +403,18 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(games, eq(atBats.gameId, games.id))
       .where(and(eq(games.teamId, teamId), eq(pitches.pitchNumber, 1)));
 
+    // Calculate pitch type percentages
+    const totalPitchCount = Number(totalPitches[0]?.count || 0);
+    const pitchTypePercentages = pitchTypeBreakdown.reduce((acc, item) => {
+      const percentage = totalPitchCount > 0 ? (Number(item.count) / totalPitchCount) * 100 : 0;
+      acc[item.pitchType] = Math.round(percentage);
+      return acc;
+    }, {} as Record<string, number>);
+
     return {
       gamesPlayed: gamesPlayed[0]?.count || 0,
-      totalPitches: totalPitches[0]?.count || 0,
-      avgVelocity: avgVelocity[0]?.avg || 0,
+      totalPitches: totalPitchCount,
+      pitchTypeBreakdown: pitchTypePercentages,
       strikePercentage: strikePercentage[0]
         ? (Number(strikePercentage[0].strikes) / Number(strikePercentage[0].total)) * 100
         : 0,
@@ -419,11 +431,15 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
       .where(eq(atBats.gameId, gameId));
 
-    const avgVelocity = await db
-      .select({ avg: avg(pitches.velocity) })
+    const pitchTypeBreakdown = await db
+      .select({
+        pitchType: pitches.pitchType,
+        count: count(),
+      })
       .from(pitches)
       .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
-      .where(eq(atBats.gameId, gameId));
+      .where(eq(atBats.gameId, gameId))
+      .groupBy(pitches.pitchType);
 
     const strikePercentage = await db
       .select({
@@ -454,10 +470,18 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(atBats.gameId, gameId), sql`${pitches.location} IS NOT NULL`))
       .groupBy(pitches.location);
 
+    // Calculate pitch type percentages
+    const totalPitchCount = Number(totalPitches[0]?.count || 0);
+    const pitchTypePercentages = pitchTypeBreakdown.reduce((acc, item) => {
+      const percentage = totalPitchCount > 0 ? (Number(item.count) / totalPitchCount) * 100 : 0;
+      acc[item.pitchType] = Math.round(percentage);
+      return acc;
+    }, {} as Record<string, number>);
+
     return {
       gamesPlayed: 1, // Current live game
-      totalPitches: totalPitches[0]?.count || 0,
-      avgVelocity: avgVelocity[0]?.avg || 0,
+      totalPitches: totalPitchCount,
+      pitchTypeBreakdown: pitchTypePercentages,
       strikePercentage: strikePercentage[0]
         ? (Number(strikePercentage[0].strikes) / Number(strikePercentage[0].total)) * 100
         : 0,

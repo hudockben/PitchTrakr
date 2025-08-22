@@ -18,7 +18,7 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
   const { data: stats } = useQuery<{
     gamesPlayed: number;
     totalPitches: number;
-    avgVelocity: number;
+    pitchTypeBreakdown: Record<string, number>;
     strikePercentage: number;
     firstPitchStrikePercentage: number;
     strikeZoneData?: Array<{ zone: string; count: number }>;
@@ -116,10 +116,20 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
             <div className="text-xs text-gray-600">Strike %</div>
           </div>
           <div className="text-center">
-            <div className="text-2xl font-bold font-mono text-blue-600" data-testid="text-avg-velocity-detail">
-              {stats?.avgVelocity ? Number(stats.avgVelocity).toFixed(1) : "0.0"}
+            <div className="text-xs font-bold font-mono text-blue-600" data-testid="text-pitch-breakdown">
+              {stats?.pitchTypeBreakdown && Object.keys(stats.pitchTypeBreakdown).length > 0 ? (
+                Object.entries(stats.pitchTypeBreakdown)
+                  .filter(([_, percentage]) => percentage > 0)
+                  .map(([pitchType, percentage]) => (
+                    <div key={pitchType} className="leading-tight">
+                      {percentage}% {pitchType.charAt(0).toUpperCase() + pitchType.slice(1)}
+                    </div>
+                  ))
+              ) : (
+                <div className="text-gray-400">No Data</div>
+              )}
             </div>
-            <div className="text-xs text-gray-600">Avg Velocity</div>
+            <div className="text-xs text-gray-600">Pitch Mix</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold font-mono text-warning-amber" data-testid="text-first-pitch-strikes">
