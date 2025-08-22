@@ -278,6 +278,17 @@ export default function PitchLoggingModal({
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] }); // Live game stats
       queryClient.invalidateQueries({ queryKey: ["/api/teams"] });
       queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
+      
+      // Invalidate all pitch-related queries including dashboard and sequences
+      queryClient.invalidateQueries({ 
+        predicate: (query) => {
+          const key = query.queryKey;
+          return Array.isArray(key) && 
+                 key.includes("/api/games") && 
+                 key.includes("pitches");
+        }
+      });
+      
       // This will refresh team stats that depend on pitch data - use partial matching
       queryClient.invalidateQueries({ 
         predicate: (query) => {
