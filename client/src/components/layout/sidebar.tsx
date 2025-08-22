@@ -4,7 +4,7 @@ export default function Sidebar() {
   const [location] = useLocation();
 
   const navigation = [
-    { name: "Press Box", href: "/", icon: "fas fa-chart-line" },
+    { name: "Dugout", href: "/", icon: "fas fa-chart-line" },
     { name: "Schedule", href: "/games", icon: "fas fa-gamepad" },
     { name: "Clubhouse", href: "/clubhouse", icon: "fas fa-home" },
   ];

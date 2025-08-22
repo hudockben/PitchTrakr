@@ -36,7 +36,7 @@ export default function Header() {
                   ? "text-baseball-green-600 border-b-2 border-baseball-green-600" 
                   : "text-gray-500 hover:text-gray-700"
               }`} data-testid="link-dashboard">
-                Press Box
+                Dugout
               </Link>
               <Link href="/games" className={`pb-2 font-medium ${
                 location === "/games" 
