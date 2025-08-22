@@ -4,6 +4,7 @@ import type { Game, TeamPlayer } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import PitchLoggingModal from "./pitch-logging-modal";
@@ -82,16 +83,47 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     return "Unknown";
   };
 
-  // Get pitch sequences by at-bat for current batter
-  const getBatterPitchSequences = () => {
+  // Get all batters who have recorded at-bats
+  const getBattersWithAtBats = () => {
     if (!gamePitches) return [];
     
-    const currentBatterName = getCurrentBatterName();
-    console.log("Current batter name:", currentBatterName);
-    console.log("All pitches:", gamePitches);
+    const battersMap = new Map();
+    gamePitches.forEach(pitch => {
+      if (pitch.atBat?.batterName) {
+        battersMap.set(pitch.atBat.batterName, {
+          name: pitch.atBat.batterName,
+          atBatCount: 0
+        });
+      }
+    });
     
-    const batterPitches = gamePitches.filter(pitch => pitch.atBat?.batterName === currentBatterName);
-    console.log("Filtered batter pitches:", batterPitches);
+    // Count at-bats for each batter
+    const atBatGroups: Record<string, Set<string>> = {};
+    gamePitches.forEach(pitch => {
+      if (pitch.atBat?.batterName && pitch.atBatId) {
+        if (!atBatGroups[pitch.atBat.batterName]) {
+          atBatGroups[pitch.atBat.batterName] = new Set();
+        }
+        atBatGroups[pitch.atBat.batterName].add(pitch.atBatId);
+      }
+    });
+    
+    return Array.from(battersMap.values()).map(batter => ({
+      ...batter,
+      atBatCount: atBatGroups[batter.name]?.size || 0
+    })).filter(batter => batter.atBatCount > 0);
+  };
+
+  // State for selected batter to view sequences
+  const [selectedBatterForSequences, setSelectedBatterForSequences] = useState<string>("current");
+  
+  // Get pitch sequences by at-bat for selected or current batter
+  const getBatterPitchSequences = (batterName?: string) => {
+    if (!gamePitches) return [];
+    
+    const targetBatterName = batterName || getCurrentBatterName();
+    
+    const batterPitches = gamePitches.filter(pitch => pitch.atBat?.batterName === targetBatterName);
     
     // Group pitches by at-bat
     const atBatGroups: Record<string, any[]> = {};
@@ -103,8 +135,6 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
         atBatGroups[pitch.atBatId].push(pitch);
       }
     });
-
-    console.log("At-bat groups:", atBatGroups);
 
     // Convert to array with sequences
     const sequences = Object.entries(atBatGroups).map(([atBatId, pitches], index) => {
@@ -118,11 +148,12 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
       };
     });
     
-    console.log("Final sequences:", sequences);
     return sequences;
   };
 
-  const pitchSequences = getBatterPitchSequences();
+  const displayedBatterName = selectedBatterForSequences === "current" ? getCurrentBatterName() : selectedBatterForSequences;
+  const pitchSequences = getBatterPitchSequences(selectedBatterForSequences === "current" ? "" : selectedBatterForSequences);
+  const battersWithAtBats = getBattersWithAtBats();
 
   // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
@@ -243,35 +274,59 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
             </div>
           </div>
 
-          {/* Pitch Sequences Dropdown */}
-          <div className="mt-4">
-            <Select>
-              <SelectTrigger className="w-full">
-                <SelectValue 
-                  placeholder={
-                    pitchSequences.length > 0 
-                      ? `${getCurrentBatterName()} - Pitch Sequences (${pitchSequences.length} AB${pitchSequences.length !== 1 ? 's' : ''})`
-                      : `${getCurrentBatterName()} - No pitch sequences yet`
-                  } 
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {pitchSequences.length > 0 ? (
-                  pitchSequences.map((atBat) => (
-                    <SelectItem key={atBat.atBatId} value={atBat.atBatId}>
-                      <div className="flex items-center justify-between w-full">
-                        <span className="font-medium">At Bat {atBat.atBatNumber}:</span>
-                        <span className="ml-3 font-mono text-sm">{atBat.sequence}</span>
-                      </div>
+          {/* Pitch Sequences Section */}
+          <div className="mt-4 space-y-3">
+            <Label className="text-sm font-medium text-gray-700 dark:text-gray-300 block">
+              View Pitch Sequences
+            </Label>
+            
+            {/* Batter Selection Dropdown */}
+            <div>
+              <Label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">
+                Select Batter
+              </Label>
+              <Select value={selectedBatterForSequences} onValueChange={setSelectedBatterForSequences}>
+                <SelectTrigger className="w-full" data-testid="select-batter-for-sequences">
+                  <SelectValue placeholder="Current batter" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="current">Current Batter ({getCurrentBatterName()})</SelectItem>
+                  {battersWithAtBats.map((batter) => (
+                    <SelectItem key={batter.name} value={batter.name} data-testid={`batter-${batter.name}`}>
+                      {batter.name} ({batter.atBatCount} AB)
                     </SelectItem>
-                  ))
-                ) : (
-                  <SelectItem value="none" disabled>
-                    No pitches logged for this batter yet
-                  </SelectItem>
-                )}
-              </SelectContent>
-            </Select>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            {/* Sequence Selection Dropdown */}
+            <div>
+              <Label className="text-xs text-gray-600 dark:text-gray-400 mb-1 block">
+                At-Bat Sequences for {displayedBatterName}
+              </Label>
+              <Select>
+                <SelectTrigger className="w-full" data-testid="select-batter-sequences">
+                  <SelectValue placeholder="Select at-bat to view sequence" />
+                </SelectTrigger>
+                <SelectContent>
+                  {pitchSequences.length > 0 ? (
+                    pitchSequences.map((atBat) => (
+                      <SelectItem key={atBat.atBatId} value={atBat.atBatId}>
+                        <div className="flex items-center justify-between w-full">
+                          <span className="font-medium">At Bat {atBat.atBatNumber}:</span>
+                          <span className="ml-3 font-mono text-sm">{atBat.sequence}</span>
+                        </div>
+                      </SelectItem>
+                    ))
+                  ) : (
+                    <SelectItem value="none" disabled>
+                      No pitches logged for this batter yet
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>

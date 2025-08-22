@@ -202,7 +202,7 @@ export default function PitchLoggingModal({
 
       // Check if there's an existing ongoing at-bat for this batter/pitcher combo
       // Use a simpler approach - check recent pitches to find ongoing at-bat
-      let atBat;
+      let atBat: any;
       let pitchNumber = 1;
       
       try {
@@ -221,7 +221,6 @@ export default function PitchLoggingModal({
           )
           .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
           
-        console.log("Recent pitches for batter:", recentPitches);
         
         if (recentPitches.length > 0) {
           // Use the at-bat from the most recent pitch
@@ -232,10 +231,8 @@ export default function PitchLoggingModal({
           const atBatPitches = allPitches.filter((pitch: any) => pitch.atBatId === atBat.id);
           pitchNumber = atBatPitches.length + 1;
           
-          console.log("Using existing at-bat:", atBat.id, "pitch number:", pitchNumber);
         } else {
           // Create new at-bat
-          console.log("Creating new at-bat for batter:", batterName);
           const atBatData = {
             gameId,
             batterId: batterId,
@@ -310,6 +307,11 @@ export default function PitchLoggingModal({
           halfInning: newHalfInning,
           inning: newInning
         };
+      }
+      
+      // Update the at-bat with the result if it's an ending result
+      if (data.result && atBatEndingResults.includes(data.result)) {
+        await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, { result: data.result });
       }
       
       // For any at-bat ending result, advance the batter (unless teams switched)
