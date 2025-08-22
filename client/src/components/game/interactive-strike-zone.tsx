@@ -183,7 +183,8 @@ export default function InteractiveStrikeZone({
         outs: game.outs || 0,
       };
 
-      const atBat = await apiRequest("POST", "/api/at-bats", atBatData) as any;
+      const atBatResponse = await apiRequest("POST", "/api/at-bats", atBatData);
+      const atBat = await atBatResponse.json();
 
       // Get current pitch count for this at-bat
       const pitchNumber = 1; // For now, simplified to single pitch at-bats
