@@ -57,41 +57,23 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
     }
   };
 
-  // Initialize current pitcher from lineup when game loads or teams switch (halfInning changes)
-  useEffect(() => {
-    if (gameLineup && currentGame?.halfInning) {
-      const teamBatting = isTeamBatting();
-      
-      if (teamBatting && gameLineup.opponent?.startingPitcher && !currentPitcher) {
-        // Team is batting, opponent is pitching - only set if not already set
-        setCurrentPitcher(gameLineup.opponent.startingPitcher);
-      } else if (!teamBatting && gameLineup.team?.startingPitcher && players && !currentPitcher) {
-        // Opponent is batting, team is pitching - only set if not already set
-        const startingPitcherExists = players.some(p => p.id === gameLineup.team.startingPitcher);
-        if (startingPitcherExists) {
-          setCurrentPitcher(gameLineup.team.startingPitcher);
-        }
-      }
-    }
-  }, [gameLineup, players, currentGame?.halfInning, currentPitcher]);
-
-  // Force pitcher reset when teams actually switch sides
+  // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
     if (gameLineup && currentGame?.halfInning) {
       const teamBatting = isTeamBatting();
       
       if (teamBatting && gameLineup.opponent?.startingPitcher) {
-        // Team is batting, opponent is pitching - always set the opponent pitcher
+        // Team is batting, opponent is pitching - use opponent's starting pitcher name
         setCurrentPitcher(gameLineup.opponent.startingPitcher);
       } else if (!teamBatting && gameLineup.team?.startingPitcher && players) {
-        // Opponent is batting, team is pitching - always set the team pitcher
+        // Opponent is batting, team is pitching - use team's starting pitcher ID
         const startingPitcherExists = players.some(p => p.id === gameLineup.team.startingPitcher);
         if (startingPitcherExists) {
           setCurrentPitcher(gameLineup.team.startingPitcher);
         }
       }
     }
-  }, [currentGame?.halfInning]); // Only when half-inning changes
+  }, [gameLineup, players, currentGame?.halfInning]); // Removed currentPitcher from dependencies
 
   // Get current batting lineup based on who's batting
   const getCurrentBattingLineup = () => {
