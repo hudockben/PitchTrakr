@@ -140,7 +140,6 @@ export default function LiveGameTracker({ teamId }: LiveGameTrackerProps) {
 
           {/* Interactive Strike Zone & Pitch Logging */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-gray-900">Quick Pitch Logging</h4>
             <InteractiveStrikeZone
               gameId={currentGame.id}
               currentBatterIndex={currentBatterIndex}
