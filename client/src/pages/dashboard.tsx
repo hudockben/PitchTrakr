@@ -151,7 +151,9 @@ export default function Dashboard() {
           <div className="p-6 max-w-7xl mx-auto">
             {/* Dashboard Header */}
             <div className="mb-8">
-              <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-dashboard-title">Team Dugout</h1>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-dashboard-title">
+                {selectedTeam ? `${selectedTeam.name} Dugout (${selectedTeam.id.slice(0, 8)})` : 'Team Dugout'}
+              </h1>
               <p className="text-gray-600">Track games, analyze performance, and develop your players</p>
             </div>
 

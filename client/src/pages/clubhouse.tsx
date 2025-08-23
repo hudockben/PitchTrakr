@@ -991,7 +991,7 @@ export default function Clubhouse() {
                     >
                       <CardHeader>
                         <CardTitle className="flex items-center justify-between">
-                          <span data-testid={`team-name-${team.id}`}>{team.name}</span>
+                          <span data-testid={`team-name-${team.id}`}>{team.name} ({team.id.slice(0, 8)})</span>
                           {selectedTeam?.id === team.id && (
                             <span className="text-xs bg-baseball-green-100 text-baseball-green-700 px-2 py-1 rounded-full">
                               Active

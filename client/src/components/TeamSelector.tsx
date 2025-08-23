@@ -24,7 +24,7 @@ export default function TeamSelector() {
         <SelectContent>
           {teams.map((team) => (
             <SelectItem key={team.id} value={team.id} data-testid={`team-option-${team.id}`}>
-              {team.name}
+              {team.name} ({team.id.slice(0, 8)})
             </SelectItem>
           ))}
         </SelectContent>

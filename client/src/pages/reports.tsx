@@ -141,7 +141,7 @@ export default function Reports() {
     const selectedGame = completedGames.find(g => g.id === gameId);
     const csv = [
       // Header
-      `Game Report - ${selectedGame?.opponent || 'Unknown'} vs ${selectedTeam?.name || 'Team'}`,
+      `Game Report - ${selectedGame?.opponent || 'Unknown'} vs ${selectedTeam?.name || 'Team'}${selectedTeam?.id ? ` (${selectedTeam.id.slice(0, 8)})` : ''}`,
       `Date: ${selectedGame ? new Date(selectedGame.gameDate).toLocaleDateString() : 'Unknown'}`,
       `Final Score: ${selectedGame?.finalScore || 'N/A'}`,
       '',

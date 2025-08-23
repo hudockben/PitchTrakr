@@ -243,7 +243,7 @@ export default function Players() {
             <div className="flex justify-between items-center mb-8">
               <div>
                 <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-players-title">
-                  {selectedTeam?.name || "Team"} Roster
+                  {selectedTeam?.name || "Team"} Roster {selectedTeam?.id && `(${selectedTeam.id.slice(0, 8)})`}
                 </h1>
                 <p className="text-gray-600">Manage your team's players and track their performance</p>
               </div>
