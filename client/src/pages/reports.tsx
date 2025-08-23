@@ -57,6 +57,40 @@ export default function Reports() {
       balls: number;
       fouls: number;
     }>;
+    pitchSequences?: {
+      teamHitters: Array<{
+        atBatId: string;
+        batter: string;
+        pitcher: string;
+        inning: number;
+        halfInning: string;
+        result: string;
+        pitches: Array<{
+          pitchNumber: number;
+          pitchType: string;
+          velocity: number | null;
+          location: string;
+          umpireCall: string;
+          result: string | null;
+        }>;
+      }>;
+      teamPitchers: Array<{
+        atBatId: string;
+        batter: string;
+        pitcher: string;
+        inning: number;
+        halfInning: string;
+        result: string;
+        pitches: Array<{
+          pitchNumber: number;
+          pitchType: string;
+          velocity: number | null;
+          location: string;
+          umpireCall: string;
+          result: string | null;
+        }>;
+      }>;
+    };
   }>({
     queryKey: ["/api/games", selectedGameId, "stats"],
     enabled: !!selectedGameId,
@@ -133,7 +167,21 @@ export default function Reports() {
         const battingAvg = matchup.atBats > 0 ? (matchup.hits / matchup.atBats).toFixed(3) : '.000';
         const strikePercentage = matchup.totalPitches > 0 ? Math.round((matchup.strikes / matchup.totalPitches) * 100) : 0;
         return `${matchup.batter},${matchup.pitcher},${matchup.atBats},${matchup.hits},${matchup.strikeouts},${matchup.walks},${matchup.totalPitches},${matchup.strikes},${matchup.balls},${matchup.fouls},${battingAvg},${strikePercentage}%`;
-      }) : ['No matchup data available'])
+      }) : ['No matchup data available']),
+      '',
+      'TEAM HITTER PITCH SEQUENCES',
+      'Batter,Pitcher,Inning,Result,Pitch Sequence',
+      ...(stats.pitchSequences?.teamHitters ? stats.pitchSequences.teamHitters.map((atBat: any) => {
+        const sequence = atBat.pitches.map((p: any) => `${p.pitchType}(${p.umpireCall})`).join(' → ');
+        return `${atBat.batter},${atBat.pitcher},${atBat.inning},${atBat.result || 'Unknown'},${sequence}`;
+      }) : ['No team hitter sequences available']),
+      '',
+      'TEAM PITCHER SEQUENCES (vs Opponents)',
+      'Pitcher,Batter,Inning,Result,Pitch Sequence',
+      ...(stats.pitchSequences?.teamPitchers ? stats.pitchSequences.teamPitchers.map((atBat: any) => {
+        const sequence = atBat.pitches.map((p: any) => `${p.pitchType}(${p.umpireCall})`).join(' → ');
+        return `${atBat.pitcher},${atBat.batter},${atBat.inning},${atBat.result || 'Unknown'},${sequence}`;
+      }) : ['No team pitcher sequences available'])
     ];
     
     return csv.join('\n');
@@ -355,6 +403,95 @@ export default function Reports() {
                           </div>
                         </div>
                       </div>
+                    )}
+
+                    {gameStats.pitchSequences && (
+                      <>
+                        {gameStats.pitchSequences.teamHitters && gameStats.pitchSequences.teamHitters.length > 0 && (
+                          <div className="mt-6">
+                            <h4 className="font-semibold text-gray-900 mb-3">Team Hitter Pitch Sequences</h4>
+                            <div className="space-y-3 max-h-96 overflow-y-auto">
+                              {gameStats.pitchSequences.teamHitters.map((atBat, index) => (
+                                <div key={index} className="bg-gray-50 rounded-lg p-3">
+                                  <div className="flex justify-between items-center mb-2">
+                                    <div className="font-medium text-sm">
+                                      <span className="text-blue-600">{atBat.batter}</span> vs {atBat.pitcher}
+                                    </div>
+                                    <div className="text-xs text-gray-500">
+                                      Inning {atBat.inning} • {atBat.result || 'Unknown'}
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1">
+                                    {atBat.pitches.map((pitch, pIndex) => (
+                                      <span
+                                        key={pIndex}
+                                        className={`px-2 py-1 rounded text-xs font-mono ${
+                                          pitch.umpireCall === 'strike' 
+                                            ? 'bg-red-100 text-red-800'
+                                            : pitch.umpireCall === 'ball'
+                                            ? 'bg-blue-100 text-blue-800'
+                                            : pitch.umpireCall === 'foul'
+                                            ? 'bg-yellow-100 text-yellow-800'
+                                            : 'bg-green-100 text-green-800'
+                                        }`}
+                                        title={`${pitch.pitchType} - ${pitch.umpireCall}${pitch.velocity ? ` (${pitch.velocity} mph)` : ''}`}
+                                      >
+                                        {pitch.pitchNumber}. {pitch.pitchType}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {gameStats.pitchSequences.teamPitchers && gameStats.pitchSequences.teamPitchers.length > 0 && (
+                          <div className="mt-6">
+                            <h4 className="font-semibold text-gray-900 mb-3">Team Pitcher Sequences (vs Opponents)</h4>
+                            <div className="space-y-3 max-h-96 overflow-y-auto">
+                              {gameStats.pitchSequences.teamPitchers.map((atBat, index) => (
+                                <div key={index} className="bg-gray-50 rounded-lg p-3">
+                                  <div className="flex justify-between items-center mb-2">
+                                    <div className="font-medium text-sm">
+                                      <span className="text-green-600">{atBat.pitcher}</span> vs {atBat.batter}
+                                    </div>
+                                    <div className="text-xs text-gray-500">
+                                      Inning {atBat.inning} • {atBat.result || 'Unknown'}
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1">
+                                    {atBat.pitches.map((pitch, pIndex) => (
+                                      <span
+                                        key={pIndex}
+                                        className={`px-2 py-1 rounded text-xs font-mono ${
+                                          pitch.umpireCall === 'strike' 
+                                            ? 'bg-red-100 text-red-800'
+                                            : pitch.umpireCall === 'ball'
+                                            ? 'bg-blue-100 text-blue-800'
+                                            : pitch.umpireCall === 'foul'
+                                            ? 'bg-yellow-100 text-yellow-800'
+                                            : 'bg-green-100 text-green-800'
+                                        }`}
+                                        title={`${pitch.pitchType} - ${pitch.umpireCall}${pitch.velocity ? ` (${pitch.velocity} mph)` : ''}`}
+                                      >
+                                        {pitch.pitchNumber}. {pitch.pitchType}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="mt-2 text-xs text-gray-500">
+                              <span className="font-medium">Color Key:</span> 
+                              <span className="bg-red-100 text-red-800 px-1 rounded ml-1">Strike</span>
+                              <span className="bg-blue-100 text-blue-800 px-1 rounded ml-1">Ball</span>
+                              <span className="bg-yellow-100 text-yellow-800 px-1 rounded ml-1">Foul</span>
+                              <span className="bg-green-100 text-green-800 px-1 rounded ml-1">In Play</span>
+                            </div>
+                          </div>
+                        )}
+                      </>
                     )}
                   </CardContent>
                 </Card>

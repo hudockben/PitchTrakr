@@ -502,6 +502,9 @@ export class DatabaseStorage implements IStorage {
 
     // Get hitter vs pitcher matchups
     const hitterVsPitcherStats = await this.getHitterVsPitcherStats(gameId);
+    
+    // Get pitch sequences
+    const pitchSequences = await this.getPitchSequences(gameId);
 
     return {
       gamesPlayed: 1, // Current live game
@@ -515,6 +518,7 @@ export class DatabaseStorage implements IStorage {
         : 0,
       strikeZoneData: strikeZoneData,
       hitterVsPitcherStats: hitterVsPitcherStats,
+      pitchSequences: pitchSequences,
     };
   }
 
@@ -586,6 +590,75 @@ export class DatabaseStorage implements IStorage {
     }, {} as Record<string, any>);
 
     return Object.values(grouped);
+  }
+
+  async getPitchSequences(gameId: string): Promise<any> {
+    const atBatsWithPitches = await db
+      .select({
+        atBatId: atBats.id,
+        batterId: atBats.batterId,
+        batterName: atBats.batterName,
+        pitcherId: atBats.pitcherId,
+        pitcherName: atBats.pitcherName,
+        inning: atBats.inning,
+        halfInning: atBats.halfInning,
+        result: atBats.result,
+        pitchNumber: pitches.pitchNumber,
+        pitchType: pitches.pitchType,
+        velocity: pitches.velocity,
+        location: pitches.location,
+        umpireCall: pitches.umpireCall,
+        pitchResult: pitches.result,
+      })
+      .from(atBats)
+      .leftJoin(pitches, eq(pitches.atBatId, atBats.id))
+      .where(eq(atBats.gameId, gameId))
+      .orderBy(atBats.createdAt, pitches.pitchNumber);
+
+    // Group by at-bat
+    const atBatGroups = atBatsWithPitches.reduce((acc, row) => {
+      if (!acc[row.atBatId]) {
+        acc[row.atBatId] = {
+          atBatId: row.atBatId,
+          batter: row.batterName || `Batter ${row.batterId}`,
+          pitcher: row.pitcherName || `Pitcher ${row.pitcherId}`,
+          inning: row.inning,
+          halfInning: row.halfInning,
+          result: row.result,
+          pitches: [],
+        };
+      }
+      
+      if (row.pitchNumber) {
+        acc[row.atBatId].pitches.push({
+          pitchNumber: row.pitchNumber,
+          pitchType: row.pitchType,
+          velocity: row.velocity ? Number(row.velocity) : null,
+          location: row.location,
+          umpireCall: row.umpireCall,
+          result: row.pitchResult,
+        });
+      }
+      
+      return acc;
+    }, {} as Record<string, any>);
+
+    const sequences = Object.values(atBatGroups);
+    
+    // Separate into team hitters vs opponent pitchers and team pitchers vs opponent hitters
+    // Assuming team players have batterId/pitcherId and opponents have names only
+    const teamHitterSequences = sequences.filter(seq => 
+      seq.halfInning === 'bottom' // Team batting
+    );
+    
+    const teamPitcherSequences = sequences.filter(seq => 
+      seq.halfInning === 'top' // Team pitching
+    );
+
+    return {
+      teamHitters: teamHitterSequences,
+      teamPitchers: teamPitcherSequences,
+    };
   }
 
   async getPlayerStats(playerId: string): Promise<any> {
