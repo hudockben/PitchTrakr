@@ -81,9 +81,12 @@ PitchTrak - Comprehensive Baseball Team Management
 Track games, analyze performance, manage your team all in one place.
     `;
 
+    // Use a verified sender email - this should be configured in SendGrid
+    const senderEmail = process.env.SENDGRID_VERIFIED_SENDER || 'noreply@example.com';
+    
     await mailService.send({
       to: to,
-      from: 'noreply@pitchtrak.app', // You may need to verify this sender email in SendGrid
+      from: senderEmail,
       subject: subject,
       text: textContent,
       html: htmlContent,
