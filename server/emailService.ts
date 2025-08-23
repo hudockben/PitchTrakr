@@ -1,0 +1,97 @@
+import { MailService } from '@sendgrid/mail';
+
+if (!process.env.SENDGRID_API_KEY) {
+  throw new Error("SENDGRID_API_KEY environment variable must be set");
+}
+
+const mailService = new MailService();
+mailService.setApiKey(process.env.SENDGRID_API_KEY);
+
+interface InvitationEmailParams {
+  to: string;
+  teamName: string;
+  role: string;
+  inviterName?: string;
+  expiresAt: Date;
+}
+
+export async function sendStaffInvitationEmail(params: InvitationEmailParams): Promise<boolean> {
+  try {
+    const { to, teamName, role, inviterName, expiresAt } = params;
+    
+    const subject = `You're invited to join ${teamName} as ${role.replace('_', ' ')}`;
+    
+    const htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="background: linear-gradient(135deg, #1e40af, #3b82f6); padding: 30px; border-radius: 10px; text-align: center; margin-bottom: 30px;">
+          <h1 style="color: white; margin: 0; font-size: 28px;">⚾ PitchTrak</h1>
+          <p style="color: white; margin: 10px 0 0 0; opacity: 0.9;">Baseball Team Management</p>
+        </div>
+        
+        <div style="padding: 20px; background: #f8fafc; border-radius: 10px; margin-bottom: 30px;">
+          <h2 style="color: #1e40af; margin-top: 0;">You're Invited to Join ${teamName}!</h2>
+          <p style="font-size: 16px; line-height: 1.6; color: #374151;">
+            ${inviterName ? `${inviterName} has` : 'You have been'} invited you to join <strong>${teamName}</strong> as a <strong>${role.replace('_', ' ').toUpperCase()}</strong> member.
+          </p>
+          
+          <div style="background: white; padding: 20px; border-radius: 8px; border-left: 4px solid #1e40af; margin: 20px 0;">
+            <h3 style="margin-top: 0; color: #1e40af;">What's Next?</h3>
+            <ol style="color: #374151; line-height: 1.6;">
+              <li>Click the link below to create your PitchTrak account</li>
+              <li>Use the same email address (${to}) when signing up</li>
+              <li>You'll automatically be added to ${teamName} upon registration</li>
+            </ol>
+          </div>
+          
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.replit.app` : 'http://localhost:5000'}" 
+               style="background: #1e40af; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
+              Join ${teamName} →
+            </a>
+          </div>
+          
+          <div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin-top: 20px;">
+            <p style="margin: 0; color: #92400e; font-size: 14px;">
+              <strong>⏰ This invitation expires on ${expiresAt.toLocaleDateString()}</strong><br>
+              Make sure to sign up before then to join the team.
+            </p>
+          </div>
+        </div>
+        
+        <div style="text-align: center; color: #6b7280; font-size: 14px;">
+          <p>PitchTrak - Comprehensive Baseball Team Management</p>
+          <p>Track games, analyze performance, manage your team all in one place.</p>
+        </div>
+      </div>
+    `;
+
+    const textContent = `
+You're invited to join ${teamName}!
+
+${inviterName ? `${inviterName} has` : 'You have been'} invited you to join ${teamName} as a ${role.replace('_', ' ').toUpperCase()} member.
+
+What's Next:
+1. Visit: ${process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.replit.app` : 'http://localhost:5000'}
+2. Create your account using this email address: ${to}
+3. You'll automatically be added to ${teamName} upon registration
+
+This invitation expires on ${expiresAt.toLocaleDateString()}
+
+PitchTrak - Comprehensive Baseball Team Management
+Track games, analyze performance, manage your team all in one place.
+    `;
+
+    await mailService.send({
+      to: to,
+      from: 'noreply@pitchtrak.app', // You may need to verify this sender email in SendGrid
+      subject: subject,
+      text: textContent,
+      html: htmlContent,
+    });
+    
+    return true;
+  } catch (error) {
+    console.error('SendGrid email error:', error);
+    return false;
+  }
+}

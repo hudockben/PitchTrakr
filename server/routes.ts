@@ -5,6 +5,7 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertTeamSchema, insertGameSchema, insertAtBatSchema, insertPitchSchema, insertTeamPlayerSchema } from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
+import { sendStaffInvitationEmail } from "./emailService";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -295,6 +296,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const invitation = await storage.createStaffInvitation(invitationData);
+      
+      // Send invitation email
+      try {
+        const team = await storage.getTeam(req.params.teamId);
+        const inviter = await storage.getUser(req.user.id);
+        
+        const emailSent = await sendStaffInvitationEmail({
+          to: email,
+          teamName: team?.name || 'Unknown Team',
+          role,
+          inviterName: inviter ? `${inviter.firstName} ${inviter.lastName}` : undefined,
+          expiresAt: invitationData.expiresAt,
+        });
+        
+        console.log(`Email invitation ${emailSent ? 'sent' : 'failed'} to ${email} for team ${team?.name}`);
+      } catch (emailError) {
+        console.error('Failed to send invitation email:', emailError);
+        // Don't fail the invitation creation if email fails
+      }
+      
       res.json({ 
         message: "Invitation sent successfully", 
         invitation: {
