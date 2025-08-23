@@ -101,6 +101,13 @@ export default function Clubhouse() {
     retry: false,
   });
 
+  // Get staff invitations for selected team
+  const { data: staffInvitations } = useQuery<any[]>({
+    queryKey: ["/api/teams", selectedTeam?.id, "staff", "invitations"],
+    enabled: !!selectedTeam?.id,
+    retry: false,
+  });
+
   // Get live games for current players section
   const { data: liveGames } = useQuery<any[]>({
     queryKey: ["/api/teams", selectedTeam?.id, "games", "live"],
@@ -412,14 +419,26 @@ export default function Clubhouse() {
   // Staff management mutations
   const addStaffMutation = useMutation({
     mutationFn: async (data: AddStaffFormData) => {
-      await apiRequest("POST", `/api/teams/${selectedTeam?.id}/staff`, data);
+      const response = await apiRequest("POST", `/api/teams/${selectedTeam?.id}/staff`, data);
+      return response;
     },
-    onSuccess: () => {
+    onSuccess: (response: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff"] });
-      toast({
-        title: "Success",
-        description: "Staff member added successfully",
-      });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff", "invitations"] });
+      
+      if (response.invitation) {
+        // Invitation was sent
+        toast({
+          title: "Invitation Sent",
+          description: `Invitation sent to ${response.invitation.email}. They'll be added to your team when they sign up.`,
+        });
+      } else {
+        // Existing user was added directly
+        toast({
+          title: "Success",
+          description: "Staff member added successfully",
+        });
+      }
       setIsAddStaffDialogOpen(false);
       addStaffForm.reset();
     },
@@ -533,6 +552,41 @@ export default function Clubhouse() {
 
   const handleDeleteStaff = (staffId: string) => {
     deleteStaffMutation.mutate(staffId);
+  };
+
+  const cancelInvitationMutation = useMutation({
+    mutationFn: async (invitationId: string) => {
+      await apiRequest("DELETE", `/api/staff/invitations/${invitationId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff", "invitations"] });
+      toast({
+        title: "Success",
+        description: "Invitation cancelled successfully",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to cancel invitation",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleCancelInvitation = (invitationId: string) => {
+    cancelInvitationMutation.mutate(invitationId);
   };
 
   // Clear selected player when team changes
@@ -1174,17 +1228,25 @@ export default function Clubhouse() {
                     <i className="fas fa-baseball-ball animate-spin text-4xl text-baseball-green-600 mb-4"></i>
                     <p className="text-gray-600">Loading staff...</p>
                   </div>
-                ) : !staff || staff.length === 0 ? (
+                ) : (!staff || staff.length === 0) && (!staffInvitations || staffInvitations.length === 0) ? (
                   <div className="text-center py-12">
                     <i className="fas fa-user-tie text-6xl text-gray-300 mb-4"></i>
                     <h3 className="text-xl font-bold text-gray-900 mb-2">No Staff Members Found</h3>
                     <p className="text-gray-600 mb-6">Add staff members to collaborate on team management.</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {staff.map((staffMember, index) => (
-                      <Card key={staffMember.id || `staff-${index}`} data-testid={`card-staff-${staffMember.id || index}`}>
-                        <CardContent className="p-6">
+                  <div>
+                    {/* Existing Staff Members */}
+                    {staff && staff.length > 0 && (
+                      <div className="mb-8">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                          <i className="fas fa-users mr-2 text-green-600"></i>
+                          Active Staff ({staff.length})
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                          {staff.map((staffMember, index) => (
+                            <Card key={staffMember.id || `staff-${index}`} data-testid={`card-staff-${staffMember.id || index}`}>
+                              <CardContent className="p-6">
                           <div className="flex items-center space-x-4">
                             <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
                               <i className="fas fa-user-tie text-blue-600"></i>
@@ -1243,8 +1305,77 @@ export default function Clubhouse() {
                             </div>
                           </div>
                         </CardContent>
-                      </Card>
-                    ))}
+                            </Card>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Pending Invitations */}
+                    {staffInvitations && staffInvitations.length > 0 && (
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+                          <i className="fas fa-envelope mr-2 text-yellow-600"></i>
+                          Pending Invitations ({staffInvitations.length})
+                        </h3>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                          {staffInvitations.map((invitation, index) => (
+                            <Card key={invitation.id || `invitation-${index}`} data-testid={`card-invitation-${invitation.id || index}`} className="border-yellow-200 bg-yellow-50">
+                              <CardContent className="p-6">
+                                <div className="flex items-center space-x-4">
+                                  <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
+                                    <i className="fas fa-envelope text-yellow-600"></i>
+                                  </div>
+                                  <div className="flex-1">
+                                    <h3 className="font-semibold text-gray-900" data-testid={`invitation-email-${invitation.id || index}`}>
+                                      {invitation.email}
+                                    </h3>
+                                    <p className="text-sm text-gray-600" data-testid={`invitation-role-${invitation.id || index}`}>
+                                      {invitation.role.replace('_', ' ').toUpperCase()} • {invitation.permissions} access
+                                    </p>
+                                    <p className="text-xs text-yellow-600" data-testid={`invitation-status-${invitation.id || index}`}>
+                                      Pending - Expires {invitation.expiresAt ? new Date(invitation.expiresAt).toLocaleDateString() : 'Soon'}
+                                    </p>
+                                  </div>
+                                  <div className="flex flex-col space-y-2">
+                                    <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                        <Button 
+                                          size="sm" 
+                                          variant="outline"
+                                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                          data-testid={`button-cancel-invitation-${invitation.id}`}
+                                        >
+                                          <i className="fas fa-times mr-1"></i>
+                                          Cancel
+                                        </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                          <AlertDialogTitle>Cancel Invitation</AlertDialogTitle>
+                                          <AlertDialogDescription>
+                                            Are you sure you want to cancel the invitation for {invitation.email}? They will no longer be able to join your team with this invitation.
+                                          </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                          <AlertDialogCancel>Keep Invitation</AlertDialogCancel>
+                                          <AlertDialogAction 
+                                            onClick={() => handleCancelInvitation(invitation.id)}
+                                            className="bg-red-600 hover:bg-red-700"
+                                          >
+                                            Cancel Invitation
+                                          </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                    </AlertDialog>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

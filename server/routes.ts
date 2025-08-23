@@ -96,12 +96,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         lastName,
       });
 
+      // Check for pending invitations and auto-accept them
+      const pendingInvitations = await storage.getPendingInvitationsForEmail(email);
+      for (const invitation of pendingInvitations) {
+        await storage.acceptStaffInvitation(invitation.id, user.id);
+      }
+
       // Set up session
       req.login({ id: user.id, authMethod: 'local' }, (err) => {
         if (err) {
           return res.status(500).json({ message: "Registration failed" });
         }
-        res.json({ message: "Registration successful", user: { id: user.id, email: user.email } });
+        res.json({ 
+          message: "Registration successful", 
+          user: { id: user.id, email: user.email },
+          teamsJoined: pendingInvitations.length 
+        });
       });
     } catch (error) {
       console.error("Registration error:", error);
@@ -256,25 +266,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Team Staff routes
-  app.post('/api/teams/:teamId/staff', isAuthenticated, async (req, res) => {
+  app.post('/api/teams/:teamId/staff', isAuthenticated, async (req: any, res) => {
     try {
       const { email, role = "staff", permissions = "read" } = req.body;
       
-      // Find user by email
-      const user = await storage.getUserByEmail(email);
-      if (!user) {
-        return res.status(404).json({ message: "User not found with this email" });
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        // User exists, add them directly to team
+        const staffData = {
+          teamId: req.params.teamId,
+          userId: existingUser.id,
+          role,
+          permissions,
+        };
+        const newStaff = await storage.addStaffToTeam(staffData);
+        return res.json(newStaff);
       }
 
-      const staffData = {
+      // User doesn't exist, create invitation
+      const invitationData = {
         teamId: req.params.teamId,
-        userId: user.id,
+        email,
         role,
         permissions,
+        invitedBy: req.user.id,
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
       };
 
-      const newStaff = await storage.addStaffToTeam(staffData);
-      res.json(newStaff);
+      const invitation = await storage.createStaffInvitation(invitationData);
+      res.json({ 
+        message: "Invitation sent successfully", 
+        invitation: {
+          id: invitation.id,
+          email: invitation.email,
+          role: invitation.role,
+          status: invitation.status
+        }
+      });
     } catch (error) {
       console.error("Error adding staff:", error);
       res.status(500).json({ message: "Failed to add staff member" });
@@ -312,6 +341,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error removing staff:", error);
       res.status(500).json({ message: "Failed to remove staff member" });
+    }
+  });
+
+  // Staff Invitation routes
+  app.get('/api/teams/:teamId/staff/invitations', isAuthenticated, async (req, res) => {
+    try {
+      const invitations = await storage.getTeamStaffInvitations(req.params.teamId);
+      res.json(invitations);
+    } catch (error) {
+      console.error("Error fetching staff invitations:", error);
+      res.status(500).json({ message: "Failed to fetch staff invitations" });
+    }
+  });
+
+  app.delete('/api/staff/invitations/:id', isAuthenticated, async (req, res) => {
+    try {
+      await storage.deleteStaffInvitation(req.params.id);
+      res.json({ message: "Invitation cancelled successfully" });
+    } catch (error) {
+      console.error("Error deleting invitation:", error);
+      res.status(500).json({ message: "Failed to cancel invitation" });
     }
   });
 

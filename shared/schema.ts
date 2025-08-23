@@ -69,6 +69,18 @@ export const teamStaff = pgTable("team_staff", {
   joinedAt: timestamp("joined_at").defaultNow(),
 });
 
+export const staffInvitations = pgTable("staff_invitations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  teamId: varchar("team_id").references(() => teams.id).notNull(),
+  email: varchar("email").notNull(),
+  role: varchar("role", { enum: ["coach", "assistant_coach", "manager", "staff"] }).notNull().default("staff"),
+  permissions: text("permissions").default("read"), // "read", "write", "admin"
+  invitedBy: varchar("invited_by").references(() => users.id).notNull(),
+  status: varchar("status", { enum: ["pending", "accepted", "expired"] }).notNull().default("pending"),
+  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at").notNull(), // Invitations expire after 30 days
+});
+
 export const games = pgTable("games", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   teamId: varchar("team_id").references(() => teams.id).notNull(),
@@ -124,6 +136,7 @@ export const teamsRelations = relations(teams, ({ one, many }) => ({
   }),
   players: many(teamPlayers),
   staff: many(teamStaff),
+  staffInvitations: many(staffInvitations),
   games: many(games),
 }));
 
@@ -145,6 +158,17 @@ export const teamStaffRelations = relations(teamStaff, ({ one }) => ({
   }),
   user: one(users, {
     fields: [teamStaff.userId],
+    references: [users.id],
+  }),
+}));
+
+export const staffInvitationsRelations = relations(staffInvitations, ({ one }) => ({
+  team: one(teams, {
+    fields: [staffInvitations.teamId],
+    references: [teams.id],
+  }),
+  invitedBy: one(users, {
+    fields: [staffInvitations.invitedBy],
     references: [users.id],
   }),
 }));
@@ -217,6 +241,12 @@ export const insertTeamStaffSchema = createInsertSchema(teamStaff).omit({
   joinedAt: true 
 });
 
+export const insertStaffInvitationSchema = createInsertSchema(staffInvitations).omit({ 
+  id: true,
+  createdAt: true,
+  status: true 
+});
+
 // Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -232,3 +262,5 @@ export type TeamPlayer = typeof teamPlayers.$inferSelect;
 export type InsertTeamPlayer = z.infer<typeof insertTeamPlayerSchema>;
 export type TeamStaff = typeof teamStaff.$inferSelect;
 export type InsertTeamStaff = z.infer<typeof insertTeamStaffSchema>;
+export type StaffInvitation = typeof staffInvitations.$inferSelect;
+export type InsertStaffInvitation = z.infer<typeof insertStaffInvitationSchema>;

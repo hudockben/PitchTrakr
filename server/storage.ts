@@ -6,6 +6,7 @@ import {
   pitches,
   teamPlayers,
   teamStaff,
+  staffInvitations,
   type User,
   type UpsertUser,
   type Team,
@@ -20,6 +21,8 @@ import {
   type InsertTeamPlayer,
   type TeamStaff,
   type InsertTeamStaff,
+  type StaffInvitation,
+  type InsertStaffInvitation,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, count, avg, sql } from "drizzle-orm";
@@ -55,6 +58,13 @@ export interface IStorage {
   getUserTeamStaff(userId: string): Promise<TeamStaff[]>;
   updateTeamStaff(id: string, updates: Partial<TeamStaff>): Promise<TeamStaff>;
   removeStaffFromTeam(id: string): Promise<void>;
+
+  // Staff Invitation operations
+  createStaffInvitation(invitation: InsertStaffInvitation): Promise<StaffInvitation>;
+  getTeamStaffInvitations(teamId: string): Promise<StaffInvitation[]>;
+  getPendingInvitationsForEmail(email: string): Promise<StaffInvitation[]>;
+  acceptStaffInvitation(invitationId: string, userId: string): Promise<TeamStaff>;
+  deleteStaffInvitation(id: string): Promise<void>;
 
   // Game operations
   createGame(game: InsertGame): Promise<Game>;
@@ -243,6 +253,60 @@ export class DatabaseStorage implements IStorage {
 
   async removeStaffFromTeam(id: string): Promise<void> {
     await db.delete(teamStaff).where(eq(teamStaff.id, id));
+  }
+
+  // Staff Invitation operations
+  async createStaffInvitation(invitationData: InsertStaffInvitation): Promise<StaffInvitation> {
+    const [invitation] = await db.insert(staffInvitations).values(invitationData).returning();
+    return invitation;
+  }
+
+  async getTeamStaffInvitations(teamId: string): Promise<StaffInvitation[]> {
+    return db.select().from(staffInvitations).where(eq(staffInvitations.teamId, teamId));
+  }
+
+  async getPendingInvitationsForEmail(email: string): Promise<StaffInvitation[]> {
+    return db
+      .select()
+      .from(staffInvitations)
+      .where(and(
+        eq(staffInvitations.email, email),
+        eq(staffInvitations.status, "pending")
+      ));
+  }
+
+  async acceptStaffInvitation(invitationId: string, userId: string): Promise<TeamStaff> {
+    // Get the invitation
+    const [invitation] = await db
+      .select()
+      .from(staffInvitations)
+      .where(eq(staffInvitations.id, invitationId));
+
+    if (!invitation) {
+      throw new Error("Invitation not found");
+    }
+
+    // Create team staff record
+    const staffData = {
+      teamId: invitation.teamId,
+      userId: userId,
+      role: invitation.role,
+      permissions: invitation.permissions,
+    };
+
+    const [newStaff] = await db.insert(teamStaff).values(staffData).returning();
+
+    // Mark invitation as accepted
+    await db
+      .update(staffInvitations)
+      .set({ status: "accepted" })
+      .where(eq(staffInvitations.id, invitationId));
+
+    return newStaff;
+  }
+
+  async deleteStaffInvitation(id: string): Promise<void> {
+    await db.delete(staffInvitations).where(eq(staffInvitations.id, id));
   }
 
   // Game operations
