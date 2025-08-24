@@ -289,9 +289,6 @@ export default function PitchLoggingModal({
       const hitResults = ["single", "double", "triple", "homerun"];
       const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
       
-      console.log("Pitch data result:", data.result);
-      console.log("At-bat ending results:", atBatEndingResults);
-      
       let gameUpdates: any = {};
       let teamsSwitched = false;
       
@@ -324,15 +321,7 @@ export default function PitchLoggingModal({
       
       // Update the at-bat with the result if it's an ending result
       if (data.result && atBatEndingResults.includes(data.result)) {
-        console.log("About to update at-bat:", atBat.id, "with result:", data.result);
-        try {
-          const response = await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, { result: data.result });
-          console.log("At-bat update response:", response.status);
-          const updatedAtBat = await response.json();
-          console.log("Updated at-bat:", updatedAtBat);
-        } catch (error) {
-          console.error("Error updating at-bat:", error);
-        }
+        await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, { result: data.result });
       }
       
       // For any at-bat ending result, advance the batter (unless teams switched)
