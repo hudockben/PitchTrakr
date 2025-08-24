@@ -87,7 +87,9 @@ Track games, analyze performance, manage your team all in one place.
     const senderEmail = process.env.MAILJET_VERIFIED_SENDER || 'noreply@example.com';
     const senderName = 'PitchTrak Team';
     
-    await mailjet.post('send', { version: 'v3.1' }).request({
+    console.log(`Attempting to send email from ${senderEmail} to ${to}`);
+    
+    const response = await mailjet.post('send', { version: 'v3.1' }).request({
       Messages: [
         {
           From: {
@@ -106,9 +108,13 @@ Track games, analyze performance, manage your team all in one place.
       ]
     });
     
+    console.log('Mailjet response:', JSON.stringify(response.body, null, 2));
     return true;
   } catch (error) {
     console.error('Mailjet email error:', error);
+    if (error.response) {
+      console.error('Mailjet error response:', JSON.stringify(error.response.body, null, 2));
+    }
     return false;
   }
 }
