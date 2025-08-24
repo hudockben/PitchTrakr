@@ -379,7 +379,17 @@ export default function PitchLoggingModal({
         atBatUpdates.result = autoResult;
       }
       
+      console.log("Updating at-bat with counts:", {
+        atBatId: atBat.id,
+        currentBalls,
+        currentStrikes,
+        autoResult,
+        atBatUpdates
+      });
+      
       await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, atBatUpdates);
+      
+      console.log("At-bat updated successfully with balls/strikes");
       
       // **END AUTOMATIC LOGIC**
       
