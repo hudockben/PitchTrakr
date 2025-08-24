@@ -289,6 +289,9 @@ export default function PitchLoggingModal({
       const hitResults = ["single", "double", "triple", "homerun"];
       const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
       
+      console.log("Pitch data result:", data.result);
+      console.log("At-bat ending results:", atBatEndingResults);
+      
       let gameUpdates: any = {};
       let teamsSwitched = false;
       
@@ -525,9 +528,11 @@ export default function PitchLoggingModal({
                       <SelectItem value="homerun">Home Run</SelectItem>
                       <SelectItem value="strikeout">Strikeout</SelectItem>
                       <SelectItem value="walk">Walk</SelectItem>
+                      <SelectItem value="hit_by_pitch">Hit by Pitch</SelectItem>
                       <SelectItem value="groundout">Ground Out</SelectItem>
                       <SelectItem value="flyout">Fly Out</SelectItem>
                       <SelectItem value="doubleplay">Double Play</SelectItem>
+                      <SelectItem value="error">Error</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

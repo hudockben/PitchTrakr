@@ -19,7 +19,7 @@ const formatOutcome = (result: string | null) => {
     'single': '1B',
     'double': '2B', 
     'triple': '3B',
-    'home_run': 'HR',
+    'homerun': 'HR',
     'walk': 'BB',
     'strikeout': 'K',
     'groundout': 'GO',
