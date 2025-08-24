@@ -5,6 +5,56 @@ import { useState } from "react";
 import TeamSelector from "@/components/TeamSelector";
 import pitchtrakrLogo from "@/assets/pitchtrakr-logo.png";
 
+// Mobile Baseball Icon Component  
+function MobileBaseballIcon({ className }: { className?: string }) {
+  return (
+    <svg 
+      width="24" 
+      height="24" 
+      viewBox="0 0 24 24" 
+      fill="currentColor" 
+      className={className}
+    >
+      {/* Baseball circle */}
+      <circle cx="12" cy="12" r="10" fill="white" stroke="currentColor" strokeWidth="0.5"/>
+      
+      {/* Baseball seams - left curved seam */}
+      <path 
+        d="M8.5 6.5 Q10.5 8.5, 8.5 10.5 Q10.5 12.5, 8.5 14.5 Q10.5 16.5, 8.5 18.5" 
+        stroke="#ef4444" 
+        strokeWidth="1.2" 
+        fill="none" 
+        strokeLinecap="round"
+      />
+      
+      {/* Baseball seams - right curved seam */}
+      <path 
+        d="M15.5 6.5 Q13.5 8.5, 15.5 10.5 Q13.5 12.5, 15.5 14.5 Q13.5 16.5, 15.5 18.5" 
+        stroke="#ef4444" 
+        strokeWidth="1.2" 
+        fill="none" 
+        strokeLinecap="round"
+      />
+      
+      {/* Individual stitch marks on left seam */}
+      <path d="M8.2 7.5 L8.8 7.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M8.2 9.5 L8.8 9.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M8.2 11.5 L8.8 11.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M8.2 13.5 L8.8 13.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M8.2 15.5 L8.8 15.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M8.2 17.5 L8.8 17.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      
+      {/* Individual stitch marks on right seam */}
+      <path d="M15.2 7.5 L15.8 7.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M15.2 9.5 L15.8 9.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M15.2 11.5 L15.8 11.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M15.2 13.5 L15.8 13.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M15.2 15.5 L15.8 15.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M15.2 17.5 L15.8 17.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
 // Mobile Navigation Component
 function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const [location] = useLocation();
@@ -136,7 +186,7 @@ export default function Header() {
                 className="flex lg:hidden p-2 rounded-md bg-baseball-green-600 text-white hover:bg-baseball-green-700 shadow-sm"
                 data-testid="button-mobile-menu"
               >
-                <i className="fas fa-bars w-6 h-6"></i>
+                <MobileBaseballIcon className="w-6 h-6" />
               </button>
               
               <Link href="/" className="flex items-center" data-testid="link-home">
