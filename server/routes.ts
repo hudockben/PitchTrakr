@@ -106,12 +106,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check for invite token and auto-accept if provided
       const inviteToken = req.body.inviteToken;
+      let teamIdToInvalidate = null;
       if (inviteToken) {
         try {
           const invitation = await storage.getStaffInvitationById(inviteToken);
           if (invitation && invitation.status === 'pending') {
             await storage.acceptStaffInvitation(invitation.id, user.id);
             pendingInvitations.push(invitation); // Add to count
+            teamIdToInvalidate = invitation.teamId; // Store for cache invalidation
           }
         } catch (error) {
           console.error('Error processing invite token:', error);

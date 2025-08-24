@@ -1239,10 +1239,24 @@ export default function Clubhouse() {
                     {/* Existing Staff Members */}
                     {staff && staff.length > 0 && (
                       <div className="mb-8">
-                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                          <i className="fas fa-users mr-2 text-green-600"></i>
-                          Active Staff ({staff.length})
-                        </h3>
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="text-lg font-semibold text-gray-900">
+                            <i className="fas fa-users mr-2 text-green-600"></i>
+                            Active Staff ({staff.length})
+                          </h3>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff"] });
+                              queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff", "invitations"] });
+                            }}
+                            data-testid="button-refresh-staff"
+                          >
+                            <i className="fas fa-sync-alt mr-1"></i>
+                            Refresh
+                          </Button>
+                        </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                           {staff.map((staffMember, index) => (
                             <Card key={staffMember.id || `staff-${index}`} data-testid={`card-staff-${staffMember.id || index}`}>
@@ -1314,10 +1328,24 @@ export default function Clubhouse() {
                     {/* Pending Invitations */}
                     {staffInvitations && staffInvitations.length > 0 && (
                       <div>
-                        <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                          <i className="fas fa-envelope mr-2 text-yellow-600"></i>
-                          Pending Invitations ({staffInvitations.length})
-                        </h3>
+                        <div className="flex items-center justify-between mb-4">
+                          <h3 className="text-lg font-semibold text-gray-900">
+                            <i className="fas fa-envelope mr-2 text-yellow-600"></i>
+                            Pending Invitations ({staffInvitations.length})
+                          </h3>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff"] });
+                              queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff", "invitations"] });
+                            }}
+                            data-testid="button-refresh-invitations"
+                          >
+                            <i className="fas fa-sync-alt mr-1"></i>
+                            Refresh
+                          </Button>
+                        </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                           {staffInvitations.map((invitation, index) => (
                             <Card key={invitation.id || `invitation-${index}`} data-testid={`card-invitation-${invitation.id || index}`} className="border-yellow-200 bg-yellow-50">
