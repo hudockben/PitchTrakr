@@ -366,7 +366,62 @@ export default function InteractiveStrikeZone({
       
       await apiRequest("POST", "/api/pitches", pitchData);
 
-      // Handle game state updates and batter advancement
+      // **AUTOMATIC GAME LOGIC - Update ball/strike counts and auto-determine results**
+      let currentBalls = atBat.balls || 0;
+      let currentStrikes = atBat.strikes || 0;
+      let autoResult = selectedResult; // Start with manual result if provided
+      
+      // Update ball/strike counts based on umpire call (if no manual result)
+      if (!autoResult || autoResult === "") {
+        if (selectedCall === "ball") {
+          currentBalls += 1;
+          // Auto-walk on 4 balls
+          if (currentBalls >= 4) {
+            autoResult = "walk";
+          }
+        } else if (selectedCall === "strike") {
+          currentStrikes += 1;
+          // Auto-strikeout on 3 strikes
+          if (currentStrikes >= 3) {
+            autoResult = "strikeout";
+          }
+        } else if (selectedCall === "foul") {
+          // Foul counts as strike unless already at 2 strikes
+          if (currentStrikes < 2) {
+            currentStrikes += 1;
+          }
+          // Note: foul with 2 strikes does NOT add a strike or end at-bat
+        }
+        // "in_play" calls would typically have a manual result provided
+      }
+      
+      // Update the at-bat with new counts and auto-determined result
+      const atBatUpdates: any = {
+        balls: currentBalls,
+        strikes: currentStrikes
+      };
+      
+      // If auto-result was determined, include it
+      if (autoResult && autoResult !== "") {
+        atBatUpdates.result = autoResult;
+      }
+      
+      console.log("Interactive Strike Zone - Updating at-bat with counts:", {
+        atBatId: atBat.id,
+        currentBalls,
+        currentStrikes,
+        autoResult,
+        selectedCall,
+        atBatUpdates
+      });
+      
+      await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, atBatUpdates);
+      
+      console.log("At-bat updated successfully with balls/strikes from interactive zone");
+      
+      // **END AUTOMATIC LOGIC**
+
+      // Handle game state updates and batter advancement (use auto-determined result)
       const outResults = ["strikeout", "groundout", "flyout", "doubleplay"];
       const hitResults = ["single", "double", "triple", "homerun"];
       const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
@@ -374,8 +429,8 @@ export default function InteractiveStrikeZone({
       let gameUpdates: any = {};
       let teamsSwitched = false;
 
-      if (selectedResult && outResults.includes(selectedResult)) {
-        const outsToAdd = selectedResult === "doubleplay" ? 2 : 1;
+      if (autoResult && outResults.includes(autoResult)) {
+        const outsToAdd = autoResult === "doubleplay" ? 2 : 1;
         let newOuts = (game.outs || 0) + outsToAdd;
         let newHalfInning = game.halfInning || "top";
         let newInning = game.inning || 1;
@@ -401,8 +456,8 @@ export default function InteractiveStrikeZone({
         };
       }
 
-      // Advance batter if at-bat ended but teams didn't switch
-      if (selectedResult && atBatEndingResults.includes(selectedResult) && !teamsSwitched) {
+      // Advance batter if at-bat ended but teams didn't switch (use auto-determined result)
+      if (autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched) {
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
         onBatterAdvance(nextBatterIndex);
       }
