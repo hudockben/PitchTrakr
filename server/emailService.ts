@@ -46,10 +46,14 @@ export async function sendStaffInvitationEmail(params: InvitationEmailParams): P
           </div>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="https://workspace.benhudock4.replit.app" 
-               style="background: #1e40af; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
-              Join ${teamName} →
-            </a>
+            <a href="https://workspace.benhudock4.replit.app" style="background: #1e40af; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Join ${teamName} →</a>
+          </div>
+          
+          <div style="text-align: center; margin: 20px 0;">
+            <p style="color: #374151; font-size: 14px;">
+              If the button doesn't work, copy and paste this link: <br>
+              <a href="https://workspace.benhudock4.replit.app" style="color: #1e40af; text-decoration: underline;">https://workspace.benhudock4.replit.app</a>
+            </p>
           </div>
           
           <div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin-top: 20px;">
