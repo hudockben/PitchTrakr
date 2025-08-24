@@ -306,7 +306,8 @@ export const insertPitchSchema = createInsertSchema(pitches).omit({
 
 export const insertPracticeSessionSchema = createInsertSchema(practiceSessions).omit({ 
   id: true, 
-  createdAt: true 
+  createdAt: true,
+  sessionDate: true 
 }).extend({
   sessionDate: z.string().or(z.date()).transform((val) => 
     typeof val === 'string' ? new Date(val) : val
