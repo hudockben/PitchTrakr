@@ -178,25 +178,36 @@ export default function Login() {
         </div>
         
         {/* Stadium Scoreboards */}
-        <div className="absolute top-12 right-16 border border-white opacity-20">
-          <div className="w-24 h-16 border border-white">
+        <div className="absolute top-8 right-8 border-2 border-white opacity-40">
+          <div className="w-32 h-20 border-2 border-white bg-white/5">
             <div className="flex h-full">
-              <div className="w-1/2 border-r border-white"></div>
-              <div className="w-1/2"></div>
+              <div className="w-1/2 border-r-2 border-white flex items-center justify-center">
+                <div className="text-white text-xs opacity-70">HOME</div>
+              </div>
+              <div className="w-1/2 flex items-center justify-center">
+                <div className="text-white text-xs opacity-70">AWAY</div>
+              </div>
             </div>
-            <div className="absolute top-2 left-2 w-2 h-2 bg-white rounded-full opacity-60"></div>
-            <div className="absolute top-2 right-2 w-2 h-2 bg-white rounded-full opacity-60"></div>
+            <div className="absolute top-1 left-1 w-2 h-2 bg-white rounded-full opacity-80"></div>
+            <div className="absolute top-1 right-1 w-2 h-2 bg-white rounded-full opacity-80"></div>
+            <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 w-4 h-1 bg-white opacity-60"></div>
           </div>
         </div>
-        <div className="absolute bottom-16 left-12 border border-white opacity-15">
-          <div className="w-20 h-12 border border-white">
+        <div className="absolute bottom-12 left-8 border-2 border-white opacity-35">
+          <div className="w-28 h-16 border-2 border-white bg-white/5">
             <div className="grid grid-cols-3 h-full">
-              <div className="border-r border-white"></div>
-              <div className="border-r border-white"></div>
-              <div className=""></div>
+              <div className="border-r-2 border-white flex items-center justify-center">
+                <div className="text-white text-xs opacity-70">1</div>
+              </div>
+              <div className="border-r-2 border-white flex items-center justify-center">
+                <div className="text-white text-xs opacity-70">2</div>
+              </div>
+              <div className="flex items-center justify-center">
+                <div className="text-white text-xs opacity-70">3</div>
+              </div>
             </div>
-            <div className="absolute top-1 left-1 w-1 h-1 bg-white rounded-full opacity-60"></div>
-            <div className="absolute top-1 right-1 w-1 h-1 bg-white rounded-full opacity-60"></div>
+            <div className="absolute top-1 left-1 w-1 h-1 bg-white rounded-full opacity-80"></div>
+            <div className="absolute top-1 right-1 w-1 h-1 bg-white rounded-full opacity-80"></div>
           </div>
         </div>
         
