@@ -247,21 +247,21 @@ export default function Reports() {
       ...(stats.hitterVsPitcherStats ? stats.hitterVsPitcherStats.map((matchup: any) => {
         const battingAvg = matchup.atBats > 0 ? (matchup.hits / matchup.atBats).toFixed(3) : '.000';
         const strikePercentage = matchup.totalPitches > 0 ? Math.round((matchup.strikes / matchup.totalPitches) * 100) : 0;
-        return `${matchup.batter},${matchup.pitcher},${matchup.atBats},${matchup.hits},${matchup.strikeouts},${matchup.walks},${matchup.totalPitches},${matchup.strikes},${matchup.balls},${matchup.fouls},${battingAvg},${strikePercentage}%`;
+        return `${getPlayerName(matchup.batter)},${getPlayerName(matchup.pitcher)},${matchup.atBats},${matchup.hits},${matchup.strikeouts},${matchup.walks},${matchup.totalPitches},${matchup.strikes},${matchup.balls},${matchup.fouls},${battingAvg},${strikePercentage}%`;
       }) : ['No matchup data available']),
       '',
       'TEAM HITTER PITCH SEQUENCES',
       'Batter,Pitcher,Inning,Result,Pitch Sequence',
       ...(stats.pitchSequences?.teamHitters ? stats.pitchSequences.teamHitters.map((atBat: any) => {
         const sequence = atBat.pitches.map((p: any) => `${p.pitchType}(${p.umpireCall})`).join(' → ');
-        return `${atBat.batter},${atBat.pitcher},${atBat.inning},${atBat.result || 'Unknown'},${sequence}`;
+        return `${getPlayerName(atBat.batter)},${getPlayerName(atBat.pitcher)},${atBat.inning},${atBat.result || 'Unknown'},${sequence}`;
       }) : ['No team hitter sequences available']),
       '',
       'TEAM PITCHER SEQUENCES (vs Opponents)',
       'Pitcher,Batter,Inning,Result,Pitch Sequence',
       ...(stats.pitchSequences?.teamPitchers ? stats.pitchSequences.teamPitchers.map((atBat: any) => {
         const sequence = atBat.pitches.map((p: any) => `${p.pitchType}(${p.umpireCall})`).join(' → ');
-        return `${atBat.pitcher},${atBat.batter},${atBat.inning},${atBat.result || 'Unknown'},${sequence}`;
+        return `${getPlayerName(atBat.pitcher)},${getPlayerName(atBat.batter)},${atBat.inning},${atBat.result || 'Unknown'},${sequence}`;
       }) : ['No team pitcher sequences available'])
     ];
     
@@ -755,8 +755,8 @@ export default function Reports() {
                                 const strikePercentage = matchup.totalPitches > 0 ? Math.round((matchup.strikes / matchup.totalPitches) * 100) : 0;
                                 return (
                                   <tr key={index} className="hover:bg-gray-50">
-                                    <td className="px-3 py-2 text-sm text-gray-900 font-medium">{matchup.batter}</td>
-                                    <td className="px-3 py-2 text-sm text-gray-900">{matchup.pitcher}</td>
+                                    <td className="px-3 py-2 text-sm text-gray-900 font-medium">{getPlayerName(matchup.batter)}</td>
+                                    <td className="px-3 py-2 text-sm text-gray-900">{getPlayerName(matchup.pitcher)}</td>
                                     <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.atBats}</td>
                                     <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.hits}</td>
                                     <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.strikeouts}</td>
@@ -812,7 +812,7 @@ export default function Reports() {
                                 <div key={index} className="bg-gray-50 rounded-lg p-3">
                                   <div className="flex justify-between items-center mb-2">
                                     <div className="font-medium text-sm">
-                                      <span className="text-blue-600">{atBat.batter}</span> vs {atBat.pitcher}
+                                      <span className="text-blue-600">{getPlayerName(atBat.batter)}</span> vs {getPlayerName(atBat.pitcher)}
                                     </div>
                                     <div className="text-xs text-gray-500">
                                       Inning {atBat.inning} • <span className={`font-medium ${getOutcomeColor(atBat.result)}`}>{formatOutcome(atBat.result)}</span>
