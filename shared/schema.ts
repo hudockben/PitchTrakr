@@ -309,7 +309,7 @@ export const insertPracticeSessionSchema = createInsertSchema(practiceSessions).
   createdAt: true,
   sessionDate: true 
 }).extend({
-  sessionDate: z.string().or(z.date()).transform((val) => 
+  sessionDate: z.string().datetime().or(z.date()).transform((val) => 
     typeof val === 'string' ? new Date(val) : val
   )
 });
