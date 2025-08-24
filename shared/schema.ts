@@ -97,6 +97,9 @@ export const games = pgTable("games", {
   firstBase: varchar("first_base"), // Player name on first base
   secondBase: varchar("second_base"), // Player name on second base
   thirdBase: varchar("third_base"), // Player name on third base
+  // Scoring
+  teamScore: integer("team_score").default(0), // Team's runs
+  opponentScore: integer("opponent_score").default(0), // Opponent's runs
   createdAt: timestamp("created_at").defaultNow(),
 });
 

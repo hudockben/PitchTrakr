@@ -191,7 +191,7 @@ export default function Dashboard() {
                   </div>
                   <div className="text-right">
                     <div className="text-2xl font-bold font-mono">
-                      {liveGames[0]?.finalScore || "0-0"}
+                      {liveGames[0]?.teamScore || 0}-{liveGames[0]?.opponentScore || 0}
                     </div>
                     <div className="text-green-100 text-sm">
                       {liveGames[0]?.halfInning === "top" ? "Top" : "Bottom"} {liveGames[0]?.inning}
