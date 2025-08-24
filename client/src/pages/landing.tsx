@@ -8,7 +8,7 @@ export default function Landing() {
         <div className="mb-8">
           <div className="flex items-center justify-center mb-6">
             <i className="fas fa-baseball-ball text-baseball-green-600 text-6xl mr-4"></i>
-            <h1 className="text-6xl font-bold text-gray-900">PitchTrak</h1>
+            <h1 className="text-6xl font-bold text-gray-900">PitchTrakR</h1>
           </div>
           <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
             The complete pitch-by-pitch tracking and insights platform for baseball and softball teams. 
