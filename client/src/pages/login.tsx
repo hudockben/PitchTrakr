@@ -320,11 +320,11 @@ export default function Login() {
         <CardHeader className="text-center pb-4">
           {/* Modern Logo Display */}
           <div className="flex justify-center mb-6">
-            <div className="bg-white rounded-full p-4 shadow-lg">
+            <div className="bg-white rounded-full p-2 shadow-lg">
               <img 
                 src={pitchtrakrLogo} 
                 alt="PitchTrakr" 
-                className="h-16 w-auto"
+                className="h-16 w-16 rounded-full object-cover"
               />
             </div>
           </div>
