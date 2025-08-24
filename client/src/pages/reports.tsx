@@ -107,6 +107,12 @@ export default function Reports() {
     retry: false,
   });
 
+  const { data: players } = useQuery<Array<{ id: string; playerName: string; position: string }>>({
+    queryKey: ["/api/teams", selectedTeam?.id, "players"],
+    enabled: !!selectedTeam?.id,
+    retry: false,
+  });
+
   const { data: gameStats, isLoading: statsLoading } = useQuery<{
     gamesPlayed: number;
     totalPitches: number;
@@ -167,6 +173,12 @@ export default function Reports() {
   });
 
   const completedGames = games?.filter(game => game.status === "completed") || [];
+
+  // Helper function to get player name from ID
+  const getPlayerName = (playerId: string) => {
+    const player = players?.find(p => p.id === playerId);
+    return player ? player.playerName : playerId; // Fallback to ID if not found
+  };
 
   const downloadExcel = async () => {
     if (!selectedGameId || !gameStats) {
@@ -839,7 +851,7 @@ export default function Reports() {
                                 <div key={index} className="bg-gray-50 rounded-lg p-3">
                                   <div className="flex justify-between items-center mb-2">
                                     <div className="font-medium text-sm">
-                                      <span className="text-green-600">{atBat.pitcher}</span> vs {atBat.batter}
+                                      <span className="text-green-600">{getPlayerName(atBat.pitcher)}</span> vs {atBat.batter}
                                     </div>
                                     <div className="text-xs text-gray-500">
                                       Inning {atBat.inning} • <span className={`font-medium ${getOutcomeColor(atBat.result)}`}>{formatOutcome(atBat.result)}</span>
