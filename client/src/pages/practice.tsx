@@ -18,6 +18,8 @@ export default function Practice() {
   const { selectedTeam } = useTeam();
   const { toast } = useToast();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingSession, setEditingSession] = useState<any>(null);
   const [newSessionData, setNewSessionData] = useState({
     title: "",
     description: "",
@@ -66,6 +68,30 @@ export default function Practice() {
     },
   });
 
+  // Edit practice session mutation
+  const editPracticeSessionMutation = useMutation({
+    mutationFn: async (data: { id: string; updates: any }) => {
+      return apiRequest("PATCH", `/api/practice-sessions/${data.id}`, data.updates);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "practice-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "practice-sessions", "active"] });
+      setIsEditDialogOpen(false);
+      setEditingSession(null);
+      toast({
+        title: "Practice Session Updated",
+        description: "Practice session has been updated successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update practice session",
+        variant: "destructive",
+      });
+    },
+  });
+
   // End practice session mutation
   const endPracticeSessionMutation = useMutation({
     mutationFn: async (sessionId: string) => {
@@ -98,6 +124,29 @@ export default function Practice() {
       title: newSessionData.title,
       description: newSessionData.description,
       sessionDate: new Date(newSessionData.sessionDate).toISOString(),
+    });
+  };
+
+  const handleEditSession = (session: any) => {
+    setEditingSession({
+      id: session.id,
+      title: session.title,
+      description: session.description || "",
+      sessionDate: new Date(session.sessionDate).toISOString().slice(0, 16),
+    });
+    setIsEditDialogOpen(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingSession?.title.trim()) return;
+
+    editPracticeSessionMutation.mutate({
+      id: editingSession.id,
+      updates: {
+        title: editingSession.title,
+        description: editingSession.description,
+        sessionDate: new Date(editingSession.sessionDate).toISOString(),
+      }
     });
   };
 
@@ -196,6 +245,56 @@ export default function Practice() {
                   </div>
                 </DialogContent>
               </Dialog>
+
+              {/* Edit Dialog */}
+              <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Edit Practice Session</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4">
+                    <div>
+                      <Label htmlFor="edit-title">Session Title</Label>
+                      <Input
+                        id="edit-title"
+                        placeholder="e.g., Bullpen Session, Batting Practice"
+                        value={editingSession?.title || ""}
+                        onChange={(e) => setEditingSession({ ...editingSession, title: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-description">Description (Optional)</Label>
+                      <Textarea
+                        id="edit-description"
+                        placeholder="Practice focus, goals, notes..."
+                        value={editingSession?.description || ""}
+                        onChange={(e) => setEditingSession({ ...editingSession, description: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="edit-sessionDate">Date & Time</Label>
+                      <Input
+                        id="edit-sessionDate"
+                        type="datetime-local"
+                        value={editingSession?.sessionDate || ""}
+                        onChange={(e) => setEditingSession({ ...editingSession, sessionDate: e.target.value })}
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button 
+                        onClick={handleSaveEdit}
+                        disabled={!editingSession?.title || editPracticeSessionMutation.isPending}
+                        className="bg-orange-600 hover:bg-orange-700"
+                      >
+                        {editPracticeSessionMutation.isPending ? "Saving..." : "Save Changes"}
+                      </Button>
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
 
             {/* Active Practice Sessions */}
@@ -234,6 +333,15 @@ export default function Practice() {
                           >
                             <i className="fas fa-crosshairs mr-2"></i>
                             Track Pitches
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => handleEditSession(session)}
+                            data-testid={`button-edit-session-${session.id}`}
+                          >
+                            <i className="fas fa-edit mr-2"></i>
+                            Edit
                           </Button>
                           <Button 
                             size="sm" 
