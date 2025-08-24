@@ -157,10 +157,31 @@ export default function Login() {
     <div className="min-h-screen bg-gradient-to-br from-baseball-green-600 via-baseball-green-500 to-baseball-green-700 flex items-center justify-center p-4 relative overflow-hidden">
       {/* Background Pattern */}
       <div className="absolute inset-0 opacity-10">
+        {/* Baseball circles */}
         <div className="absolute top-10 left-10 w-32 h-32 border-2 border-white rounded-full"></div>
         <div className="absolute top-32 right-20 w-24 h-24 border border-white rounded-full"></div>
         <div className="absolute bottom-20 left-32 w-40 h-40 border border-white rounded-full"></div>
         <div className="absolute bottom-32 right-16 w-16 h-16 border-2 border-white rounded-full"></div>
+        
+        {/* Baseball Bases */}
+        <div className="absolute top-20 right-32 w-8 h-8 border-2 border-white transform rotate-45"></div>
+        <div className="absolute top-60 left-20 w-6 h-6 border border-white transform rotate-45"></div>
+        <div className="absolute bottom-40 right-24 w-10 h-10 border-2 border-white transform rotate-45"></div>
+        
+        {/* Baseball Bats */}
+        <div className="absolute top-16 left-1/2 w-1 h-20 bg-white transform rotate-12 rounded-full"></div>
+        <div className="absolute bottom-28 left-16 w-1 h-16 bg-white transform -rotate-45 rounded-full"></div>
+        <div className="absolute top-40 right-12 w-1 h-24 bg-white transform rotate-75 rounded-full"></div>
+        
+        {/* Additional Baseball circles with seams */}
+        <div className="absolute top-1/3 left-8 w-20 h-20 border border-white rounded-full">
+          <div className="absolute inset-2 border-l border-white rounded-full transform rotate-45"></div>
+          <div className="absolute inset-2 border-r border-white rounded-full transform -rotate-45"></div>
+        </div>
+        <div className="absolute bottom-1/4 right-8 w-16 h-16 border border-white rounded-full">
+          <div className="absolute inset-2 border-l border-white rounded-full transform rotate-45"></div>
+          <div className="absolute inset-2 border-r border-white rounded-full transform -rotate-45"></div>
+        </div>
       </div>
       
       <Card className="w-full max-w-md shadow-2xl border-0 bg-white/95 backdrop-blur-sm">
