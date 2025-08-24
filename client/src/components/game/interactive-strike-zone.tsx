@@ -406,24 +406,19 @@ export default function InteractiveStrikeZone({
         atBatUpdates.result = autoResult;
       }
       
-      console.log("Interactive Strike Zone - Updating at-bat with counts:", {
+      console.log("Auto Game Logic - At-bat counts updated:", {
         atBatId: atBat.id,
-        originalBalls: atBat.balls || 0,
-        originalStrikes: atBat.strikes || 0,
-        newBalls: currentBalls,
-        newStrikes: currentStrikes,
+        balls: `${atBat.balls || 0} → ${currentBalls}`,
+        strikes: `${atBat.strikes || 0} → ${currentStrikes}`,
         autoResult,
-        selectedCall,
-        atBatUpdates
+        selectedCall
       });
       
       await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, atBatUpdates);
       
-      console.log("At-bat updated successfully with balls/strikes from interactive zone");
-      
       // **END AUTOMATIC LOGIC**
 
-      // Handle game state updates and batter advancement (use auto-determined result)
+      // **GAME STATE AUTOMATION** - Handle outs, inning changes, and batter advancement
       const outResults = ["strikeout", "groundout", "flyout", "doubleplay"];
       const hitResults = ["single", "double", "triple", "homerun"];
       const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
@@ -431,17 +426,24 @@ export default function InteractiveStrikeZone({
       let gameUpdates: any = {};
       let teamsSwitched = false;
 
+      // Handle automatic outs from strikeouts (or other out results)
       if (autoResult && outResults.includes(autoResult)) {
         const outsToAdd = autoResult === "doubleplay" ? 2 : 1;
         let newOuts = (game.outs || 0) + outsToAdd;
         let newHalfInning = game.halfInning || "top";
         let newInning = game.inning || 1;
 
+        console.log(`Auto Game Logic - ${autoResult} recorded:`, {
+          outsAdded: outsToAdd,
+          oldOuts: game.outs || 0,
+          newOuts: newOuts,
+          inning: `${newHalfInning} ${newInning}`
+        });
 
+        // Check if side should change (3 outs)
         if (newOuts >= 3) {
           newOuts = 0;
           teamsSwitched = true;
-          const oldHalfInning = newHalfInning;
           if (newHalfInning === "top") {
             newHalfInning = "bottom";
           } else {
@@ -449,6 +451,10 @@ export default function InteractiveStrikeZone({
             newInning += 1;
           }
           
+          console.log("Auto Game Logic - Side change triggered:", {
+            newInning: `${newHalfInning} ${newInning}`,
+            teamsSwitched: true
+          });
         }
 
         gameUpdates = {
@@ -458,14 +464,24 @@ export default function InteractiveStrikeZone({
         };
       }
 
-      // Advance batter if at-bat ended but teams didn't switch (use auto-determined result)
-      if (autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched) {
-        const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
-        onBatterAdvance(nextBatterIndex);
+      // Handle automatic batter advancement for walks and other at-bat ending results
+      if (autoResult && atBatEndingResults.includes(autoResult)) {
+        if (!teamsSwitched) {
+          const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
+          console.log(`Auto Game Logic - ${autoResult} advances batter:`, {
+            fromBatter: currentBatterIndex + 1,
+            toBatter: nextBatterIndex + 1,
+            batterName: currentLineup[nextBatterIndex]?.name || "Unknown"
+          });
+          onBatterAdvance(nextBatterIndex);
+        } else {
+          console.log("Auto Game Logic - Batter not advanced (teams switched)");
+        }
       }
 
       // Update game state if needed
       if (Object.keys(gameUpdates).length > 0) {
+        console.log("Auto Game Logic - Updating game state:", gameUpdates);
         await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
       }
     },
