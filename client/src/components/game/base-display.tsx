@@ -29,8 +29,8 @@ export default function BaseDisplay({ firstBase, secondBase, thirdBase }: BaseDi
             y="27"
             width="6"
             height="6"
-            fill={firstBase ? "#16a34a" : "currentColor"}
-            className={firstBase ? "fill-green-600" : "fill-current"}
+            fill={firstBase ? "#ea580c" : "currentColor"}
+            className={firstBase ? "fill-orange-600" : "fill-current"}
           />
           
           {/* Second Base */}
@@ -39,8 +39,8 @@ export default function BaseDisplay({ firstBase, secondBase, thirdBase }: BaseDi
             y="7"
             width="6"
             height="6"
-            fill={secondBase ? "#16a34a" : "currentColor"}
-            className={secondBase ? "fill-green-600" : "fill-current"}
+            fill={secondBase ? "#ea580c" : "currentColor"}
+            className={secondBase ? "fill-orange-600" : "fill-current"}
           />
           
           {/* Third Base */}
@@ -49,8 +49,8 @@ export default function BaseDisplay({ firstBase, secondBase, thirdBase }: BaseDi
             y="27"
             width="6"
             height="6"
-            fill={thirdBase ? "#16a34a" : "currentColor"}
-            className={thirdBase ? "fill-green-600" : "fill-current"}
+            fill={thirdBase ? "#ea580c" : "currentColor"}
+            className={thirdBase ? "fill-orange-600" : "fill-current"}
           />
         </svg>
       </div>
