@@ -1,11 +1,13 @@
-import { MailService } from '@sendgrid/mail';
+import Mailjet from 'node-mailjet';
 
-if (!process.env.SENDGRID_API_KEY) {
-  throw new Error("SENDGRID_API_KEY environment variable must be set");
+if (!process.env.MAILJET_API_KEY || !process.env.MAILJET_SECRET_KEY) {
+  throw new Error("MAILJET_API_KEY and MAILJET_SECRET_KEY environment variables must be set");
 }
 
-const mailService = new MailService();
-mailService.setApiKey(process.env.SENDGRID_API_KEY);
+const mailjet = new Mailjet({
+  apiKey: process.env.MAILJET_API_KEY,
+  apiSecret: process.env.MAILJET_SECRET_KEY
+});
 
 interface InvitationEmailParams {
   to: string;
@@ -81,20 +83,32 @@ PitchTrak - Comprehensive Baseball Team Management
 Track games, analyze performance, manage your team all in one place.
     `;
 
-    // Use a verified sender email - this should be configured in SendGrid
-    const senderEmail = process.env.SENDGRID_VERIFIED_SENDER || 'noreply@example.com';
+    // Use a verified sender email - this should be configured in Mailjet
+    const senderEmail = process.env.MAILJET_VERIFIED_SENDER || 'noreply@example.com';
+    const senderName = 'PitchTrak Team';
     
-    await mailService.send({
-      to: to,
-      from: senderEmail,
-      subject: subject,
-      text: textContent,
-      html: htmlContent,
+    await mailjet.post('send', { version: 'v3.1' }).request({
+      Messages: [
+        {
+          From: {
+            Email: senderEmail,
+            Name: senderName
+          },
+          To: [
+            {
+              Email: to
+            }
+          ],
+          Subject: subject,
+          TextPart: textContent,
+          HTMLPart: htmlContent
+        }
+      ]
     });
     
     return true;
   } catch (error) {
-    console.error('SendGrid email error:', error);
+    console.error('Mailjet email error:', error);
     return false;
   }
 }
