@@ -177,6 +177,29 @@ export default function Login() {
           <div className="w-64 h-64 border border-white transform rotate-45 opacity-20"></div>
         </div>
         
+        {/* Stadium Scoreboards */}
+        <div className="absolute top-12 right-16 border border-white opacity-20">
+          <div className="w-24 h-16 border border-white">
+            <div className="flex h-full">
+              <div className="w-1/2 border-r border-white"></div>
+              <div className="w-1/2"></div>
+            </div>
+            <div className="absolute top-2 left-2 w-2 h-2 bg-white rounded-full opacity-60"></div>
+            <div className="absolute top-2 right-2 w-2 h-2 bg-white rounded-full opacity-60"></div>
+          </div>
+        </div>
+        <div className="absolute bottom-16 left-12 border border-white opacity-15">
+          <div className="w-20 h-12 border border-white">
+            <div className="grid grid-cols-3 h-full">
+              <div className="border-r border-white"></div>
+              <div className="border-r border-white"></div>
+              <div className=""></div>
+            </div>
+            <div className="absolute top-1 left-1 w-1 h-1 bg-white rounded-full opacity-60"></div>
+            <div className="absolute top-1 right-1 w-1 h-1 bg-white rounded-full opacity-60"></div>
+          </div>
+        </div>
+        
         {/* Additional Baseball circles with seams */}
         <div className="absolute top-1/3 left-8 w-20 h-20 border border-white rounded-full">
           <div className="absolute inset-2 border-l border-white rounded-full transform rotate-45"></div>
