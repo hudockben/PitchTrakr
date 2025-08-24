@@ -617,7 +617,7 @@ export class DatabaseStorage implements IStorage {
       })
       .from(pitches)
       .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
-      .where(and(eq(atBats.gameId, gameId), sql`${pitches.location} IS NOT NULL`))
+      .where(eq(atBats.gameId, gameId))
       .groupBy(pitches.location);
 
     // Calculate pitch type percentages
