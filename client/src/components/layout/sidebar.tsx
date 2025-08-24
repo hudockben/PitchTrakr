@@ -1,8 +1,8 @@
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
 
-// Home Plate Icon Component
-function HomePlateIcon({ className }: { className?: string }) {
+// Baseball Icon Component  
+function BaseballIcon({ className }: { className?: string }) {
   return (
     <svg 
       width="20" 
@@ -11,8 +11,23 @@ function HomePlateIcon({ className }: { className?: string }) {
       fill="currentColor" 
       className={className}
     >
-      <path d="M12 2L20 8v6l-8 6-8-6V8l8-6z" />
-      <path d="M12 8L16 12H8L12 8z" fill="white" />
+      {/* Baseball circle */}
+      <circle cx="12" cy="12" r="10" fill="white" stroke="currentColor" strokeWidth="1"/>
+      
+      {/* Baseball stitches */}
+      <path 
+        d="M8 7.5 Q12 9, 16 7.5 M8 16.5 Q12 15, 16 16.5" 
+        stroke="currentColor" 
+        strokeWidth="1.5" 
+        fill="none" 
+        strokeLinecap="round"
+      />
+      <path 
+        d="M7.5 8 L8.5 7 M15.5 7 L16.5 8 M7.5 16 L8.5 17 M15.5 17 L16.5 16" 
+        stroke="currentColor" 
+        strokeWidth="1.5" 
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -41,7 +56,7 @@ export default function Sidebar() {
         data-testid="button-toggle-sidebar"
         title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
       >
-        <HomePlateIcon className={`transform transition-transform ${isCollapsed ? 'rotate-0' : 'rotate-180'}`} />
+        <BaseballIcon className={`transform transition-transform ${isCollapsed ? 'rotate-0' : 'rotate-180'}`} />
       </button>
 
       <div className={`${isCollapsed ? 'p-3' : 'p-6'} transition-all duration-300`}>
