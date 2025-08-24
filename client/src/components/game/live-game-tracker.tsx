@@ -249,7 +249,33 @@ export default function LiveGameTracker({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
-            Live Game Tracking
+            <div className="flex items-center gap-4">
+              <span>Live Game Tracking</span>
+              {/* Ball/Strike Count Display */}
+              {(() => {
+                // Get the current at-bat and its count
+                const currentLineup = getCurrentBattingLineup();
+                const currentBatter = currentLineup[currentBatterIndex];
+                const currentAtBat = gamePitches?.find((pitch: any) => 
+                  pitch.atBat?.batterName === currentBatter?.name && 
+                  (!pitch.atBat?.result || pitch.atBat?.result === "")
+                );
+                
+                const balls = currentAtBat?.atBat?.balls || 0;
+                const strikes = currentAtBat?.atBat?.strikes || 0;
+                
+                return (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
+                    <div className="text-center">
+                      <div className="text-2xl font-mono font-bold text-blue-900" data-testid="text-current-count">
+                        {balls}-{strikes}
+                      </div>
+                      <div className="text-xs text-blue-600">Ball - Strike</div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
             <span className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
               <i className="fas fa-circle text-xs mr-1"></i>Live
             </span>

@@ -470,6 +470,7 @@ export default function InteractiveStrikeZone({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] });
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId] }); // Invalidate current game state
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] }); // Invalidate pitches to refresh count
       queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
       queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "stats"] });
       
@@ -510,19 +511,6 @@ export default function InteractiveStrikeZone({
 
   return (
     <div className="space-y-4">
-      {/* Current Ball/Strike Count Display */}
-      <div className="flex items-center justify-center mb-4">
-        <div className="bg-blue-50 border border-blue-200 rounded-lg px-6 py-3">
-          <div className="text-center">
-            <div className="text-3xl font-mono font-bold text-blue-900" data-testid="text-live-count">
-              {currentCount.balls}-{currentCount.strikes}
-            </div>
-            <div className="text-sm text-blue-600 font-medium">Ball - Strike</div>
-            <div className="text-xs text-gray-500">Current Count</div>
-          </div>
-        </div>
-      </div>
-
       {/* Interactive Strike Zone - Same size as right side */}
       <div className="space-y-6">
         <div>
