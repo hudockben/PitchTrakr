@@ -96,6 +96,17 @@ export const games = pgTable("games", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const practiceSessions = pgTable("practice_sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  teamId: varchar("team_id").references(() => teams.id).notNull(),
+  title: varchar("title").notNull(),
+  description: text("description"),
+  sessionDate: timestamp("session_date").notNull(),
+  status: varchar("status", { enum: ["active", "completed"] }).default("active"),
+  participants: jsonb("participants"), // Array of player IDs/names participating
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const atBats = pgTable("at_bats", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   gameId: varchar("game_id").references(() => games.id).notNull(),
@@ -111,6 +122,19 @@ export const atBats = pgTable("at_bats", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const practiceAtBats = pgTable("practice_at_bats", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  practiceSessionId: varchar("practice_session_id").references(() => practiceSessions.id).notNull(),
+  batterId: varchar("batter_id").references(() => users.id), // nullable for guest batters
+  batterName: varchar("batter_name"), // for guest batter names
+  pitcherId: varchar("pitcher_id").references(() => users.id), // nullable for guest pitchers
+  pitcherName: varchar("pitcher_name"), // for guest pitcher names
+  scenario: varchar("scenario"), // "bullpen", "batting_practice", "scrimmage", etc.
+  result: varchar("result"), // "single", "strikeout", etc.
+  notes: text("notes"), // Coach notes about the at-bat
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const pitches = pgTable("pitches", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   atBatId: varchar("at_bat_id").references(() => atBats.id).notNull(),
@@ -120,6 +144,20 @@ export const pitches = pgTable("pitches", {
   location: varchar("location"), // strike zone (1-9) or coordinates
   umpireCall: varchar("umpire_call", { enum: ["strike", "ball", "foul", "in_play"] }).notNull(),
   result: varchar("result"), // "single", "strikeout", etc. if pitch ends at-bat
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const practicePitches = pgTable("practice_pitches", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  practiceAtBatId: varchar("practice_at_bat_id").references(() => practiceAtBats.id).notNull(),
+  pitchNumber: integer("pitch_number").notNull(), // sequence in at-bat
+  pitchType: varchar("pitch_type").notNull(), // "fastball", "slider", etc.
+  velocity: decimal("velocity", { precision: 4, scale: 1 }), // MPH
+  location: varchar("location"), // strike zone (1-9) or coordinates
+  umpireCall: varchar("umpire_call", { enum: ["strike", "ball", "foul", "in_play"] }).notNull(),
+  result: varchar("result"), // "single", "strikeout", etc. if pitch ends at-bat
+  quality: varchar("quality", { enum: ["excellent", "good", "average", "needs_work"] }), // Practice-specific rating
+  notes: text("notes"), // Coach feedback on the pitch
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -138,6 +176,7 @@ export const teamsRelations = relations(teams, ({ one, many }) => ({
   staff: many(teamStaff),
   staffInvitations: many(staffInvitations),
   games: many(games),
+  practiceSessions: many(practiceSessions),
 }));
 
 export const teamPlayersRelations = relations(teamPlayers, ({ one }) => ({
@@ -181,6 +220,14 @@ export const gamesRelations = relations(games, ({ one, many }) => ({
   atBats: many(atBats),
 }));
 
+export const practiceSessionsRelations = relations(practiceSessions, ({ one, many }) => ({
+  team: one(teams, {
+    fields: [practiceSessions.teamId],
+    references: [teams.id],
+  }),
+  practiceAtBats: many(practiceAtBats),
+}));
+
 export const atBatsRelations = relations(atBats, ({ one, many }) => ({
   game: one(games, {
     fields: [atBats.gameId],
@@ -206,6 +253,31 @@ export const pitchesRelations = relations(pitches, ({ one }) => ({
   }),
 }));
 
+export const practiceAtBatsRelations = relations(practiceAtBats, ({ one, many }) => ({
+  practiceSession: one(practiceSessions, {
+    fields: [practiceAtBats.practiceSessionId],
+    references: [practiceSessions.id],
+  }),
+  batter: one(users, {
+    fields: [practiceAtBats.batterId],
+    references: [users.id],
+    relationName: "practiceBatter",
+  }),
+  pitcher: one(users, {
+    fields: [practiceAtBats.pitcherId],
+    references: [users.id],
+    relationName: "practicePitcher",
+  }),
+  practicePitches: many(practicePitches),
+}));
+
+export const practicePitchesRelations = relations(practicePitches, ({ one }) => ({
+  practiceAtBat: one(practiceAtBats, {
+    fields: [practicePitches.practiceAtBatId],
+    references: [practiceAtBats.id],
+  }),
+}));
+
 // Insert schemas
 export const upsertUserSchema = createInsertSchema(users).omit({ 
   createdAt: true, 
@@ -228,6 +300,21 @@ export const insertAtBatSchema = createInsertSchema(atBats).omit({
 });
 
 export const insertPitchSchema = createInsertSchema(pitches).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+export const insertPracticeSessionSchema = createInsertSchema(practiceSessions).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+export const insertPracticeAtBatSchema = createInsertSchema(practiceAtBats).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+export const insertPracticePitchSchema = createInsertSchema(practicePitches).omit({ 
   id: true, 
   createdAt: true 
 });
@@ -264,3 +351,9 @@ export type TeamStaff = typeof teamStaff.$inferSelect;
 export type InsertTeamStaff = z.infer<typeof insertTeamStaffSchema>;
 export type StaffInvitation = typeof staffInvitations.$inferSelect;
 export type InsertStaffInvitation = z.infer<typeof insertStaffInvitationSchema>;
+export type PracticeSession = typeof practiceSessions.$inferSelect;
+export type InsertPracticeSession = z.infer<typeof insertPracticeSessionSchema>;
+export type PracticeAtBat = typeof practiceAtBats.$inferSelect;
+export type InsertPracticeAtBat = z.infer<typeof insertPracticeAtBatSchema>;
+export type PracticePitch = typeof practicePitches.$inferSelect;
+export type InsertPracticePitch = z.infer<typeof insertPracticePitchSchema>;

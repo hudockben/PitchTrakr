@@ -7,6 +7,9 @@ import {
   teamPlayers,
   teamStaff,
   staffInvitations,
+  practiceSessions,
+  practiceAtBats,
+  practicePitches,
   type User,
   type UpsertUser,
   type Team,
@@ -23,6 +26,12 @@ import {
   type InsertTeamStaff,
   type StaffInvitation,
   type InsertStaffInvitation,
+  type PracticeSession,
+  type InsertPracticeSession,
+  type PracticeAtBat,
+  type InsertPracticeAtBat,
+  type PracticePitch,
+  type InsertPracticePitch,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, count, avg, sql } from "drizzle-orm";
@@ -83,9 +92,28 @@ export interface IStorage {
   getPitchesByAtBat(atBatId: string): Promise<Pitch[]>;
   getPitchesByGame(gameId: string): Promise<Pitch[]>;
 
+  // Practice operations
+  createPracticeSession(practiceSession: InsertPracticeSession): Promise<PracticeSession>;
+  getPracticeSessionsByTeam(teamId: string): Promise<PracticeSession[]>;
+  getPracticeSession(id: string): Promise<PracticeSession | undefined>;
+  updatePracticeSession(id: string, updates: Partial<PracticeSession>): Promise<PracticeSession>;
+  deletePracticeSession(id: string): Promise<void>;
+  getActivePracticeSessions(teamId: string): Promise<PracticeSession[]>;
+
+  // Practice at-bat operations
+  createPracticeAtBat(practiceAtBat: InsertPracticeAtBat): Promise<PracticeAtBat>;
+  getPracticeAtBatsBySession(practiceSessionId: string): Promise<PracticeAtBat[]>;
+  updatePracticeAtBat(id: string, updates: Partial<PracticeAtBat>): Promise<PracticeAtBat>;
+
+  // Practice pitch operations
+  createPracticePitch(practicePitch: InsertPracticePitch): Promise<PracticePitch>;
+  getPracticePitchesByAtBat(practiceAtBatId: string): Promise<PracticePitch[]>;
+  getPracticePitchesBySession(practiceSessionId: string): Promise<PracticePitch[]>;
+
   // Analytics
   getTeamStats(teamId: string): Promise<any>;
   getPlayerStats(playerId: string): Promise<any>;
+  getPracticeSessionStats(practiceSessionId: string): Promise<any>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -769,6 +797,149 @@ export class DatabaseStorage implements IStorage {
     return {
       atBats: atBatsCount[0]?.count || 0,
       pitchesThrown: pitchesThrown[0]?.count || 0,
+    };
+  }
+
+  // Practice Session operations
+  async createPracticeSession(practiceSession: InsertPracticeSession): Promise<PracticeSession> {
+    const [newPracticeSession] = await db.insert(practiceSessions).values(practiceSession).returning();
+    return newPracticeSession;
+  }
+
+  async getPracticeSessionsByTeam(teamId: string): Promise<PracticeSession[]> {
+    return await db.select().from(practiceSessions).where(eq(practiceSessions.teamId, teamId)).orderBy(desc(practiceSessions.sessionDate));
+  }
+
+  async getPracticeSession(id: string): Promise<PracticeSession | undefined> {
+    const [practiceSession] = await db.select().from(practiceSessions).where(eq(practiceSessions.id, id));
+    return practiceSession;
+  }
+
+  async updatePracticeSession(id: string, updates: Partial<PracticeSession>): Promise<PracticeSession> {
+    const [updatedPracticeSession] = await db
+      .update(practiceSessions)
+      .set(updates)
+      .where(eq(practiceSessions.id, id))
+      .returning();
+    return updatedPracticeSession;
+  }
+
+  async deletePracticeSession(id: string): Promise<void> {
+    await db.delete(practiceSessions).where(eq(practiceSessions.id, id));
+  }
+
+  async getActivePracticeSessions(teamId: string): Promise<PracticeSession[]> {
+    return await db.select().from(practiceSessions).where(
+      and(eq(practiceSessions.teamId, teamId), eq(practiceSessions.status, "active"))
+    ).orderBy(desc(practiceSessions.sessionDate));
+  }
+
+  // Practice At-Bat operations
+  async createPracticeAtBat(practiceAtBat: InsertPracticeAtBat): Promise<PracticeAtBat> {
+    const [newPracticeAtBat] = await db.insert(practiceAtBats).values(practiceAtBat).returning();
+    return newPracticeAtBat;
+  }
+
+  async getPracticeAtBatsBySession(practiceSessionId: string): Promise<PracticeAtBat[]> {
+    return await db.select().from(practiceAtBats).where(eq(practiceAtBats.practiceSessionId, practiceSessionId)).orderBy(desc(practiceAtBats.createdAt));
+  }
+
+  async updatePracticeAtBat(id: string, updates: Partial<PracticeAtBat>): Promise<PracticeAtBat> {
+    const [updatedPracticeAtBat] = await db
+      .update(practiceAtBats)
+      .set(updates)
+      .where(eq(practiceAtBats.id, id))
+      .returning();
+    return updatedPracticeAtBat;
+  }
+
+  // Practice Pitch operations
+  async createPracticePitch(practicePitch: InsertPracticePitch): Promise<PracticePitch> {
+    const [newPracticePitch] = await db.insert(practicePitches).values(practicePitch).returning();
+    return newPracticePitch;
+  }
+
+  async getPracticePitchesByAtBat(practiceAtBatId: string): Promise<PracticePitch[]> {
+    return await db.select().from(practicePitches).where(eq(practicePitches.practiceAtBatId, practiceAtBatId)).orderBy(practicePitches.pitchNumber);
+  }
+
+  async getPracticePitchesBySession(practiceSessionId: string): Promise<PracticePitch[]> {
+    return await db
+      .select({
+        id: practicePitches.id,
+        practiceAtBatId: practicePitches.practiceAtBatId,
+        pitchNumber: practicePitches.pitchNumber,
+        pitchType: practicePitches.pitchType,
+        velocity: practicePitches.velocity,
+        location: practicePitches.location,
+        umpireCall: practicePitches.umpireCall,
+        result: practicePitches.result,
+        quality: practicePitches.quality,
+        notes: practicePitches.notes,
+        createdAt: practicePitches.createdAt,
+      })
+      .from(practicePitches)
+      .innerJoin(practiceAtBats, eq(practicePitches.practiceAtBatId, practiceAtBats.id))
+      .where(eq(practiceAtBats.practiceSessionId, practiceSessionId))
+      .orderBy(practiceAtBats.createdAt, practicePitches.pitchNumber);
+  }
+
+  async getPracticeSessionStats(practiceSessionId: string): Promise<any> {
+    const totalPitches = await db
+      .select({ count: count() })
+      .from(practicePitches)
+      .innerJoin(practiceAtBats, eq(practicePitches.practiceAtBatId, practiceAtBats.id))
+      .where(eq(practiceAtBats.practiceSessionId, practiceSessionId));
+
+    const pitchTypeBreakdown = await db
+      .select({
+        pitchType: practicePitches.pitchType,
+        count: count(),
+      })
+      .from(practicePitches)
+      .innerJoin(practiceAtBats, eq(practicePitches.practiceAtBatId, practiceAtBats.id))
+      .where(eq(practiceAtBats.practiceSessionId, practiceSessionId))
+      .groupBy(practicePitches.pitchType);
+
+    const strikePercentage = await db
+      .select({
+        strikes: count(sql`CASE WHEN ${practicePitches.umpireCall} = 'strike' THEN 1 END`),
+        total: count(),
+      })
+      .from(practicePitches)
+      .innerJoin(practiceAtBats, eq(practicePitches.practiceAtBatId, practiceAtBats.id))
+      .where(eq(practiceAtBats.practiceSessionId, practiceSessionId));
+
+    const qualityBreakdown = await db
+      .select({
+        quality: practicePitches.quality,
+        count: count(),
+      })
+      .from(practicePitches)
+      .innerJoin(practiceAtBats, eq(practicePitches.practiceAtBatId, practiceAtBats.id))
+      .where(and(
+        eq(practiceAtBats.practiceSessionId, practiceSessionId),
+        sql`${practicePitches.quality} IS NOT NULL`
+      ))
+      .groupBy(practicePitches.quality);
+
+    const totalPitchCount = Number(totalPitches[0]?.count || 0);
+    const pitchTypePercentages = pitchTypeBreakdown.reduce((acc, item) => {
+      const percentage = totalPitchCount > 0 ? (Number(item.count) / totalPitchCount) * 100 : 0;
+      acc[item.pitchType] = Math.round(percentage);
+      return acc;
+    }, {} as Record<string, number>);
+
+    return {
+      totalPitches: totalPitchCount,
+      pitchTypeBreakdown: pitchTypePercentages,
+      strikePercentage: strikePercentage[0]
+        ? (Number(strikePercentage[0].strikes) / Number(strikePercentage[0].total)) * 100
+        : 0,
+      qualityBreakdown: qualityBreakdown.reduce((acc, item) => {
+        acc[item.quality || 'unrated'] = Number(item.count);
+        return acc;
+      }, {} as Record<string, number>),
     };
   }
 }

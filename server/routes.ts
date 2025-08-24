@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertTeamSchema, insertGameSchema, insertAtBatSchema, insertPitchSchema, insertTeamPlayerSchema } from "@shared/schema";
+import { insertTeamSchema, insertGameSchema, insertAtBatSchema, insertPitchSchema, insertTeamPlayerSchema, insertPracticeSessionSchema, insertPracticeAtBatSchema, insertPracticePitchSchema } from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { sendStaffInvitationEmail } from "./emailService";
@@ -62,6 +62,146 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Practice Session routes
+  app.post('/api/practice-sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const practiceSessionData = insertPracticeSessionSchema.parse(req.body);
+      const practiceSession = await storage.createPracticeSession(practiceSessionData);
+      
+      broadcastToTeam(practiceSession.teamId, {
+        type: 'practice_session_created',
+        data: practiceSession
+      });
+      
+      res.json(practiceSession);
+    } catch (error) {
+      console.error("Error creating practice session:", error);
+      res.status(500).json({ message: "Failed to create practice session" });
+    }
+  });
+
+  app.get('/api/teams/:teamId/practice-sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const { teamId } = req.params;
+      const practiceSessions = await storage.getPracticeSessionsByTeam(teamId);
+      res.json(practiceSessions);
+    } catch (error) {
+      console.error("Error fetching practice sessions:", error);
+      res.status(500).json({ message: "Failed to fetch practice sessions" });
+    }
+  });
+
+  app.get('/api/teams/:teamId/practice-sessions/active', isAuthenticated, async (req: any, res) => {
+    try {
+      const { teamId } = req.params;
+      const activePracticeSessions = await storage.getActivePracticeSessions(teamId);
+      res.json(activePracticeSessions);
+    } catch (error) {
+      console.error("Error fetching active practice sessions:", error);
+      res.status(500).json({ message: "Failed to fetch active practice sessions" });
+    }
+  });
+
+  app.get('/api/practice-sessions/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const practiceSession = await storage.getPracticeSession(id);
+      if (!practiceSession) {
+        return res.status(404).json({ message: "Practice session not found" });
+      }
+      res.json(practiceSession);
+    } catch (error) {
+      console.error("Error fetching practice session:", error);
+      res.status(500).json({ message: "Failed to fetch practice session" });
+    }
+  });
+
+  app.patch('/api/practice-sessions/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const updates = req.body;
+      const updatedPracticeSession = await storage.updatePracticeSession(id, updates);
+      
+      broadcastToTeam(updatedPracticeSession.teamId, {
+        type: 'practice_session_updated',
+        data: updatedPracticeSession
+      });
+      
+      res.json(updatedPracticeSession);
+    } catch (error) {
+      console.error("Error updating practice session:", error);
+      res.status(500).json({ message: "Failed to update practice session" });
+    }
+  });
+
+  app.delete('/api/practice-sessions/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deletePracticeSession(id);
+      res.json({ message: "Practice session deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting practice session:", error);
+      res.status(500).json({ message: "Failed to delete practice session" });
+    }
+  });
+
+  app.get('/api/practice-sessions/:id/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const stats = await storage.getPracticeSessionStats(id);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching practice session stats:", error);
+      res.status(500).json({ message: "Failed to fetch practice session stats" });
+    }
+  });
+
+  // Practice At-Bat routes
+  app.post('/api/practice-at-bats', isAuthenticated, async (req: any, res) => {
+    try {
+      const practiceAtBatData = insertPracticeAtBatSchema.parse(req.body);
+      const practiceAtBat = await storage.createPracticeAtBat(practiceAtBatData);
+      res.json(practiceAtBat);
+    } catch (error) {
+      console.error("Error creating practice at-bat:", error);
+      res.status(500).json({ message: "Failed to create practice at-bat" });
+    }
+  });
+
+  app.get('/api/practice-sessions/:id/at-bats', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const practiceAtBats = await storage.getPracticeAtBatsBySession(id);
+      res.json(practiceAtBats);
+    } catch (error) {
+      console.error("Error fetching practice at-bats:", error);
+      res.status(500).json({ message: "Failed to fetch practice at-bats" });
+    }
+  });
+
+  // Practice Pitch routes
+  app.post('/api/practice-pitches', isAuthenticated, async (req: any, res) => {
+    try {
+      const practicePitchData = insertPracticePitchSchema.parse(req.body);
+      const practicePitch = await storage.createPracticePitch(practicePitchData);
+      res.json(practicePitch);
+    } catch (error) {
+      console.error("Error creating practice pitch:", error);
+      res.status(500).json({ message: "Failed to create practice pitch" });
+    }
+  });
+
+  app.get('/api/practice-sessions/:id/pitches', isAuthenticated, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const practicePitches = await storage.getPracticePitchesBySession(id);
+      res.json(practicePitches);
+    } catch (error) {
+      console.error("Error fetching practice pitches:", error);
+      res.status(500).json({ message: "Failed to fetch practice pitches" });
     }
   });
 
