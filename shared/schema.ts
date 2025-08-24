@@ -304,14 +304,13 @@ export const insertPitchSchema = createInsertSchema(pitches).omit({
   createdAt: true 
 });
 
-export const insertPracticeSessionSchema = createInsertSchema(practiceSessions).omit({ 
-  id: true, 
-  createdAt: true,
-  sessionDate: true 
-}).extend({
-  sessionDate: z.string().datetime().or(z.date()).transform((val) => 
-    typeof val === 'string' ? new Date(val) : val
-  )
+export const insertPracticeSessionSchema = z.object({
+  teamId: z.string(),
+  title: z.string(),
+  description: z.string().optional(),
+  sessionDate: z.string().transform((val) => new Date(val)),
+  status: z.enum(["active", "completed"]).optional(),
+  participants: z.any().optional()
 });
 
 export const insertPracticeAtBatSchema = createInsertSchema(practiceAtBats).omit({ 
