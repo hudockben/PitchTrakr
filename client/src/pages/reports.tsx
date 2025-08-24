@@ -176,8 +176,19 @@ export default function Reports() {
 
   // Helper function to get player name from ID
   const getPlayerName = (playerId: string) => {
+    // First try to find in team players
     const player = players?.find(p => p.playerId === playerId);
-    return player ? player.playerName : playerId; // Fallback to ID if not found
+    if (player && player.playerName) {
+      return player.playerName;
+    }
+    
+    // If not found and looks like a UUID, it's likely an opponent player
+    if (playerId && playerId.includes('-') && playerId.length > 20) {
+      return "Opponent Player";
+    }
+    
+    // Return the original value if it's already a readable name
+    return playerId;
   };
 
   const downloadExcel = async () => {
