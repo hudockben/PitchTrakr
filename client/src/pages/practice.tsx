@@ -226,7 +226,12 @@ export default function Practice() {
                           {format(new Date(session.sessionDate), "MMM d, yyyy 'at' h:mm a")}
                         </p>
                         <div className="flex gap-2">
-                          <Button size="sm" className="flex-1" data-testid={`button-track-pitches-${session.id}`}>
+                          <Button 
+                            size="sm" 
+                            className="flex-1" 
+                            onClick={() => window.location.href = `/practice/${session.id}/track`}
+                            data-testid={`button-track-pitches-${session.id}`}
+                          >
                             <i className="fas fa-crosshairs mr-2"></i>
                             Track Pitches
                           </Button>

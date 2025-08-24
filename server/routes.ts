@@ -157,6 +157,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Practice At-Bat routes
+  app.post('/api/practice-sessions/:practiceSessionId/at-bats', isAuthenticated, async (req: any, res) => {
+    try {
+      const { practiceSessionId } = req.params;
+      const practiceAtBatData = {
+        ...req.body,
+        practiceSessionId
+      };
+      
+      const practiceAtBat = await storage.createPracticeAtBat(practiceAtBatData);
+      res.json(practiceAtBat);
+    } catch (error) {
+      console.error("Error creating practice at-bat:", error);
+      res.status(500).json({ message: "Failed to create practice at-bat" });
+    }
+  });
+
+  // Practice Pitch routes  
+  app.post('/api/practice-at-bats/:practiceAtBatId/pitches', isAuthenticated, async (req: any, res) => {
+    try {
+      const { practiceAtBatId } = req.params;
+      const practicePitchData = {
+        ...req.body,
+        practiceAtBatId
+      };
+      
+      const practicePitch = await storage.createPracticePitch(practicePitchData);
+      res.json(practicePitch);
+    } catch (error) {
+      console.error("Error creating practice pitch:", error);
+      res.status(500).json({ message: "Failed to create practice pitch" });
+    }
+  });
+
   app.get('/api/practice-sessions/:id/stats', isAuthenticated, async (req: any, res) => {
     try {
       const { id } = req.params;
