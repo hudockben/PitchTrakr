@@ -391,11 +391,12 @@ export default function InteractiveStrikeZone({
             autoResult = "strikeout";
           }
         } else if (selectedCall === "foul") {
-          // Foul counts as strike unless already at 2 strikes
+          // Foul ball logic: adds strike ONLY if less than 2 strikes
           if (currentStrikes < 2) {
             currentStrikes += 1;
           }
-          // Note: foul with 2 strikes does NOT add a strike or end at-bat
+          // IMPORTANT: Foul with 2 strikes does NOT add a strike or end the at-bat
+          // The batter remains alive with 2 strikes (can't strikeout on a foul)
         }
         // "in_play" calls would typically have a manual result provided
       }
