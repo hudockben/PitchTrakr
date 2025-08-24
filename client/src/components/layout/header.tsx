@@ -133,7 +133,7 @@ export default function Header() {
               {/* Mobile Hamburger Button - Only visible on mobile/tablet */}
               <button
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="flex lg:hidden p-2 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                className="flex lg:hidden p-2 rounded-md text-baseball-green-600 hover:text-baseball-green-700 hover:bg-baseball-green-50"
                 data-testid="button-mobile-menu"
               >
                 <i className="fas fa-bars w-6 h-6"></i>
