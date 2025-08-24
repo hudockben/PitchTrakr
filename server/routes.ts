@@ -6,6 +6,7 @@ import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertTeamSchema, insertGameSchema, insertAtBatSchema, insertPitchSchema, insertTeamPlayerSchema, insertPracticeSessionSchema, insertPracticeAtBatSchema, insertPracticePitchSchema } from "@shared/schema";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 import { sendStaffInvitationEmail } from "./emailService";
 
 const loginSchema = z.object({
@@ -23,6 +24,15 @@ const registerSchema = z.object({
 
 const addPasswordSchema = z.object({
   email: z.string().email(),
+  password: z.string().min(6),
+});
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email(),
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string(),
   password: z.string().min(6),
 });
 
@@ -386,6 +396,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Add password error:", error);
       res.status(500).json({ message: "Failed to add password" });
+    }
+  });
+
+  // Email sending function (placeholder - uses console for now, replace with actual email service)
+  const sendPasswordResetEmail = async (email: string, token: string) => {
+    // In development, just log the reset link
+    const resetLink = `${process.env.NODE_ENV === 'production' ? 'https://' : 'http://'}${process.env.REPLIT_DOMAIN || 'localhost:5000'}/login?reset=${token}`;
+    console.log(`Password reset link for ${email}: ${resetLink}`);
+    
+    // TODO: Replace with actual email service (SendGrid/Mailjet)
+    // Example with SendGrid:
+    // const msg = {
+    //   to: email,
+    //   from: 'noreply@pitchtrakr.com',
+    //   subject: 'Reset Your PitchTrakr Password',
+    //   html: `Click <a href="${resetLink}">here</a> to reset your password. This link expires in 1 hour.`,
+    // };
+    // await sgMail.send(msg);
+  };
+
+  // Forgot password route
+  app.post('/api/auth/forgot-password', async (req, res) => {
+    try {
+      const { email } = forgotPasswordSchema.parse(req.body);
+      
+      // Check if user exists with local auth
+      const user = await storage.getUserByEmail(email);
+      if (!user || user.authMethod !== 'local') {
+        // Don't reveal if user exists for security
+        return res.json({ message: "If an account with that email exists, you will receive a password reset link." });
+      }
+
+      // Clean up expired tokens first
+      await storage.cleanExpiredPasswordResetTokens();
+
+      // Generate secure random token
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + 1); // Token expires in 1 hour
+
+      // Store token in database
+      await storage.createPasswordResetToken({
+        userId: user.id,
+        token: resetToken,
+        expiresAt,
+      });
+
+      // Send reset email
+      await sendPasswordResetEmail(email, resetToken);
+
+      res.json({ message: "If an account with that email exists, you will receive a password reset link." });
+    } catch (error) {
+      console.error("Forgot password error:", error);
+      res.status(500).json({ message: "Failed to process password reset request" });
+    }
+  });
+
+  // Reset password route
+  app.post('/api/auth/reset-password', async (req, res) => {
+    try {
+      const { token, password } = resetPasswordSchema.parse(req.body);
+
+      // Find valid token
+      const resetToken = await storage.getPasswordResetToken(token);
+      if (!resetToken || resetToken.usedAt || resetToken.expiresAt < new Date()) {
+        return res.status(400).json({ message: "Invalid or expired reset token" });
+      }
+
+      // Hash new password
+      const saltRounds = 12;
+      const passwordHash = await bcrypt.hash(password, saltRounds);
+
+      // Update user password
+      await storage.updateUserPassword(resetToken.userId, passwordHash);
+
+      // Mark token as used
+      await storage.markPasswordResetTokenAsUsed(resetToken.id);
+
+      res.json({ message: "Password reset successfully" });
+    } catch (error) {
+      console.error("Reset password error:", error);
+      res.status(500).json({ message: "Failed to reset password" });
     }
   });
 

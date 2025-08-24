@@ -10,6 +10,7 @@ import {
   practiceSessions,
   practiceAtBats,
   practicePitches,
+  passwordResetTokens,
   type User,
   type UpsertUser,
   type Team,
@@ -32,6 +33,8 @@ import {
   type InsertPracticeAtBat,
   type PracticePitch,
   type InsertPracticePitch,
+  type PasswordResetToken,
+  type InsertPasswordResetToken,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, count, avg, sql } from "drizzle-orm";
@@ -115,6 +118,13 @@ export interface IStorage {
   getTeamStats(teamId: string): Promise<any>;
   getPlayerStats(playerId: string): Promise<any>;
   getPracticeSessionStats(practiceSessionId: string): Promise<any>;
+  
+  // Password reset operations
+  createPasswordResetToken(data: InsertPasswordResetToken): Promise<PasswordResetToken>;
+  getPasswordResetToken(token: string): Promise<PasswordResetToken | undefined>;
+  markPasswordResetTokenAsUsed(tokenId: string): Promise<void>;
+  cleanExpiredPasswordResetTokens(): Promise<void>;
+  updateUserPassword(userId: string, passwordHash: string): Promise<User>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -947,6 +957,48 @@ export class DatabaseStorage implements IStorage {
         return acc;
       }, {} as Record<string, number>),
     };
+  }
+
+  // Password reset operations
+  async createPasswordResetToken(data: InsertPasswordResetToken): Promise<PasswordResetToken> {
+    const [token] = await db
+      .insert(passwordResetTokens)
+      .values(data)
+      .returning();
+    return token;
+  }
+
+  async getPasswordResetToken(token: string): Promise<PasswordResetToken | undefined> {
+    const [resetToken] = await db
+      .select()
+      .from(passwordResetTokens)
+      .where(eq(passwordResetTokens.token, token));
+    return resetToken;
+  }
+
+  async markPasswordResetTokenAsUsed(tokenId: string): Promise<void> {
+    await db
+      .update(passwordResetTokens)
+      .set({ usedAt: new Date() })
+      .where(eq(passwordResetTokens.id, tokenId));
+  }
+
+  async cleanExpiredPasswordResetTokens(): Promise<void> {
+    await db
+      .delete(passwordResetTokens)
+      .where(sql`${passwordResetTokens.expiresAt} < NOW()`);
+  }
+
+  async updateUserPassword(userId: string, passwordHash: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        passwordHash,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
   }
 }
 

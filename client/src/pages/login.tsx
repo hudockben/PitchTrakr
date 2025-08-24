@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,18 +28,45 @@ const registerSchema = z.object({
   path: ["confirmPassword"],
 });
 
+const forgotPasswordSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+});
+
+const resetPasswordSchema = z.object({
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  confirmPassword: z.string(),
+  token: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
 type LoginFormData = z.infer<typeof loginSchema>;
 type RegisterFormData = z.infer<typeof registerSchema>;
+type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
+type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 export default function Login() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("login");
   const [showAddPassword, setShowAddPassword] = useState(false);
   const [existingEmail, setExistingEmail] = useState("");
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [resetToken, setResetToken] = useState("");
   
-  // Extract invite token from URL
+  // Extract invite token and reset token from URL
   const urlParams = new URLSearchParams(window.location.search);
   const inviteToken = urlParams.get('invite');
+  const urlResetToken = urlParams.get('reset');
+  
+  // Check if we have a reset token in URL
+  useEffect(() => {
+    if (urlResetToken) {
+      setResetToken(urlResetToken);
+      setShowResetPassword(true);
+    }
+  }, [urlResetToken]);
 
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -57,6 +84,22 @@ export default function Login() {
       confirmPassword: "",
       firstName: "",
       lastName: "",
+    },
+  });
+
+  const forgotPasswordForm = useForm<ForgotPasswordFormData>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: {
+      email: "",
+    },
+  });
+
+  const resetPasswordForm = useForm<ResetPasswordFormData>({
+    resolver: zodResolver(resetPasswordSchema),
+    defaultValues: {
+      password: "",
+      confirmPassword: "",
+      token: resetToken,
     },
   });
 
@@ -141,6 +184,49 @@ export default function Login() {
     },
   });
 
+  const forgotPasswordMutation = useMutation({
+    mutationFn: async (data: ForgotPasswordFormData) => {
+      await apiRequest("POST", "/api/auth/forgot-password", data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Reset Email Sent",
+        description: "Check your email for password reset instructions.",
+      });
+      setShowForgotPassword(false);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to send reset email. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: async (data: ResetPasswordFormData) => {
+      await apiRequest("POST", "/api/auth/reset-password", data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Password Reset",
+        description: "Your password has been reset successfully. You can now sign in.",
+      });
+      setShowResetPassword(false);
+      setActiveTab("login");
+      // Clear URL params
+      window.history.replaceState({}, document.title, window.location.pathname);
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: "Failed to reset password. The link may be expired.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleLogin = (data: LoginFormData) => {
     loginMutation.mutate(data);
   };
@@ -151,6 +237,14 @@ export default function Login() {
 
   const handleAddPassword = (password: string) => {
     addPasswordMutation.mutate({ email: existingEmail, password });
+  };
+
+  const handleForgotPassword = (data: ForgotPasswordFormData) => {
+    forgotPasswordMutation.mutate(data);
+  };
+
+  const handleResetPassword = (data: ResetPasswordFormData) => {
+    resetPasswordMutation.mutate({ ...data, token: resetToken });
   };
 
   return (
@@ -235,18 +329,142 @@ export default function Login() {
             </div>
           </div>
           <CardTitle className="text-2xl font-bold text-gray-900 mb-2">
-            {inviteToken ? "Join Your Team" : "Welcome to PitchTrakr"}
+            {showResetPassword ? "Reset Your Password" :
+             showForgotPassword ? "Forgot Password" :
+             inviteToken ? "Join Your Team" : "Welcome to PitchTrakr"}
           </CardTitle>
           <p className="text-gray-600 text-sm leading-relaxed">
-            {inviteToken 
-              ? "Complete your registration to join the team and start tracking your games"
-              : "The complete baseball analytics platform for coaches and teams"
+            {showResetPassword ? "Enter your new password below" :
+             showForgotPassword ? "Enter your email to receive reset instructions" :
+             inviteToken 
+               ? "Complete your registration to join the team and start tracking your games"
+               : "The complete baseball analytics platform for coaches and teams"
             }
           </p>
         </CardHeader>
         <CardContent className="pt-0">
 
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
+          {showResetPassword ? (
+            <Form {...resetPasswordForm}>
+              <form onSubmit={resetPasswordForm.handleSubmit(handleResetPassword)} className="space-y-4">
+                <FormField
+                  control={resetPasswordForm.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-gray-700 font-medium">New Password</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="password"
+                          placeholder="Enter new password"
+                          data-testid="input-reset-password"
+                          className="h-11 border-gray-200 focus:border-baseball-green-500 focus:ring-baseball-green-500"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={resetPasswordForm.control}
+                  name="confirmPassword"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-gray-700 font-medium">Confirm New Password</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="password"
+                          placeholder="Confirm new password"
+                          data-testid="input-reset-confirm-password"
+                          className="h-11 border-gray-200 focus:border-baseball-green-500 focus:ring-baseball-green-500"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button
+                  type="submit"
+                  className="w-full h-11 bg-baseball-green-600 hover:bg-baseball-green-700 text-white font-medium shadow-lg hover:shadow-xl transition-all duration-200"
+                  disabled={resetPasswordMutation.isPending}
+                  data-testid="button-reset-password-submit"
+                >
+                  {resetPasswordMutation.isPending ? (
+                    <div className="flex items-center">
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
+                      Resetting Password...
+                    </div>
+                  ) : (
+                    "Reset Password"
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => {
+                    setShowResetPassword(false);
+                    setResetToken("");
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                  }}
+                  data-testid="button-cancel-reset"
+                >
+                  Back to Login
+                </Button>
+              </form>
+            </Form>
+          ) : showForgotPassword ? (
+            <Form {...forgotPasswordForm}>
+              <form onSubmit={forgotPasswordForm.handleSubmit(handleForgotPassword)} className="space-y-4">
+                <FormField
+                  control={forgotPasswordForm.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-gray-700 font-medium">Email Address</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="email"
+                          placeholder="Enter your email"
+                          data-testid="input-forgot-email"
+                          className="h-11 border-gray-200 focus:border-baseball-green-500 focus:ring-baseball-green-500"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <Button
+                  type="submit"
+                  className="w-full h-11 bg-baseball-green-600 hover:bg-baseball-green-700 text-white font-medium shadow-lg hover:shadow-xl transition-all duration-200"
+                  disabled={forgotPasswordMutation.isPending}
+                  data-testid="button-forgot-password-submit"
+                >
+                  {forgotPasswordMutation.isPending ? (
+                    <div className="flex items-center">
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
+                      Sending Reset Email...
+                    </div>
+                  ) : (
+                    "Send Reset Email"
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => setShowForgotPassword(false)}
+                  data-testid="button-cancel-forgot"
+                >
+                  Back to Login
+                </Button>
+              </form>
+            </Form>
+          ) : (
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-2 bg-baseball-green-100 p-1">
               <TabsTrigger 
                 value="login" 
@@ -322,6 +540,18 @@ export default function Login() {
                   </Button>
                 </form>
               </Form>
+              
+              {/* Forgot Password Link */}
+              <div className="text-center mt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowForgotPassword(true)}
+                  className="text-sm text-baseball-green-600 hover:text-baseball-green-700 underline"
+                  data-testid="link-forgot-password"
+                >
+                  Forgot your password?
+                </button>
+              </div>
             </TabsContent>
             
             <TabsContent value="register">
@@ -520,6 +750,7 @@ export default function Login() {
               )}
             </TabsContent>
           </Tabs>
+          )}
         </CardContent>
       </Card>
     </div>

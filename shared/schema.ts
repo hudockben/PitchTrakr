@@ -42,6 +42,15 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const passwordResetTokens = pgTable("password_reset_tokens", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  token: varchar("token").notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  usedAt: timestamp("used_at"),
+});
+
 export const teams = pgTable("teams", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: varchar("name").notNull(),
@@ -349,6 +358,12 @@ export const insertStaffInvitationSchema = createInsertSchema(staffInvitations).
   status: true 
 });
 
+export const insertPasswordResetTokenSchema = createInsertSchema(passwordResetTokens).omit({ 
+  id: true,
+  createdAt: true,
+  usedAt: true 
+});
+
 // Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -372,3 +387,5 @@ export type PracticeAtBat = typeof practiceAtBats.$inferSelect;
 export type InsertPracticeAtBat = z.infer<typeof insertPracticeAtBatSchema>;
 export type PracticePitch = typeof practicePitches.$inferSelect;
 export type InsertPracticePitch = z.infer<typeof insertPracticePitchSchema>;
+export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+export type InsertPasswordResetToken = z.infer<typeof insertPasswordResetTokenSchema>;
