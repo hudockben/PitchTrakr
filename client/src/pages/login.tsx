@@ -36,6 +36,10 @@ export default function Login() {
   const [activeTab, setActiveTab] = useState("login");
   const [showAddPassword, setShowAddPassword] = useState(false);
   const [existingEmail, setExistingEmail] = useState("");
+  
+  // Extract invite token from URL
+  const urlParams = new URLSearchParams(window.location.search);
+  const inviteToken = urlParams.get('invite');
 
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -80,7 +84,11 @@ export default function Login() {
   const registerMutation = useMutation({
     mutationFn: async (data: RegisterFormData) => {
       const { confirmPassword, ...registerData } = data;
-      await apiRequest("POST", "/api/auth/register", registerData);
+      // Include invite token if present
+      const payload = inviteToken 
+        ? { ...registerData, inviteToken }
+        : registerData;
+      await apiRequest("POST", "/api/auth/register", payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
@@ -153,8 +161,15 @@ export default function Login() {
             <i className="fas fa-baseball-ball text-baseball-green-600 text-3xl mr-2"></i>
             <h1 className="text-2xl font-bold text-gray-900">PitchTrak</h1>
           </div>
-          <CardTitle>Welcome to PitchTrak</CardTitle>
-          <p className="text-gray-600 text-sm">Track pitches, analyze performance, develop players</p>
+          <CardTitle>
+            {inviteToken ? "Complete Your Team Invitation" : "Welcome to PitchTrak"}
+          </CardTitle>
+          <p className="text-gray-600 text-sm">
+            {inviteToken 
+              ? "Create your account to join the team and get started"
+              : "Track pitches, analyze performance, develop players"
+            }
+          </p>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Replit Auth Option */}

@@ -15,11 +15,12 @@ interface InvitationEmailParams {
   role: string;
   inviterName?: string;
   expiresAt: Date;
+  invitationId: string;
 }
 
 export async function sendStaffInvitationEmail(params: InvitationEmailParams): Promise<boolean> {
   try {
-    const { to, teamName, role, inviterName, expiresAt } = params;
+    const { to, teamName, role, inviterName, expiresAt, invitationId } = params;
     
     const subject = `You're invited to join ${teamName} as ${role.replace('_', ' ')}`;
     

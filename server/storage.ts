@@ -275,6 +275,15 @@ export class DatabaseStorage implements IStorage {
       ));
   }
 
+  async getStaffInvitationById(invitationId: string): Promise<StaffInvitation | null> {
+    const [invitation] = await db
+      .select()
+      .from(staffInvitations)
+      .where(eq(staffInvitations.id, invitationId));
+
+    return invitation || null;
+  }
+
   async acceptStaffInvitation(invitationId: string, userId: string): Promise<TeamStaff> {
     // Get the invitation
     const [invitation] = await db

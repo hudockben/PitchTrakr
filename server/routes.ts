@@ -17,6 +17,7 @@ const registerSchema = z.object({
   password: z.string().min(6),
   firstName: z.string().min(1),
   lastName: z.string().min(1),
+  inviteToken: z.string().optional(),
 });
 
 const addPasswordSchema = z.object({
@@ -101,6 +102,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const pendingInvitations = await storage.getPendingInvitationsForEmail(email);
       for (const invitation of pendingInvitations) {
         await storage.acceptStaffInvitation(invitation.id, user.id);
+      }
+
+      // Check for invite token and auto-accept if provided
+      const inviteToken = req.body.inviteToken;
+      if (inviteToken) {
+        try {
+          const invitation = await storage.getStaffInvitationById(inviteToken);
+          if (invitation && invitation.status === 'pending') {
+            await storage.acceptStaffInvitation(invitation.id, user.id);
+            pendingInvitations.push(invitation); // Add to count
+          }
+        } catch (error) {
+          console.error('Error processing invite token:', error);
+          // Don't fail registration if invite token is invalid
+        }
       }
 
       // Set up session
@@ -308,6 +324,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           role,
           inviterName: inviter ? `${inviter.firstName} ${inviter.lastName}` : undefined,
           expiresAt: invitationData.expiresAt,
+          invitationId: invitation.id,
         });
         
         console.log(`Email invitation ${emailSent ? 'sent' : 'failed'} to ${email} for team ${team?.name}`);
