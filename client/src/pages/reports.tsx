@@ -176,7 +176,7 @@ export default function Reports() {
 
   // Helper function to get player name from ID
   const getPlayerName = (playerId: string) => {
-    const player = players?.find(p => p.id === playerId);
+    const player = players?.find(p => p.playerId === playerId);
     return player ? player.playerName : playerId; // Fallback to ID if not found
   };
 
