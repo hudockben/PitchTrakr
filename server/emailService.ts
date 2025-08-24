@@ -53,13 +53,13 @@ export async function sendStaffInvitationEmail(params: InvitationEmailParams): P
           </div>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="https://${process.env.REPLIT_DEV_DOMAIN}" style="background: #1e40af; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Access PitchTrak Signup →</a>
+            <a href="https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}" style="background: #1e40af; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Join ${teamName} →</a>
           </div>
           
           <div style="text-align: center; margin: 20px 0;">
             <p style="color: #374151; font-size: 14px;">
               <strong>Secure Link:</strong> <br>
-              <a href="https://${process.env.REPLIT_DEV_DOMAIN}" style="color: #1e40af; text-decoration: underline;">https://${process.env.REPLIT_DEV_DOMAIN}</a><br>
+              <a href="https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}" style="color: #1e40af; text-decoration: underline;">https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}</a><br>
               <span style="color: #6b7280; font-size: 12px;">(Hosted securely on Replit's platform)</span>
             </p>
           </div>
@@ -85,8 +85,8 @@ You're invited to join ${teamName}!
 ${inviterName ? `${inviterName} has` : 'You have been'} invited you to join ${teamName} as a ${role.replace('_', ' ').toUpperCase()} member.
 
 What's Next:
-1. Visit: https://${process.env.REPLIT_DEV_DOMAIN}
-2. Create your account using this email address: ${to}
+1. Visit: https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}
+2. Create your account (any email address is fine)
 3. You'll automatically be added to ${teamName} upon registration
 
 This invitation expires on ${expiresAt.toLocaleDateString()}
