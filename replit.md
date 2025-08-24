@@ -8,8 +8,8 @@ Preferred communication style: Simple, everyday language.
 
 # Planned Features
 
-## Simulated Game Mode
-Feature request for a "Simulated Game" mode designed for practices and bullpen sessions. This would allow coaches to track pitches during practice scenarios without creating an official game record, providing valuable training data and player development insights in a practice environment.
+## Practice Mode
+Feature request for a "Practice Mode" designed for practices and bullpen sessions. This would allow coaches to track pitches during practice scenarios without creating an official game record, providing valuable training data and player development insights in a practice environment.
 
 # System Architecture
 
