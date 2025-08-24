@@ -375,12 +375,6 @@ export default function InteractiveStrikeZone({
       let currentStrikes = latestAtBat.strikes || 0;
       let autoResult = selectedResult; // Start with manual result if provided
       
-      console.log("Auto Game Logic - Current counts before pitch:", {
-        atBatId: atBat.id,
-        currentBalls,
-        currentStrikes,
-        selectedCall
-      });
       
       // Update ball/strike counts based on umpire call (if no manual result)
       if (!autoResult || autoResult === "") {
@@ -417,13 +411,6 @@ export default function InteractiveStrikeZone({
         atBatUpdates.result = autoResult;
       }
       
-      console.log("Auto Game Logic - At-bat counts updated:", {
-        atBatId: atBat.id,
-        balls: `${latestAtBat.balls || 0} → ${currentBalls}`,
-        strikes: `${latestAtBat.strikes || 0} → ${currentStrikes}`,
-        autoResult,
-        selectedCall
-      });
       
       await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, atBatUpdates);
       
@@ -444,12 +431,6 @@ export default function InteractiveStrikeZone({
         let newHalfInning = game.halfInning || "top";
         let newInning = game.inning || 1;
 
-        console.log(`Auto Game Logic - ${autoResult} recorded:`, {
-          outsAdded: outsToAdd,
-          oldOuts: game.outs || 0,
-          newOuts: newOuts,
-          inning: `${newHalfInning} ${newInning}`
-        });
 
         // Check if side should change (3 outs)
         if (newOuts >= 3) {
@@ -462,10 +443,6 @@ export default function InteractiveStrikeZone({
             newInning += 1;
           }
           
-          console.log("Auto Game Logic - Side change triggered:", {
-            newInning: `${newHalfInning} ${newInning}`,
-            teamsSwitched: true
-          });
         }
 
         gameUpdates = {
@@ -479,20 +456,12 @@ export default function InteractiveStrikeZone({
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         if (!teamsSwitched) {
           const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
-          console.log(`Auto Game Logic - ${autoResult} advances batter:`, {
-            fromBatter: currentBatterIndex + 1,
-            toBatter: nextBatterIndex + 1,
-            batterName: currentLineup[nextBatterIndex]?.name || "Unknown"
-          });
           onBatterAdvance(nextBatterIndex);
-        } else {
-          console.log("Auto Game Logic - Batter not advanced (teams switched)");
         }
       }
 
       // Update game state if needed
       if (Object.keys(gameUpdates).length > 0) {
-        console.log("Auto Game Logic - Updating game state:", gameUpdates);
         await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
       }
     },
