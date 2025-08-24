@@ -12,22 +12,41 @@ function BaseballIcon({ className }: { className?: string }) {
       className={className}
     >
       {/* Baseball circle */}
-      <circle cx="12" cy="12" r="10" fill="white" stroke="currentColor" strokeWidth="1"/>
+      <circle cx="12" cy="12" r="10" fill="white" stroke="#d1d5db" strokeWidth="0.5"/>
       
-      {/* Baseball stitches */}
+      {/* Baseball seams - left curved seam */}
       <path 
-        d="M8 7.5 Q12 9, 16 7.5 M8 16.5 Q12 15, 16 16.5" 
-        stroke="currentColor" 
-        strokeWidth="1.5" 
+        d="M8.5 6.5 Q10.5 8.5, 8.5 10.5 Q10.5 12.5, 8.5 14.5 Q10.5 16.5, 8.5 18.5" 
+        stroke="#ef4444" 
+        strokeWidth="1.2" 
         fill="none" 
         strokeLinecap="round"
       />
+      
+      {/* Baseball seams - right curved seam */}
       <path 
-        d="M7.5 8 L8.5 7 M15.5 7 L16.5 8 M7.5 16 L8.5 17 M15.5 17 L16.5 16" 
-        stroke="currentColor" 
-        strokeWidth="1.5" 
+        d="M15.5 6.5 Q13.5 8.5, 15.5 10.5 Q13.5 12.5, 15.5 14.5 Q13.5 16.5, 15.5 18.5" 
+        stroke="#ef4444" 
+        strokeWidth="1.2" 
+        fill="none" 
         strokeLinecap="round"
       />
+      
+      {/* Individual stitch marks on left seam */}
+      <path d="M8.2 7.5 L8.8 7.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M8.2 9.5 L8.8 9.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M8.2 11.5 L8.8 11.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M8.2 13.5 L8.8 13.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M8.2 15.5 L8.8 15.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M8.2 17.5 L8.8 17.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      
+      {/* Individual stitch marks on right seam */}
+      <path d="M15.2 7.5 L15.8 7.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M15.2 9.5 L15.8 9.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M15.2 11.5 L15.8 11.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M15.2 13.5 L15.8 13.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M15.2 15.5 L15.8 15.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
+      <path d="M15.2 17.5 L15.8 17.5" stroke="#ef4444" strokeWidth="1" strokeLinecap="round"/>
     </svg>
   );
 }
