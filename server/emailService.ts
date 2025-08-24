@@ -31,28 +31,36 @@ export async function sendStaffInvitationEmail(params: InvitationEmailParams): P
         </div>
         
         <div style="padding: 20px; background: #f8fafc; border-radius: 10px; margin-bottom: 30px;">
-          <h2 style="color: #1e40af; margin-top: 0;">You're Invited to Join ${teamName}!</h2>
+          <h2 style="color: #1e40af; margin-top: 0;">Team Invitation for ${teamName}</h2>
           <p style="font-size: 16px; line-height: 1.6; color: #374151;">
-            ${inviterName ? `${inviterName} has` : 'You have been'} invited you to join <strong>${teamName}</strong> as a <strong>${role.replace('_', ' ').toUpperCase()}</strong> member.
+            ${inviterName ? `${inviterName} has` : 'You have been'} invited you to join <strong>${teamName}</strong> as a <strong>${role.replace('_', ' ').toUpperCase()}</strong> member on the PitchTrak platform.
           </p>
           
+          <div style="background: #e0f2fe; padding: 15px; border-radius: 8px; border-left: 4px solid #0369a1; margin: 20px 0;">
+            <p style="margin: 0; color: #0c4a6e; font-size: 14px;">
+              <strong>🔒 Legitimate Team Invitation</strong><br>
+              This email was sent through PitchTrak's official team management system. The link below takes you to the secure signup page hosted on Replit's platform.
+            </p>
+          </div>
+          
           <div style="background: white; padding: 20px; border-radius: 8px; border-left: 4px solid #1e40af; margin: 20px 0;">
-            <h3 style="margin-top: 0; color: #1e40af;">What's Next?</h3>
+            <h3 style="margin-top: 0; color: #1e40af;">How to Join:</h3>
             <ol style="color: #374151; line-height: 1.6;">
-              <li>Click the link below to create your PitchTrak account</li>
-              <li>Use the same email address (${to}) when signing up</li>
-              <li>You'll automatically be added to ${teamName} upon registration</li>
+              <li>Click the secure signup link below (hosted on Replit's platform)</li>
+              <li>Create your account using this email: ${to}</li>
+              <li>You'll automatically be added to ${teamName} after signup</li>
             </ol>
           </div>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="https://workspace.benhudock4.replit.app" style="background: #1e40af; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Join ${teamName} →</a>
+            <a href="https://workspace.benhudock4.replit.app" style="background: #1e40af; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Access PitchTrak Signup →</a>
           </div>
           
           <div style="text-align: center; margin: 20px 0;">
             <p style="color: #374151; font-size: 14px;">
-              If the button doesn't work, copy and paste this link: <br>
-              <a href="https://workspace.benhudock4.replit.app" style="color: #1e40af; text-decoration: underline;">https://workspace.benhudock4.replit.app</a>
+              <strong>Secure Link:</strong> <br>
+              <a href="https://workspace.benhudock4.replit.app" style="color: #1e40af; text-decoration: underline;">https://workspace.benhudock4.replit.app</a><br>
+              <span style="color: #6b7280; font-size: 12px;">(Hosted securely on Replit's platform)</span>
             </p>
           </div>
           
