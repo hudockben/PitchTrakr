@@ -159,10 +159,10 @@ export default function Login() {
         <CardHeader className="text-center">
           <div className="flex items-center justify-center mb-4">
             <i className="fas fa-baseball-ball text-baseball-green-600 text-3xl mr-2"></i>
-            <h1 className="text-2xl font-bold text-gray-900">PitchTrak</h1>
+            <h1 className="text-2xl font-bold text-gray-900">PitchTrakr</h1>
           </div>
           <CardTitle>
-            {inviteToken ? "Complete Your Team Invitation" : "Welcome to PitchTrak"}
+            {inviteToken ? "Complete Your Team Invitation" : "Welcome to PitchTrakr"}
           </CardTitle>
           <p className="text-gray-600 text-sm">
             {inviteToken 
