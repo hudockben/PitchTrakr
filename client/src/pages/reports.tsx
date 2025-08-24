@@ -354,122 +354,128 @@ export default function Reports() {
                       </CardHeader>
                       <CardContent>
                         {(() => {
-                          // Combine all pitch sequences for analysis
-                          const allSequences = [
-                            ...(gameStats.pitchSequences?.teamPitchers || []),
-                            ...(gameStats.pitchSequences?.teamHitters || [])
-                          ];
-                          
-                          if (allSequences.length === 0) return null;
-                          
-                          // Analyze first-pitch tendencies by inning
-                          const firstPitchByInning: Record<number, Record<string, number>> = {};
-                          const velocityByInning: Record<number, number[]> = {};
-                          const pitchesPerAtBatByInning: Record<number, number[]> = {};
-                          const countStrategies: Record<string, Record<string, number>> = { 
-                            '0-0': {}, '0-1': {}, '0-2': {}, '1-0': {}, '2-0': {}, '1-1': {}, '2-1': {}, '3-1': {} 
-                          };
-                          
-                          allSequences.forEach(atBat => {
-                            const inning = atBat.inning;
-                            
-                            // First pitch analysis
-                            if (atBat.pitches.length > 0) {
-                              const firstPitch = atBat.pitches[0];
-                              if (!firstPitchByInning[inning]) firstPitchByInning[inning] = {};
-                              firstPitchByInning[inning][firstPitch.pitchType] = (firstPitchByInning[inning][firstPitch.pitchType] || 0) + 1;
-                            }
-                            
-                            // Velocity analysis
-                            if (!velocityByInning[inning]) velocityByInning[inning] = [];
-                            atBat.pitches.forEach(pitch => {
-                              if (pitch.velocity) velocityByInning[inning].push(pitch.velocity);
-                            });
-                            
-                            // Pitches per at-bat
-                            if (!pitchesPerAtBatByInning[inning]) pitchesPerAtBatByInning[inning] = [];
-                            pitchesPerAtBatByInning[inning].push(atBat.pitches.length);
-                            
-                            // Count-specific analysis (simplified)
-                            let balls = 0, strikes = 0;
-                            for (let idx = 0; idx < atBat.pitches.length; idx++) {
-                              const pitch = atBat.pitches[idx];
-                              const count = `${balls}-${strikes}`;
-                              if (countStrategies[count] && idx < atBat.pitches.length - 1) { // Not the last pitch
-                                countStrategies[count][pitch.pitchType] = (countStrategies[count][pitch.pitchType] || 0) + 1;
+                          // Separate team and opponent data for distinct analysis
+                          const teamPitcherSequences = gameStats.pitchSequences?.teamPitchers || [];
+                          const teamHitterSequences = gameStats.pitchSequences?.teamHitters || [];
+
+                          if (teamPitcherSequences.length === 0 && teamHitterSequences.length === 0) {
+                            return (
+                              <div className="text-center py-8 text-gray-500">
+                                <i className="fas fa-chart-line text-3xl mb-2"></i>
+                                <p>No pitch data available for insights analysis.</p>
+                              </div>
+                            );
+                          }
+
+                          // Function to analyze patterns for a given set of sequences
+                          const analyzeSequences = (sequences: typeof teamPitcherSequences, label: string) => {
+                            const firstPitchByInning: Record<number, Record<string, number>> = {};
+                            const velocityByInning: Record<number, number[]> = {};
+                            const pitchesPerAtBatByInning: Record<number, number[]> = {};
+                            const countStrategies: Record<string, Record<string, number>> = { 
+                              '0-0': {}, '0-1': {}, '0-2': {}, '1-0': {}, '2-0': {}, '1-1': {}, '2-1': {}, '3-1': {} 
+                            };
+
+                            sequences.forEach(atBat => {
+                              const inning = atBat.inning;
+                              
+                              // First pitch analysis
+                              if (atBat.pitches.length > 0) {
+                                const firstPitch = atBat.pitches[0];
+                                if (!firstPitchByInning[inning]) firstPitchByInning[inning] = {};
+                                firstPitchByInning[inning][firstPitch.pitchType] = (firstPitchByInning[inning][firstPitch.pitchType] || 0) + 1;
                               }
                               
-                              // Update count
-                              if (pitch.umpireCall === 'ball') balls++;
-                              else if (pitch.umpireCall === 'strike' || pitch.umpireCall === 'foul') strikes++;
-                              else if (pitch.umpireCall === 'in_play') break; // At-bat ends
-                            }
-                          });
-                          
-                          // Calculate insights
-                          const insights = [];
-                          
-                          // First-pitch tendency insight
-                          const firstPitchTotals: Record<string, number> = {};
-                          Object.values(firstPitchByInning).forEach(inningData => {
-                            Object.entries(inningData).forEach(([pitchType, count]) => {
-                              firstPitchTotals[pitchType] = (firstPitchTotals[pitchType] || 0) + count;
+                              // Velocity analysis
+                              if (!velocityByInning[inning]) velocityByInning[inning] = [];
+                              atBat.pitches.forEach(pitch => {
+                                if (pitch.velocity) velocityByInning[inning].push(pitch.velocity);
+                              });
+                              
+                              // Pitches per at-bat
+                              if (!pitchesPerAtBatByInning[inning]) pitchesPerAtBatByInning[inning] = [];
+                              pitchesPerAtBatByInning[inning].push(atBat.pitches.length);
+                              
+                              // Count-specific analysis
+                              let balls = 0, strikes = 0;
+                              for (let idx = 0; idx < atBat.pitches.length; idx++) {
+                                const pitch = atBat.pitches[idx];
+                                const count = `${balls}-${strikes}`;
+                                if (countStrategies[count] && idx < atBat.pitches.length - 1) {
+                                  countStrategies[count][pitch.pitchType] = (countStrategies[count][pitch.pitchType] || 0) + 1;
+                                }
+                                
+                                // Update count
+                                if (pitch.umpireCall === 'ball') balls++;
+                                else if (pitch.umpireCall === 'strike' || pitch.umpireCall === 'foul') strikes++;
+                                else if (pitch.umpireCall === 'in_play') break;
+                              }
                             });
-                          });
-                          
-                          const mostCommonFirstPitch = Object.entries(firstPitchTotals)
-                            .sort(([,a], [,b]) => (b as number) - (a as number))[0];
-                          
-                          if (mostCommonFirstPitch) {
-                            const percentage = Math.round((mostCommonFirstPitch[1] / Object.values(firstPitchTotals).reduce((a, b) => a + b, 0)) * 100);
-                            insights.push({
-                              type: 'first-pitch',
-                              title: 'First-Pitch Tendency',
-                              content: `${percentage}% of first pitches were ${mostCommonFirstPitch[0]}s`,
-                              icon: 'fas fa-bullseye',
-                              color: percentage >= 50 ? 'text-orange-600' : 'text-blue-600'
+
+                            // Calculate insights for this group
+                            const insights = [];
+
+                            // First-pitch tendency insight
+                            const firstPitchTotals: Record<string, number> = {};
+                            Object.values(firstPitchByInning).forEach(inningData => {
+                              Object.entries(inningData).forEach(([pitchType, count]) => {
+                                firstPitchTotals[pitchType] = (firstPitchTotals[pitchType] || 0) + count;
+                              });
                             });
-                          }
-                          
-                          // Velocity trend insight
-                          const velocityTrends = Object.entries(velocityByInning)
-                            .filter(([, velocities]) => Array.isArray(velocities) && velocities.length > 0)
-                            .map(([inning, velocities]) => ({
-                              inning: parseInt(inning),
-                              avgVelocity: (velocities as number[]).reduce((a, b) => a + b, 0) / (velocities as number[]).length
-                            }))
-                            .sort((a, b) => a.inning - b.inning);
-                          
-                          if (velocityTrends.length >= 3) {
-                            const firstThird = velocityTrends.slice(0, Math.ceil(velocityTrends.length / 3));
-                            const lastThird = velocityTrends.slice(-Math.ceil(velocityTrends.length / 3));
-                            
-                            const firstAvg = firstThird.reduce((sum, data) => sum + data.avgVelocity, 0) / firstThird.length;
-                            const lastAvg = lastThird.reduce((sum, data) => sum + data.avgVelocity, 0) / lastThird.length;
-                            const velocityDiff = lastAvg - firstAvg;
-                            
-                            if (Math.abs(velocityDiff) >= 1) {
+
+                            const mostCommonFirstPitch = Object.entries(firstPitchTotals)
+                              .sort(([,a], [,b]) => (b as number) - (a as number))[0];
+
+                            if (mostCommonFirstPitch) {
+                              const percentage = Math.round((mostCommonFirstPitch[1] / Object.values(firstPitchTotals).reduce((a, b) => a + b, 0)) * 100);
                               insights.push({
-                                type: 'velocity',
-                                title: 'Velocity Trend',
-                                content: `Average velocity ${velocityDiff > 0 ? 'increased' : 'decreased'} by ${Math.abs(velocityDiff).toFixed(1)} mph from early to late innings`,
-                                icon: velocityDiff > 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down',
-                                color: velocityDiff > 0 ? 'text-green-600' : 'text-red-600'
+                                type: 'first-pitch',
+                                title: 'First-Pitch Tendency',
+                                content: `${percentage}% of first pitches were ${mostCommonFirstPitch[0]}s`,
+                                icon: 'fas fa-bullseye',
+                                color: percentage >= 50 ? 'text-orange-600' : 'text-blue-600'
                               });
                             }
-                          }
-                          
-                          // Efficiency trend
-                          const efficiencyTrends = Object.entries(pitchesPerAtBatByInning)
-                            .map(([inning, pitchCounts]) => ({
-                              inning: parseInt(inning),
-                              avgPitches: (pitchCounts as number[]).reduce((a, b) => a + b, 0) / (pitchCounts as number[]).length
-                            }))
-                            .sort((a, b) => a.inning - b.inning);
-                          
-                          if (efficiencyTrends.length >= 3) {
-                            const firstInnings = efficiencyTrends.slice(0, 3);
-                            const laterInnings = efficiencyTrends.slice(3);
+
+                            // Velocity trend insight
+                            const velocityTrends = Object.entries(velocityByInning)
+                              .filter(([, velocities]) => Array.isArray(velocities) && velocities.length > 0)
+                              .map(([inning, velocities]) => ({
+                                inning: parseInt(inning),
+                                avgVelocity: (velocities as number[]).reduce((a, b) => a + b, 0) / (velocities as number[]).length
+                              }))
+                              .sort((a, b) => a.inning - b.inning);
+
+                            if (velocityTrends.length >= 3) {
+                              const firstThird = velocityTrends.slice(0, Math.ceil(velocityTrends.length / 3));
+                              const lastThird = velocityTrends.slice(-Math.ceil(velocityTrends.length / 3));
+                              
+                              const firstAvg = firstThird.reduce((sum, data) => sum + data.avgVelocity, 0) / firstThird.length;
+                              const lastAvg = lastThird.reduce((sum, data) => sum + data.avgVelocity, 0) / lastThird.length;
+                              const velocityDiff = lastAvg - firstAvg;
+                              
+                              if (Math.abs(velocityDiff) >= 1) {
+                                insights.push({
+                                  type: 'velocity',
+                                  title: 'Velocity Trend',
+                                  content: `Average velocity ${velocityDiff > 0 ? 'increased' : 'decreased'} by ${Math.abs(velocityDiff).toFixed(1)} mph from early to late innings`,
+                                  icon: velocityDiff > 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down',
+                                  color: velocityDiff > 0 ? 'text-green-600' : 'text-red-600'
+                                });
+                              }
+                            }
+
+                            // Efficiency trend
+                            const efficiencyTrends = Object.entries(pitchesPerAtBatByInning)
+                              .map(([inning, pitchCounts]) => ({
+                                inning: parseInt(inning),
+                                avgPitches: (pitchCounts as number[]).reduce((a, b) => a + b, 0) / (pitchCounts as number[]).length
+                              }))
+                              .sort((a, b) => a.inning - b.inning);
+                            
+                            if (efficiencyTrends.length >= 3) {
+                              const firstInnings = efficiencyTrends.slice(0, 3);
+                              const laterInnings = efficiencyTrends.slice(3);
                             
                             if (laterInnings.length > 0) {
                               const firstAvg = firstInnings.reduce((sum, data) => sum + data.avgPitches, 0) / firstInnings.length;
@@ -488,58 +494,144 @@ export default function Reports() {
                             }
                           }
                           
-                          // Count strategy insight
-                          const countInsights = Object.entries(countStrategies)
-                            .filter(([, strategies]) => Object.keys(strategies as Record<string, number>).length > 0)
-                            .map(([count, strategies]) => {
-                              const strategiesObj = strategies as Record<string, number>;
-                              const total = Object.values(strategiesObj).reduce((a, b) => a + b, 0);
-                              const dominant = Object.entries(strategiesObj)
-                                .sort(([,a], [,b]) => b - a)[0];
-                              return {
-                                count,
-                                dominantPitch: dominant[0],
-                                percentage: Math.round((dominant[1] / total) * 100),
-                                total
-                              };
-                            })
-                            .filter(item => item.percentage >= 60 && item.total >= 3);
+                            // Count strategy insight
+                            const countInsights = Object.entries(countStrategies)
+                              .filter(([, strategies]) => Object.keys(strategies as Record<string, number>).length > 0)
+                              .map(([count, strategies]) => {
+                                const strategiesObj = strategies as Record<string, number>;
+                                const total = Object.values(strategiesObj).reduce((a, b) => a + b, 0);
+                                const dominant = Object.entries(strategiesObj)
+                                  .sort(([,a], [,b]) => b - a)[0];
+                                return {
+                                  count,
+                                  dominantPitch: dominant[0],
+                                  percentage: Math.round((dominant[1] / total) * 100),
+                                  total
+                                };
+                              })
+                              .filter(item => item.percentage >= 60 && item.total >= 3);
+                            
+                            if (countInsights.length > 0) {
+                              const strongestPattern = countInsights.sort((a, b) => b.percentage - a.percentage)[0];
+                              insights.push({
+                                type: 'count-strategy',
+                                title: 'Count Strategy',
+                                content: `In ${strongestPattern.count} counts, ${strongestPattern.percentage}% of pitches were ${strongestPattern.dominantPitch}s`,
+                                icon: 'fas fa-chess',
+                                color: 'text-purple-600'
+                              });
+                            }
+
+                            return insights;
+                          };
+
+                          // Analyze team pitching (vs opponent hitters)
+                          const teamPitchingAnalysis = analyzeSequences(teamPitcherSequences, "Our Pitching");
                           
-                          if (countInsights.length > 0) {
-                            const strongestPattern = countInsights.sort((a, b) => b.percentage - a.percentage)[0];
-                            insights.push({
-                              type: 'count-strategy',
-                              title: 'Count Strategy',
-                              content: `In ${strongestPattern.count} counts, ${strongestPattern.percentage}% of pitches were ${strongestPattern.dominantPitch}s`,
-                              icon: 'fas fa-chess',
-                              color: 'text-purple-600'
-                            });
-                          }
-                          
+                          // Analyze team hitting (vs opponent pitchers)  
+                          const teamHittingAnalysis = analyzeSequences(teamHitterSequences, "Opponent Pitching");
+
                           return (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              {insights.map((insight, index) => (
-                                <div key={index} className="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-4 border border-gray-200">
-                                  <div className="flex items-start space-x-3">
-                                    <div className={`${insight.color} text-lg`}>
-                                      <i className={insight.icon}></i>
+                            <div className="space-y-6">
+                              {/* Team Analysis Sections */}
+                              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                {/* Our Team Pitching Insights */}
+                                {teamPitcherSequences.length > 0 && (
+                                  <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 border border-green-200">
+                                    <div className="flex items-center mb-3">
+                                      <i className="fas fa-baseball-ball text-green-600 mr-2"></i>
+                                      <h4 className="font-semibold text-green-800">Our Pitching Analysis</h4>
                                     </div>
-                                    <div>
-                                      <h5 className="font-semibold text-gray-900 text-sm mb-1">
-                                        {insight.title}
-                                      </h5>
-                                      <p className="text-sm text-gray-700">
-                                        {insight.content}
-                                      </p>
+                                    <div className="space-y-3">
+                                      {teamPitchingAnalysis.map((insight, index) => (
+                                        <div key={index} className="bg-white rounded-lg p-3 border border-green-100">
+                                          <div className="flex items-start space-x-3">
+                                            <div className={`${insight.color} text-lg flex-shrink-0`}>
+                                              <i className={insight.icon}></i>
+                                            </div>
+                                            <div className="min-w-0">
+                                              <h5 className="font-semibold text-gray-900 text-sm mb-1">
+                                                {insight.title}
+                                              </h5>
+                                              <p className="text-sm text-gray-700">
+                                                {insight.content}
+                                              </p>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      ))}
+                                      {teamPitchingAnalysis.length === 0 && (
+                                        <p className="text-sm text-green-700">No significant patterns detected in our pitching data.</p>
+                                      )}
                                     </div>
                                   </div>
+                                )}
+
+                                {/* Opponent Pitching Insights */}
+                                {teamHitterSequences.length > 0 && (
+                                  <div className="bg-gradient-to-r from-red-50 to-rose-50 rounded-lg p-4 border border-red-200">
+                                    <div className="flex items-center mb-3">
+                                      <i className="fas fa-crosshairs text-red-600 mr-2"></i>
+                                      <h4 className="font-semibold text-red-800">Opponent Pitching Analysis</h4>
+                                    </div>
+                                    <div className="space-y-3">
+                                      {teamHittingAnalysis.map((insight, index) => (
+                                        <div key={index} className="bg-white rounded-lg p-3 border border-red-100">
+                                          <div className="flex items-start space-x-3">
+                                            <div className={`${insight.color} text-lg flex-shrink-0`}>
+                                              <i className={insight.icon}></i>
+                                            </div>
+                                            <div className="min-w-0">
+                                              <h5 className="font-semibold text-gray-900 text-sm mb-1">
+                                                {insight.title}
+                                              </h5>
+                                              <p className="text-sm text-gray-700">
+                                                {insight.content}
+                                              </p>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      ))}
+                                      {teamHittingAnalysis.length === 0 && (
+                                        <p className="text-sm text-red-700">No significant patterns detected in opponent pitching data.</p>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Game Overview */}
+                              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-200">
+                                <h4 className="font-semibold text-blue-800 mb-3 flex items-center">
+                                  <i className="fas fa-chart-bar mr-2"></i>
+                                  Post-Game Analysis Summary
+                                </h4>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                                  <div>
+                                    <div className="text-lg font-bold text-blue-600">{teamPitcherSequences.length + teamHitterSequences.length}</div>
+                                    <div className="text-xs text-gray-600">Total At-Bats</div>
+                                  </div>
+                                  <div>
+                                    <div className="text-lg font-bold text-blue-600">
+                                      {teamPitcherSequences.reduce((sum, ab) => sum + ab.pitches.length, 0) + teamHitterSequences.reduce((sum, ab) => sum + ab.pitches.length, 0)}
+                                    </div>
+                                    <div className="text-xs text-gray-600">Total Pitches</div>
+                                  </div>
+                                  <div>
+                                    <div className="text-lg font-bold text-blue-600">{teamPitchingAnalysis.length}</div>
+                                    <div className="text-xs text-gray-600">Our Insights</div>
+                                  </div>
+                                  <div>
+                                    <div className="text-lg font-bold text-blue-600">{teamHittingAnalysis.length}</div>
+                                    <div className="text-xs text-gray-600">Opponent Insights</div>
+                                  </div>
                                 </div>
-                              ))}
-                              
-                              {insights.length === 0 && (
-                                <div className="col-span-full text-center py-8 text-gray-500">
+                              </div>
+
+                              {teamPitcherSequences.length === 0 && teamHitterSequences.length === 0 && (
+                                <div className="text-center py-8 text-gray-500">
                                   <i className="fas fa-search text-3xl mb-2"></i>
-                                  <p>Not enough data to generate insights. Log more pitches to see trends!</p>
+                                  <p>Not enough data to generate insights. Need more detailed pitch sequence data!</p>
                                 </div>
                               )}
                             </div>
