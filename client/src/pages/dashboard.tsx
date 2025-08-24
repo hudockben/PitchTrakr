@@ -8,6 +8,7 @@ import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
 import LiveGameTracker from "@/components/game/live-game-tracker";
 import StrikeZoneHeatmap from "@/components/analytics/strike-zone-heatmap";
+import LiveGameInsights from "@/components/game/live-game-insights";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Game } from "@shared/schema";
 
@@ -207,6 +208,22 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
             </div>
+
+            {/* Live Game Insights Section */}
+            {liveGames?.[0] && (
+              <Card className="mb-8">
+                <CardHeader>
+                  <CardTitle>
+                    <i className="fas fa-brain mr-2 text-blue-600"></i>
+                    Live Game Insights & Trends
+                  </CardTitle>
+                  <p className="text-sm text-gray-600 mt-1">Real-time patterns and strategic insights from the current game</p>
+                </CardHeader>
+                <CardContent>
+                  <LiveGameInsights gameId={liveGames[0].id} />
+                </CardContent>
+              </Card>
+            )}
           </div>
         </main>
       </div>
