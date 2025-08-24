@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
+import pitchtrakrLogo from "@/assets/pitchtrakr-logo.png";
 
 export default function Landing() {
   return (
@@ -7,8 +8,7 @@ export default function Landing() {
       <div className="max-w-4xl mx-auto px-4 text-center">
         <div className="mb-8">
           <div className="flex items-center justify-center mb-6">
-            <i className="fas fa-baseball-ball text-baseball-green-600 text-6xl mr-4"></i>
-            <h1 className="text-6xl font-bold text-gray-900">PitchTrakr</h1>
+            <img src={pitchtrakrLogo} alt="PitchTrakr" className="h-24" />
           </div>
           <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
             The complete pitch-by-pitch tracking and insights platform for baseball and softball teams. 

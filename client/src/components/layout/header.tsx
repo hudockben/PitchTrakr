@@ -2,6 +2,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "wouter";
 import TeamSelector from "@/components/TeamSelector";
+import pitchtrakrLogo from "@/assets/pitchtrakr-logo.png";
 
 export default function Header() {
   const { user } = useAuth();
@@ -26,9 +27,8 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           <div className="flex items-center space-x-4">
-            <Link href="/" className="flex items-center space-x-2" data-testid="link-home">
-              <i className="fas fa-baseball-ball text-baseball-green-600 text-2xl"></i>
-              <span className="text-xl font-bold text-gray-900">PitchTrakr</span>
+            <Link href="/" className="flex items-center" data-testid="link-home">
+              <img src={pitchtrakrLogo} alt="PitchTrakr" className="h-10" />
             </Link>
             <nav className="hidden md:flex space-x-6 ml-8">
               <Link href="/" className={`pb-2 font-medium ${
