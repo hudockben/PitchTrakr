@@ -367,12 +367,8 @@ export default function InteractiveStrikeZone({
       await apiRequest("POST", "/api/pitches", pitchData);
 
       // **AUTOMATIC GAME LOGIC - Update ball/strike counts and auto-determine results**
-      // First, fetch the most current at-bat data to get the latest count
-      const currentAtBatResponse = await apiRequest("GET", `/api/at-bats/${atBat.id}`);
-      const currentAtBatData = await currentAtBatResponse.json();
-      
-      let currentBalls = currentAtBatData.balls || 0;
-      let currentStrikes = currentAtBatData.strikes || 0;
+      let currentBalls = atBat.balls || 0;
+      let currentStrikes = atBat.strikes || 0;
       let autoResult = selectedResult; // Start with manual result if provided
       
       // Update ball/strike counts based on umpire call (if no manual result)
@@ -414,8 +410,6 @@ export default function InteractiveStrikeZone({
         atBatId: atBat.id,
         originalBalls: atBat.balls || 0,
         originalStrikes: atBat.strikes || 0,
-        fetchedBalls: currentAtBatData.balls || 0,
-        fetchedStrikes: currentAtBatData.strikes || 0,
         newBalls: currentBalls,
         newStrikes: currentStrikes,
         autoResult,
@@ -476,11 +470,15 @@ export default function InteractiveStrikeZone({
       }
     },
     onSuccess: () => {
+      // Force refresh all data immediately
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] });
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId] }); // Invalidate current game state
-      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] }); // Invalidate pitches to refresh count
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId] });
       queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
       queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "stats"] });
+      
+      // Force immediate refetch of pitches data
+      queryClient.refetchQueries({ queryKey: ["/api/games", gameId, "pitches"] });
       
       toast({
         title: "Success",
