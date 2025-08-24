@@ -367,9 +367,20 @@ export default function InteractiveStrikeZone({
       await apiRequest("POST", "/api/pitches", pitchData);
 
       // **AUTOMATIC GAME LOGIC - Update ball/strike counts and auto-determine results**
-      let currentBalls = atBat.balls || 0;
-      let currentStrikes = atBat.strikes || 0;
+      // Get the LATEST at-bat data to ensure we have current balls/strikes
+      const latestAtBatResponse = await apiRequest("GET", `/api/at-bats/${atBat.id}`);
+      const latestAtBat = await latestAtBatResponse.json();
+      
+      let currentBalls = latestAtBat.balls || 0;
+      let currentStrikes = latestAtBat.strikes || 0;
       let autoResult = selectedResult; // Start with manual result if provided
+      
+      console.log("Auto Game Logic - Current counts before pitch:", {
+        atBatId: atBat.id,
+        currentBalls,
+        currentStrikes,
+        selectedCall
+      });
       
       // Update ball/strike counts based on umpire call (if no manual result)
       if (!autoResult || autoResult === "") {
@@ -408,8 +419,8 @@ export default function InteractiveStrikeZone({
       
       console.log("Auto Game Logic - At-bat counts updated:", {
         atBatId: atBat.id,
-        balls: `${atBat.balls || 0} → ${currentBalls}`,
-        strikes: `${atBat.strikes || 0} → ${currentStrikes}`,
+        balls: `${latestAtBat.balls || 0} → ${currentBalls}`,
+        strikes: `${latestAtBat.strikes || 0} → ${currentStrikes}`,
         autoResult,
         selectedCall
       });
