@@ -85,6 +85,7 @@ export interface IStorage {
   // At-bat operations
   createAtBat(atBat: InsertAtBat): Promise<AtBat>;
   getAtBatsByGame(gameId: string): Promise<AtBat[]>;
+  getAtBatById(id: string): Promise<AtBat | undefined>;
   updateAtBat(id: string, updates: Partial<AtBat>): Promise<AtBat>;
 
   // Pitch operations
@@ -436,6 +437,11 @@ export class DatabaseStorage implements IStorage {
       .from(atBats)
       .where(eq(atBats.gameId, gameId))
       .orderBy(atBats.createdAt);
+  }
+
+  async getAtBatById(id: string): Promise<AtBat | undefined> {
+    const [atBat] = await db.select().from(atBats).where(eq(atBats.id, id));
+    return atBat;
   }
 
   async updateAtBat(id: string, updates: Partial<AtBat>): Promise<AtBat> {

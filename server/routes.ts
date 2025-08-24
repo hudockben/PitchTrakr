@@ -752,6 +752,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get a single at-bat by ID
+  app.get('/api/at-bats/:atBatId', isAuthenticated, async (req, res) => {
+    try {
+      const atBat = await storage.getAtBatById(req.params.atBatId);
+      if (!atBat) {
+        return res.status(404).json({ message: "At-bat not found" });
+      }
+      res.json(atBat);
+    } catch (error) {
+      console.error("Error fetching at-bat:", error);
+      res.status(500).json({ message: "Failed to fetch at-bat" });
+    }
+  });
+
   app.patch('/api/at-bats/:id', isAuthenticated, async (req, res) => {
     try {
       const updates = req.body;
