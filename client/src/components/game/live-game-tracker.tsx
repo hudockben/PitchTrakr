@@ -249,33 +249,7 @@ export default function LiveGameTracker({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <span>Live Game Tracking</span>
-              {/* Ball/Strike Count Display */}
-              {(() => {
-                // Get the current at-bat and its count
-                const currentLineup = getCurrentBattingLineup();
-                const currentBatter = currentLineup[currentBatterIndex];
-                const currentAtBat = gamePitches?.find((pitch: any) => 
-                  pitch.atBat?.batterName === currentBatter?.name && 
-                  (!pitch.atBat?.result || pitch.atBat?.result === "")
-                );
-                
-                const balls = currentAtBat?.atBat?.balls || 0;
-                const strikes = currentAtBat?.atBat?.strikes || 0;
-                
-                return (
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2">
-                    <div className="text-center">
-                      <div className="text-2xl font-mono font-bold text-blue-900" data-testid="text-current-count">
-                        {balls}-{strikes}
-                      </div>
-                      <div className="text-xs text-blue-600">Ball - Strike</div>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
+            Live Game Tracking
             <span className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
               <i className="fas fa-circle text-xs mr-1"></i>Live
             </span>
@@ -293,7 +267,7 @@ export default function LiveGameTracker({
 
           {/* Game Status Info */}
           <div className="bg-gray-50 rounded-lg p-4">
-            <div className="grid grid-cols-2 gap-4 text-sm">
+            <div className="grid grid-cols-3 gap-4 text-sm">
               <div>
                 <span className="text-gray-600">Outs:</span>
                 <span className="font-mono font-medium ml-2" data-testid={`text-outs-${currentGame.id}`}>
@@ -305,6 +279,28 @@ export default function LiveGameTracker({
                 <span className="font-medium ml-2 capitalize" data-testid={`text-status-${currentGame.id}`}>
                   {currentGame.status}
                 </span>
+              </div>
+              {/* Ball/Strike Count Display - Scoreboard Area */}
+              <div>
+                <span className="text-gray-600">Count:</span>
+                {(() => {
+                  // Get the current at-bat and its count
+                  const currentLineup = getCurrentBattingLineup();
+                  const currentBatter = currentLineup[currentBatterIndex];
+                  const currentAtBat = gamePitches?.find((pitch: any) => 
+                    pitch.atBat?.batterName === currentBatter?.name && 
+                    (!pitch.atBat?.result || pitch.atBat?.result === "")
+                  );
+                  
+                  const balls = currentAtBat?.atBat?.balls || 0;
+                  const strikes = currentAtBat?.atBat?.strikes || 0;
+                  
+                  return (
+                    <span className="font-mono font-bold text-lg ml-2" data-testid="text-current-count">
+                      {balls}-{strikes}
+                    </span>
+                  );
+                })()}
               </div>
             </div>
 
