@@ -141,10 +141,12 @@ export async function sendPasswordResetEmail(params: PasswordResetEmailParams): 
   try {
     const { to, resetToken } = params;
     
-    // Construct reset URL based on environment
-    const baseUrl = process.env.NODE_ENV === 'production' 
-      ? `https://${process.env.REPLIT_DOMAIN}` 
-      : `http://localhost:5000`;
+    // Construct reset URL - use Replit domain even in development
+    const baseUrl = process.env.REPLIT_DEV_DOMAIN 
+      ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+      : (process.env.NODE_ENV === 'production' 
+        ? `https://${process.env.REPLIT_DOMAIN}` 
+        : `http://localhost:5000`);
     const resetUrl = `${baseUrl}/login?reset=${resetToken}`;
     
     const subject = 'Reset Your PitchTrakr Password';
