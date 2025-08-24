@@ -262,7 +262,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTeamStaffInvitations(teamId: string): Promise<StaffInvitation[]> {
-    return db.select().from(staffInvitations).where(eq(staffInvitations.teamId, teamId));
+    return db
+      .select()
+      .from(staffInvitations)
+      .where(and(
+        eq(staffInvitations.teamId, teamId),
+        eq(staffInvitations.status, "pending")
+      ));
   }
 
   async getPendingInvitationsForEmail(email: string): Promise<StaffInvitation[]> {
