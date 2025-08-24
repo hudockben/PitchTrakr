@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Separator } from "@/components/ui/separator";
+import pitchtrakrLogo from "@/assets/pitchtrakr-logo.png";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -154,53 +154,58 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-baseball-green-50 to-white flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="flex items-center justify-center mb-4">
-            <i className="fas fa-baseball-ball text-baseball-green-600 text-3xl mr-2"></i>
-            <h1 className="text-2xl font-bold text-gray-900">PitchTrakr</h1>
+    <div className="min-h-screen bg-gradient-to-br from-baseball-green-600 via-baseball-green-500 to-baseball-green-700 flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Background Pattern */}
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute top-10 left-10 w-32 h-32 border-2 border-white rounded-full"></div>
+        <div className="absolute top-32 right-20 w-24 h-24 border border-white rounded-full"></div>
+        <div className="absolute bottom-20 left-32 w-40 h-40 border border-white rounded-full"></div>
+        <div className="absolute bottom-32 right-16 w-16 h-16 border-2 border-white rounded-full"></div>
+      </div>
+      
+      <Card className="w-full max-w-md shadow-2xl border-0 bg-white/95 backdrop-blur-sm">
+        <CardHeader className="text-center pb-4">
+          {/* Modern Logo Display */}
+          <div className="flex justify-center mb-6">
+            <div className="bg-white rounded-full p-4 shadow-lg">
+              <img 
+                src={pitchtrakrLogo} 
+                alt="PitchTrakr" 
+                className="h-16 w-auto"
+              />
+            </div>
           </div>
-          <CardTitle>
-            {inviteToken ? "Complete Your Team Invitation" : "Welcome to PitchTrakr"}
+          <CardTitle className="text-2xl font-bold text-gray-900 mb-2">
+            {inviteToken ? "Join Your Team" : "Welcome to PitchTrakr"}
           </CardTitle>
-          <p className="text-gray-600 text-sm">
+          <p className="text-gray-600 text-sm leading-relaxed">
             {inviteToken 
-              ? "Create your account to join the team and get started"
-              : "Track pitches, analyze performance, develop players"
+              ? "Complete your registration to join the team and start tracking your games"
+              : "The complete baseball analytics platform for coaches and teams"
             }
           </p>
         </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Replit Auth Option */}
-          <div className="space-y-4">
-            <Button
-              onClick={() => window.location.href = "/api/login"}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-              data-testid="button-replit-login"
-            >
-              <i className="fas fa-code mr-2"></i>
-              Continue with Replit
-            </Button>
-            
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <Separator className="w-full" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">Or</span>
-              </div>
-            </div>
-          </div>
+        <CardContent className="pt-0">
 
-          {/* Username/Password Options */}
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login" data-testid="tab-login">Sign In</TabsTrigger>
-              <TabsTrigger value="register" data-testid="tab-register">Sign Up</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 bg-baseball-green-100 p-1">
+              <TabsTrigger 
+                value="login" 
+                data-testid="tab-login"
+                className="data-[state=active]:bg-baseball-green-600 data-[state=active]:text-white"
+              >
+                Sign In
+              </TabsTrigger>
+              <TabsTrigger 
+                value="register" 
+                data-testid="tab-register"
+                className="data-[state=active]:bg-baseball-green-600 data-[state=active]:text-white"
+              >
+                Sign Up
+              </TabsTrigger>
             </TabsList>
             
-            <TabsContent value="login">
+            <TabsContent value="login" className="mt-6">
               <Form {...loginForm}>
                 <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
                   <FormField
@@ -208,12 +213,13 @@ export default function Login() {
                     name="email"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Email</FormLabel>
+                        <FormLabel className="text-gray-700 font-medium">Email Address</FormLabel>
                         <FormControl>
                           <Input
                             type="email"
-                            placeholder="coach@example.com"
+                            placeholder="Enter your email"
                             data-testid="input-login-email"
+                            className="h-11 border-gray-200 focus:border-baseball-green-500 focus:ring-baseball-green-500"
                             {...field}
                           />
                         </FormControl>
@@ -226,12 +232,13 @@ export default function Login() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <FormLabel className="text-gray-700 font-medium">Password</FormLabel>
                         <FormControl>
                           <Input
                             type="password"
                             placeholder="Enter your password"
                             data-testid="input-login-password"
+                            className="h-11 border-gray-200 focus:border-baseball-green-500 focus:ring-baseball-green-500"
                             {...field}
                           />
                         </FormControl>
@@ -241,11 +248,18 @@ export default function Login() {
                   />
                   <Button
                     type="submit"
-                    className="w-full bg-baseball-green-600 hover:bg-baseball-green-700"
+                    className="w-full h-11 bg-baseball-green-600 hover:bg-baseball-green-700 text-white font-medium shadow-lg hover:shadow-xl transition-all duration-200"
                     disabled={loginMutation.isPending}
                     data-testid="button-login-submit"
                   >
-                    {loginMutation.isPending ? "Signing In..." : "Sign In"}
+                    {loginMutation.isPending ? (
+                      <div className="flex items-center">
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
+                        Signing In...
+                      </div>
+                    ) : (
+                      "Sign In to Your Account"
+                    )}
                   </Button>
                 </form>
               </Form>
@@ -313,11 +327,18 @@ export default function Login() {
                       </Button>
                       <Button
                         type="submit"
-                        className="flex-1 bg-baseball-green-600 hover:bg-baseball-green-700"
+                        className="flex-1 bg-baseball-green-600 hover:bg-baseball-green-700 text-white font-medium"
                         disabled={addPasswordMutation.isPending}
                         data-testid="button-confirm-add-password"
                       >
-                        {addPasswordMutation.isPending ? "Adding Password..." : "Add Password & Login"}
+                        {addPasswordMutation.isPending ? (
+                          <div className="flex items-center">
+                            <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
+                            Adding Password...
+                          </div>
+                        ) : (
+                          "Add Password & Login"
+                        )}
                       </Button>
                     </div>
                   </form>
@@ -331,11 +352,12 @@ export default function Login() {
                         name="firstName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>First Name</FormLabel>
+                            <FormLabel className="text-gray-700 font-medium">First Name</FormLabel>
                             <FormControl>
                               <Input
-                                placeholder="John"
+                                placeholder="First name"
                                 data-testid="input-register-firstname"
+                                className="h-11 border-gray-200 focus:border-baseball-green-500 focus:ring-baseball-green-500"
                                 {...field}
                               />
                             </FormControl>
@@ -348,11 +370,12 @@ export default function Login() {
                         name="lastName"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Last Name</FormLabel>
+                            <FormLabel className="text-gray-700 font-medium">Last Name</FormLabel>
                             <FormControl>
                               <Input
-                                placeholder="Doe"
+                                placeholder="Last name"
                                 data-testid="input-register-lastname"
+                                className="h-11 border-gray-200 focus:border-baseball-green-500 focus:ring-baseball-green-500"
                                 {...field}
                               />
                             </FormControl>
@@ -366,12 +389,13 @@ export default function Login() {
                       name="email"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Email</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium">Email Address</FormLabel>
                           <FormControl>
                             <Input
                               type="email"
-                              placeholder="coach@example.com"
+                              placeholder="Enter your email"
                               data-testid="input-register-email"
+                              className="h-11 border-gray-200 focus:border-baseball-green-500 focus:ring-baseball-green-500"
                               {...field}
                             />
                           </FormControl>
@@ -384,12 +408,13 @@ export default function Login() {
                       name="password"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Password</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium">Password</FormLabel>
                           <FormControl>
                             <Input
                               type="password"
                               placeholder="Create a password"
                               data-testid="input-register-password"
+                              className="h-11 border-gray-200 focus:border-baseball-green-500 focus:ring-baseball-green-500"
                               {...field}
                             />
                           </FormControl>
@@ -402,12 +427,13 @@ export default function Login() {
                       name="confirmPassword"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Confirm Password</FormLabel>
+                          <FormLabel className="text-gray-700 font-medium">Confirm Password</FormLabel>
                           <FormControl>
                             <Input
                               type="password"
                               placeholder="Confirm your password"
                               data-testid="input-register-confirm-password"
+                              className="h-11 border-gray-200 focus:border-baseball-green-500 focus:ring-baseball-green-500"
                               {...field}
                             />
                           </FormControl>
@@ -417,11 +443,18 @@ export default function Login() {
                     />
                     <Button
                       type="submit"
-                      className="w-full bg-baseball-green-600 hover:bg-baseball-green-700"
+                      className="w-full h-11 bg-baseball-green-600 hover:bg-baseball-green-700 text-white font-medium shadow-lg hover:shadow-xl transition-all duration-200"
                       disabled={registerMutation.isPending}
                       data-testid="button-register-submit"
                     >
-                      {registerMutation.isPending ? "Creating Account..." : "Create Account"}
+                      {registerMutation.isPending ? (
+                        <div className="flex items-center">
+                          <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
+                          Creating Account...
+                        </div>
+                      ) : (
+                        "Create Your Account"
+                      )}
                     </Button>
                   </form>
                 </Form>
