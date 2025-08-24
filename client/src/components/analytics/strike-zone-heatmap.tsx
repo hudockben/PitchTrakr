@@ -14,10 +14,6 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
 
   const currentGame = liveGames?.[0];
 
-  // Debug logging
-  console.log("StrikeZoneHeatmap - liveGames:", liveGames);
-  console.log("StrikeZoneHeatmap - currentGame:", currentGame);
-  console.log("StrikeZoneHeatmap - teamId:", teamId);
 
   // Use live game stats if there's a live game, otherwise use team stats
   const { data: stats } = useQuery<{
