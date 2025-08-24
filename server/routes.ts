@@ -1,5 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { insertTeamSchema, insertGameSchema, insertAtBatSchema, insertPitchSchema, insertTeamPlayerSchema } from "@shared/schema";
@@ -24,6 +25,29 @@ const addPasswordSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
 });
+
+// Store WebSocket connections by team ID for real-time updates
+const teamConnections = new Map<string, Set<WebSocket>>();
+
+// Function to broadcast updates to all team members
+function broadcastToTeam(teamId: string, message: any) {
+  const connections = teamConnections.get(teamId);
+  if (!connections || connections.size === 0) return;
+
+  const messageStr = JSON.stringify(message);
+  const closedConnections: WebSocket[] = [];
+
+  connections.forEach(ws => {
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.send(messageStr);
+    } else {
+      closedConnections.push(ws);
+    }
+  });
+
+  // Clean up closed connections
+  closedConnections.forEach(ws => connections.delete(ws));
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -102,6 +126,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const pendingInvitations = await storage.getPendingInvitationsForEmail(email);
       for (const invitation of pendingInvitations) {
         await storage.acceptStaffInvitation(invitation.id, user.id);
+        // Broadcast staff update to team members
+        broadcastToTeam(invitation.teamId, {
+          type: 'staff-updated',
+          teamId: invitation.teamId
+        });
       }
 
       // Check for invite token and auto-accept if provided
@@ -114,6 +143,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             await storage.acceptStaffInvitation(invitation.id, user.id);
             pendingInvitations.push(invitation); // Add to count
             teamIdToInvalidate = invitation.teamId; // Store for cache invalidation
+            
+            // Broadcast staff update to team members
+            broadcastToTeam(invitation.teamId, {
+              type: 'staff-updated',
+              teamId: invitation.teamId
+            });
           }
         } catch (error) {
           console.error('Error processing invite token:', error);
@@ -590,5 +625,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+  
+  // Set up WebSocket server for real-time updates
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  
+  wss.on('connection', (ws, req) => {
+    console.log('WebSocket connection established');
+    
+    ws.on('message', (message) => {
+      try {
+        const data = JSON.parse(message.toString());
+        
+        if (data.type === 'join-team' && data.teamId) {
+          // Add this connection to the team's connection set
+          if (!teamConnections.has(data.teamId)) {
+            teamConnections.set(data.teamId, new Set());
+          }
+          teamConnections.get(data.teamId)!.add(ws);
+          
+          // Store teamId on the connection for cleanup
+          (ws as any).teamId = data.teamId;
+          
+          console.log(`Client joined team: ${data.teamId}`);
+        }
+      } catch (error) {
+        console.error('Error processing WebSocket message:', error);
+      }
+    });
+    
+    ws.on('close', () => {
+      // Clean up connection from team sets
+      const teamId = (ws as any).teamId;
+      if (teamId && teamConnections.has(teamId)) {
+        teamConnections.get(teamId)!.delete(ws);
+        if (teamConnections.get(teamId)!.size === 0) {
+          teamConnections.delete(teamId);
+        }
+      }
+      console.log('WebSocket connection closed');
+    });
+    
+    ws.on('error', (error) => {
+      console.error('WebSocket error:', error);
+    });
+  });
+
   return httpServer;
 }

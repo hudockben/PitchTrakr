@@ -4,6 +4,7 @@ import type { Team, TeamPlayer, TeamStaff } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
+import { useWebSocket } from "@/hooks/useWebSocket";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import Header from "@/components/layout/header";
@@ -50,6 +51,18 @@ export default function Clubhouse() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { teams, selectedTeam, setSelectedTeam } = useTeam();
+  
+  // Set up WebSocket for real-time updates
+  const { isConnected } = useWebSocket({
+    teamId: selectedTeam?.id,
+    onStaffUpdate: () => {
+      toast({
+        title: "Team Updated",
+        description: "Staff changes detected - refreshing data",
+        duration: 3000,
+      });
+    }
+  });
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<TeamPlayer | null>(null);
@@ -1240,10 +1253,18 @@ export default function Clubhouse() {
                     {staff && staff.length > 0 && (
                       <div className="mb-8">
                         <div className="flex items-center justify-between mb-4">
-                          <h3 className="text-lg font-semibold text-gray-900">
-                            <i className="fas fa-users mr-2 text-green-600"></i>
-                            Active Staff ({staff.length})
-                          </h3>
+                          <div className="flex items-center space-x-3">
+                            <h3 className="text-lg font-semibold text-gray-900">
+                              <i className="fas fa-users mr-2 text-green-600"></i>
+                              Active Staff ({staff.length})
+                            </h3>
+                            <div className="flex items-center space-x-1 text-xs">
+                              <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                              <span className="text-gray-500">
+                                {isConnected ? 'Live updates' : 'Offline'}
+                              </span>
+                            </div>
+                          </div>
                           <Button
                             size="sm"
                             variant="outline"
@@ -1332,10 +1353,18 @@ export default function Clubhouse() {
                     {staffInvitations && staffInvitations.length > 0 && (
                       <div>
                         <div className="flex items-center justify-between mb-4">
-                          <h3 className="text-lg font-semibold text-gray-900">
-                            <i className="fas fa-envelope mr-2 text-yellow-600"></i>
-                            Pending Invitations ({staffInvitations.length})
-                          </h3>
+                          <div className="flex items-center space-x-3">
+                            <h3 className="text-lg font-semibold text-gray-900">
+                              <i className="fas fa-envelope mr-2 text-yellow-600"></i>
+                              Pending Invitations ({staffInvitations.length})
+                            </h3>
+                            <div className="flex items-center space-x-1 text-xs">
+                              <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}></div>
+                              <span className="text-gray-500">
+                                {isConnected ? 'Live updates' : 'Offline'}
+                              </span>
+                            </div>
+                          </div>
                           <Button
                             size="sm"
                             variant="outline"
