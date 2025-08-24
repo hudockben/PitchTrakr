@@ -107,7 +107,7 @@ export default function Reports() {
     retry: false,
   });
 
-  const { data: players } = useQuery<Array<{ id: string; playerName: string; position: string }>>({
+  const { data: players } = useQuery<Array<{ id: string; playerId: string | null; playerName: string | null; position: string | null }>>({
     queryKey: ["/api/teams", selectedTeam?.id, "players"],
     enabled: !!selectedTeam?.id,
     retry: false,
