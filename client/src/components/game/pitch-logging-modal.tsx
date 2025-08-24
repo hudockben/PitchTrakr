@@ -132,19 +132,24 @@ export default function PitchLoggingModal({
       ? currentPitcher // Opponent pitcher name
       : players?.find(p => p.id === currentPitcher)?.playerName; // Team pitcher name
 
-    // Find the most recent ongoing at-bat
-    const recentPitches = (allPitches || [])
+    // Find the most recent at-bat for this batter/pitcher combo in current inning
+    const recentPitches = Array.isArray(allPitches) ? allPitches
       .filter((pitch: any) => 
         pitch.atBat?.batterName === batterName && 
         pitch.atBat?.pitcherName === pitcherName &&
         pitch.atBat?.inning === ((game as any)?.inning || 1) &&
-        pitch.atBat?.halfInning === ((game as any)?.halfInning || "top") &&
-        !pitch.atBat?.result // No result means at-bat is ongoing
+        pitch.atBat?.halfInning === ((game as any)?.halfInning || "top")
       )
-      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()) : [];
 
     if (recentPitches.length > 0) {
       const currentAtBat = recentPitches[0].atBat;
+      
+      // If this at-bat has a result (walk, strikeout, etc.), start fresh count
+      if (currentAtBat.result) {
+        return { balls: 0, strikes: 0 };
+      }
+      
       return { 
         balls: currentAtBat.balls || 0, 
         strikes: currentAtBat.strikes || 0 
@@ -320,6 +325,11 @@ export default function PitchLoggingModal({
         atBat = await atBatResponse.json();
       }
       
+      // Validate that a zone is selected for accurate stats
+      if (!selectedZone) {
+        throw new Error("Please select a strike zone location before logging the pitch");
+      }
+
       // Create the pitch with the correct at-bat ID and pitch number
       const pitchData = {
         ...data,

@@ -127,7 +127,7 @@ export default function InteractiveStrikeZone({
 
   // Get current ball/strike count for display
   const getCurrentCount = () => {
-    if (!allPitches || !game) return { balls: 0, strikes: 0 };
+    if (!Array.isArray(allPitches) || !game) return { balls: 0, strikes: 0 };
 
     const currentLineup = getCurrentBattingLineup();
     const batterIdOrName = currentLineup[currentBatterIndex];
@@ -139,19 +139,24 @@ export default function InteractiveStrikeZone({
       ? currentPitcher // Opponent pitcher name
       : players?.find(p => p.id === currentPitcher)?.playerName; // Team pitcher name
 
-    // Find the most recent ongoing at-bat
-    const recentPitches = (allPitches || [])
+    // Find the most recent at-bat for this batter/pitcher combo in current inning
+    const recentPitches = allPitches
       .filter((pitch: any) => 
         pitch.atBat?.batterName === batterName && 
         pitch.atBat?.pitcherName === pitcherName &&
         pitch.atBat?.inning === ((game as any)?.inning || 1) &&
-        pitch.atBat?.halfInning === ((game as any)?.halfInning || "top") &&
-        !pitch.atBat?.result // No result means at-bat is ongoing
+        pitch.atBat?.halfInning === ((game as any)?.halfInning || "top")
       )
       .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     if (recentPitches.length > 0) {
       const currentAtBat = recentPitches[0].atBat as any;
+      
+      // If this at-bat has a result (walk, strikeout, etc.), start fresh count
+      if (currentAtBat.result) {
+        return { balls: 0, strikes: 0 };
+      }
+      
       return { 
         balls: currentAtBat.balls || 0, 
         strikes: currentAtBat.strikes || 0 
@@ -343,6 +348,11 @@ export default function InteractiveStrikeZone({
       const existingPitchesInAtBat = allGamePitches.filter((pitch: any) => pitch.atBatId === atBat.id);
       const pitchNumber = existingPitchesInAtBat.length + 1;
 
+      // Validate that a zone is selected for accurate stats
+      if (!selectedZone) {
+        throw new Error("Please tap a strike zone location before logging the pitch");
+      }
+      
       // Create pitch
       const pitchData = {
         atBatId: atBat.id,
