@@ -168,10 +168,27 @@ export default function Login() {
         <div className="absolute top-60 left-20 w-6 h-6 border border-white transform rotate-45"></div>
         <div className="absolute bottom-40 right-24 w-10 h-10 border-2 border-white transform rotate-45"></div>
         
-        {/* Baseball Bats */}
-        <div className="absolute top-16 left-1/2 w-1 h-20 bg-white transform rotate-12 rounded-full"></div>
-        <div className="absolute bottom-28 left-16 w-1 h-16 bg-white transform -rotate-45 rounded-full"></div>
-        <div className="absolute top-40 right-12 w-1 h-24 bg-white transform rotate-75 rounded-full"></div>
+        {/* Baseball Bats - more realistic shapes */}
+        <div className="absolute top-16 left-1/2 transform rotate-12">
+          <div className="w-2 h-6 bg-white rounded-full"></div>
+          <div className="w-1 h-14 bg-white rounded-full mt-0"></div>
+        </div>
+        <div className="absolute bottom-28 left-16 transform -rotate-45">
+          <div className="w-2 h-5 bg-white rounded-full"></div>
+          <div className="w-1 h-11 bg-white rounded-full mt-0"></div>
+        </div>
+        <div className="absolute top-40 right-12 transform rotate-75">
+          <div className="w-2 h-7 bg-white rounded-full"></div>
+          <div className="w-1 h-17 bg-white rounded-full mt-0"></div>
+        </div>
+        
+        {/* Baseball Field Diamond Outline */}
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+          <div className="w-96 h-96 border border-white transform rotate-45 opacity-30"></div>
+        </div>
+        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+          <div className="w-64 h-64 border border-white transform rotate-45 opacity-20"></div>
+        </div>
         
         {/* Additional Baseball circles with seams */}
         <div className="absolute top-1/3 left-8 w-20 h-20 border border-white rounded-full">
