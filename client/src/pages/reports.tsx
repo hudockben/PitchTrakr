@@ -11,6 +11,75 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+// Helper functions for formatting outcomes
+const formatOutcome = (result: string | null) => {
+  if (!result) return 'In Progress';
+  
+  const outcomes: Record<string, string> = {
+    'single': '1B',
+    'double': '2B', 
+    'triple': '3B',
+    'home_run': 'HR',
+    'walk': 'BB',
+    'strikeout': 'K',
+    'groundout': 'GO',
+    'flyout': 'FO',
+    'lineout': 'LO',
+    'pop_out': 'PO',
+    'fielders_choice': 'FC',
+    'error': 'E',
+    'hit_by_pitch': 'HBP',
+    'sacrifice_fly': 'SF',
+    'sacrifice_bunt': 'SH'
+  };
+  
+  return outcomes[result] || result.charAt(0).toUpperCase() + result.slice(1).replace('_', ' ');
+};
+
+const getOutcomeColor = (result: string | null) => {
+  if (!result) return 'text-yellow-600';
+  
+  const colors: Record<string, string> = {
+    // Positive outcomes (hits)
+    'single': 'text-green-600',
+    'double': 'text-green-700', 
+    'triple': 'text-green-800',
+    'home_run': 'text-emerald-600',
+    // Walks/HBP
+    'walk': 'text-blue-600',
+    'hit_by_pitch': 'text-blue-600',
+    // Outs
+    'strikeout': 'text-red-600',
+    'groundout': 'text-gray-600',
+    'flyout': 'text-gray-600',
+    'lineout': 'text-gray-600',
+    'pop_out': 'text-gray-600',
+    'fielders_choice': 'text-gray-600',
+    // Other
+    'error': 'text-orange-600',
+    'sacrifice_fly': 'text-purple-600',
+    'sacrifice_bunt': 'text-purple-600'
+  };
+  
+  return colors[result] || 'text-gray-600';
+};
+
+// Helper function to get recent outcomes for a specific batter-pitcher matchup
+const getRecentOutcomes = (batter: string, pitcher: string, pitchSequences: any) => {
+  if (!pitchSequences) return [];
+  
+  const allSequences = [
+    ...(pitchSequences.teamHitters || []),
+    ...(pitchSequences.teamPitchers || [])
+  ];
+  
+  return allSequences
+    .filter(seq => seq.batter === batter && seq.pitcher === pitcher)
+    .map(seq => seq.result)
+    .filter(result => result && result !== null)
+    .slice(-3); // Show last 3 outcomes
+};
+
 export default function Reports() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
@@ -366,6 +435,7 @@ export default function Reports() {
                                 <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">AVG</th>
                                 <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Pitches</th>
                                 <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Strike %</th>
+                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Recent Outcomes</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-200">
@@ -390,6 +460,22 @@ export default function Reports() {
                                       <span className={`${strikePercentage >= 65 ? 'text-green-600 font-bold' : strikePercentage >= 55 ? 'text-blue-600' : 'text-gray-900'}`}>
                                         {strikePercentage}%
                                       </span>
+                                    </td>
+                                    <td className="px-3 py-2 text-sm text-center">
+                                      <div className="flex flex-wrap gap-1 justify-center">
+                                        {getRecentOutcomes(matchup.batter, matchup.pitcher, gameStats.pitchSequences).map((outcome, oIndex) => (
+                                          <span
+                                            key={oIndex}
+                                            className={`px-1 py-0.5 rounded text-xs font-mono ${getOutcomeColor(outcome)} bg-opacity-20`}
+                                            style={{ backgroundColor: `${getOutcomeColor(outcome).replace('text-', 'bg-').replace('-600', '-100').replace('-700', '-100').replace('-800', '-100')}` }}
+                                          >
+                                            {formatOutcome(outcome)}
+                                          </span>
+                                        ))}
+                                        {getRecentOutcomes(matchup.batter, matchup.pitcher, gameStats.pitchSequences).length === 0 && (
+                                          <span className="text-xs text-gray-400">No outcomes</span>
+                                        )}
+                                      </div>
                                     </td>
                                   </tr>
                                 );
@@ -418,7 +504,7 @@ export default function Reports() {
                                       <span className="text-blue-600">{atBat.batter}</span> vs {atBat.pitcher}
                                     </div>
                                     <div className="text-xs text-gray-500">
-                                      Inning {atBat.inning} • {atBat.result || 'Unknown'}
+                                      Inning {atBat.inning} • <span className={`font-medium ${getOutcomeColor(atBat.result)}`}>{formatOutcome(atBat.result)}</span>
                                     </div>
                                   </div>
                                   <div className="flex flex-wrap gap-1">
@@ -457,7 +543,7 @@ export default function Reports() {
                                       <span className="text-green-600">{atBat.pitcher}</span> vs {atBat.batter}
                                     </div>
                                     <div className="text-xs text-gray-500">
-                                      Inning {atBat.inning} • {atBat.result || 'Unknown'}
+                                      Inning {atBat.inning} • <span className={`font-medium ${getOutcomeColor(atBat.result)}`}>{formatOutcome(atBat.result)}</span>
                                     </div>
                                   </div>
                                   <div className="flex flex-wrap gap-1">
