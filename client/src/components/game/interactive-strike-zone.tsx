@@ -453,12 +453,61 @@ export default function InteractiveStrikeZone({
         };
       }
 
-      // Handle automatic batter advancement for walks and other at-bat ending results
+      // **BASE ADVANCEMENT LOGIC** - Handle base running for hits and walks
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         if (!teamsSwitched) {
           const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
+          
+          // Get current base state
+          const currentFirst = game.firstBase || null;
+          const currentSecond = game.secondBase || null;
+          const currentThird = game.thirdBase || null;
+          
+          // Calculate new base state based on result
+          let newFirst = null, newSecond = null, newThird = null;
+          
+          const currentBatterName = isTeamBatting 
+            ? (players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName)
+            : batterIdOrName;
+
+          if (autoResult === "walk" || autoResult === "hit_by_pitch") {
+            // Walk/HBP: Batter to first, force advance only if bases loaded
+            newFirst = currentBatterName;
+            newSecond = currentFirst || currentSecond;
+            newThird = (currentFirst && currentSecond) ? currentSecond : currentThird;
+          } else if (autoResult === "single") {
+            // Single: Batter to first, advance all runners one base
+            newFirst = currentBatterName;
+            newSecond = currentFirst;
+            newThird = currentSecond;
+            // currentThird scores (not tracked yet)
+          } else if (autoResult === "double") {
+            // Double: Batter to second, advance all runners two bases
+            newSecond = currentBatterName;
+            newThird = currentFirst;
+            // currentSecond and currentThird score (not tracked yet)
+          } else if (autoResult === "triple") {
+            // Triple: Batter to third, all runners score
+            newThird = currentBatterName;
+          } else if (autoResult === "homerun") {
+            // Home run: All runners score, bases empty
+            // No one on base
+          }
+          
+          // Add base updates to game updates
+          gameUpdates.firstBase = newFirst;
+          gameUpdates.secondBase = newSecond;
+          gameUpdates.thirdBase = newThird;
+          
           onBatterAdvance(nextBatterIndex);
         }
+      }
+
+      // **CLEAR BASES ON INNING CHANGE** - When teams switch, clear all bases
+      if (teamsSwitched) {
+        gameUpdates.firstBase = null;
+        gameUpdates.secondBase = null;
+        gameUpdates.thirdBase = null;
       }
 
       // Update game state if needed

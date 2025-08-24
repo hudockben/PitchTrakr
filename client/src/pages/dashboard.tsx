@@ -9,6 +9,7 @@ import Sidebar from "@/components/layout/sidebar";
 import LiveGameTracker from "@/components/game/live-game-tracker";
 import StrikeZoneHeatmap from "@/components/analytics/strike-zone-heatmap";
 import LiveGameInsights from "@/components/game/live-game-insights";
+import BaseDisplay from "@/components/game/base-display";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Game } from "@shared/schema";
 
@@ -171,12 +172,21 @@ export default function Dashboard() {
                       vs <span>{liveGames[0]?.opponent}</span>
                     </p>
                   </div>
-                  <div className="text-center">
+                  <div className="text-center flex-1">
                     <div className="text-sm font-semibold text-green-100">
                       {batter} vs {pitcher}
                     </div>
                     <div className="text-xs text-green-200 mt-1">
                       AB: {batterStats.atBats} | P: {batterStats.pitches} | S: {batterStats.strikes} | B: {batterStats.balls}
+                    </div>
+                    
+                    {/* Base Display */}
+                    <div className="mt-3">
+                      <BaseDisplay
+                        firstBase={liveGames[0]?.firstBase}
+                        secondBase={liveGames[0]?.secondBase}
+                        thirdBase={liveGames[0]?.thirdBase}
+                      />
                     </div>
                   </div>
                   <div className="text-right">

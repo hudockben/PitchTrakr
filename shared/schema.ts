@@ -93,6 +93,10 @@ export const games = pgTable("games", {
   halfInning: varchar("half_inning", { enum: ["top", "bottom"] }).default("top"),
   outs: integer("outs").default(0),
   lineup: jsonb("lineup"), // Contains both team and opponent lineup data
+  // Base tracking
+  firstBase: varchar("first_base"), // Player name on first base
+  secondBase: varchar("second_base"), // Player name on second base
+  thirdBase: varchar("third_base"), // Player name on third base
   createdAt: timestamp("created_at").defaultNow(),
 });
 
