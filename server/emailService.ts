@@ -46,7 +46,7 @@ export async function sendStaffInvitationEmail(params: InvitationEmailParams): P
           </div>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="${process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.replit.app` : 'http://localhost:5000'}" 
+            <a href="${process.env.REPLIT_DEPLOYMENTS_URL || process.env.REPL_URL || `https://${process.env.REPL_SLUG || 'pitchtrak'}.${process.env.REPL_OWNER || 'benhudock4'}.replit.app`}" 
                style="background: #1e40af; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
               Join ${teamName} →
             </a>
@@ -73,7 +73,7 @@ You're invited to join ${teamName}!
 ${inviterName ? `${inviterName} has` : 'You have been'} invited you to join ${teamName} as a ${role.replace('_', ' ').toUpperCase()} member.
 
 What's Next:
-1. Visit: ${process.env.REPL_SLUG ? `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.replit.app` : 'http://localhost:5000'}
+1. Visit: ${process.env.REPLIT_DEPLOYMENTS_URL || process.env.REPL_URL || `https://${process.env.REPL_SLUG || 'pitchtrak'}.${process.env.REPL_OWNER || 'benhudock4'}.replit.app`}
 2. Create your account using this email address: ${to}
 3. You'll automatically be added to ${teamName} upon registration
 
