@@ -50,15 +50,21 @@ export default function LiveGameTracker({
     refetchInterval: 2000, // Auto-refresh every 2 seconds for testing
   });
   
-  // Reset pitcher if current selection is invalid
+  // Reset pitcher if current selection is invalid (only for team pitchers)
   useEffect(() => {
-    if (currentPitcher && players) {
-      const isValidPitcher = players.some(p => p.id === currentPitcher);
-      if (!isValidPitcher) {
-        setCurrentPitcher("");
+    if (currentPitcher && players && currentGame?.halfInning) {
+      const teamBatting = isTeamBatting();
+      
+      // Only validate team pitchers (when opponent is batting)
+      if (!teamBatting) {
+        const isValidPitcher = players.some(p => p.id === currentPitcher);
+        if (!isValidPitcher) {
+          setCurrentPitcher("");
+        }
       }
+      // For opponent pitchers (when team is batting), don't validate against team roster
     }
-  }, [currentPitcher, players]);
+  }, [currentPitcher, players, currentGame?.halfInning]);
 
   // Determine which team is batting based on home/away and inning half
   const isTeamBatting = () => {
