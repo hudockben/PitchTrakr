@@ -14,7 +14,7 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
 
   const currentGame = liveGames?.[0];
 
-  // Use live game stats if there's a live game, otherwise use team stats
+  // Always use team stats for all-time data display
   const { data: stats } = useQuery<{
     gamesPlayed: number;
     totalPitches: number;
@@ -23,9 +23,7 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
     firstPitchStrikePercentage: number;
     strikeZoneData?: Array<{ zone: string; count: number }>;
   }>({
-    queryKey: currentGame 
-      ? ["/api/games", currentGame.id, "stats"]
-      : ["/api/teams", teamId, "stats"],
+    queryKey: ["/api/teams", teamId, "stats"],
     retry: false,
   });
 
@@ -99,14 +97,14 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
             ))}
           </div>
           <p className="text-center text-xs text-gray-600 mt-2">
-            Pitches per zone {currentGame ? "this game" : "all time"}
+            Pitches per zone all time
           </p>
         </div>
       </div>
 
       <div>
         <h4 className="font-semibold text-gray-900 mb-4">
-          Key Stats {currentGame ? "(Current Game)" : "(All Time)"}
+          Key Stats (All Time)
         </h4>
         <div className="grid grid-cols-2 gap-4">
           <div className="text-center">
