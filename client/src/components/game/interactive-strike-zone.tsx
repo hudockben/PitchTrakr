@@ -112,6 +112,19 @@ export default function InteractiveStrikeZone({
     }
   };
 
+  // Get current batting lineup based on who's batting
+  const getCurrentBattingLineup = () => {
+    if (!game || !lineup) return [];
+    
+    const teamBatting = isTeamBatting();
+    
+    if (teamBatting) {
+      return lineup?.team?.battingOrder || [];
+    } else {
+      return lineup?.opponent?.battingOrder || [];
+    }
+  };
+
   // Get current ball/strike count for display
   const getCurrentCount = () => {
     if (!allPitches || !game) return { balls: 0, strikes: 0 };
@@ -192,19 +205,6 @@ export default function InteractiveStrikeZone({
       case "medium": return "bg-yellow-300 text-black";
       case "low": return "bg-green-200 text-black";
       default: return "bg-gray-100 text-black hover:bg-gray-200";
-    }
-  };
-
-  // Get current batting lineup based on who's batting
-  const getCurrentBattingLineup = () => {
-    if (!game || !lineup) return [];
-    
-    const teamBatting = isTeamBatting();
-    
-    if (teamBatting) {
-      return lineup?.team?.battingOrder || [];
-    } else {
-      return lineup?.opponent?.battingOrder || [];
     }
   };
 
