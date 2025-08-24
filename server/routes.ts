@@ -7,7 +7,7 @@ import { insertTeamSchema, insertGameSchema, insertAtBatSchema, insertPitchSchem
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { sendStaffInvitationEmail } from "./emailService";
+import { sendStaffInvitationEmail, sendPasswordResetEmail } from "./emailService";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -399,22 +399,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Email sending function (placeholder - uses console for now, replace with actual email service)
-  const sendPasswordResetEmail = async (email: string, token: string) => {
-    // In development, just log the reset link
-    const resetLink = `${process.env.NODE_ENV === 'production' ? 'https://' : 'http://'}${process.env.REPLIT_DOMAIN || 'localhost:5000'}/login?reset=${token}`;
-    console.log(`Password reset link for ${email}: ${resetLink}`);
-    
-    // TODO: Replace with actual email service (SendGrid/Mailjet)
-    // Example with SendGrid:
-    // const msg = {
-    //   to: email,
-    //   from: 'noreply@pitchtrakr.com',
-    //   subject: 'Reset Your PitchTrakr Password',
-    //   html: `Click <a href="${resetLink}">here</a> to reset your password. This link expires in 1 hour.`,
-    // };
-    // await sgMail.send(msg);
-  };
 
   // Forgot password route
   app.post('/api/auth/forgot-password', async (req, res) => {
@@ -444,7 +428,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
 
       // Send reset email
-      await sendPasswordResetEmail(email, resetToken);
+      await sendPasswordResetEmail({ to: email, resetToken });
 
       res.json({ message: "If an account with that email exists, you will receive a password reset link." });
     } catch (error) {
