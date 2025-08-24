@@ -235,7 +235,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTeamStaff(teamId: string): Promise<TeamStaff[]> {
-    return db.select().from(teamStaff).where(eq(teamStaff.teamId, teamId));
+    const staffWithUsers = await db
+      .select({
+        id: teamStaff.id,
+        teamId: teamStaff.teamId,
+        userId: teamStaff.userId,
+        role: teamStaff.role,
+        permissions: teamStaff.permissions,
+        userEmail: users.email,
+        userFirstName: users.firstName,
+        userLastName: users.lastName,
+      })
+      .from(teamStaff)
+      .leftJoin(users, eq(teamStaff.userId, users.id))
+      .where(eq(teamStaff.teamId, teamId));
+
+    return staffWithUsers as any;
   }
 
   async getUserTeamStaff(userId: string): Promise<TeamStaff[]> {

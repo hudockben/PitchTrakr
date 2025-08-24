@@ -1266,14 +1266,17 @@ export default function Clubhouse() {
                               <i className="fas fa-user-tie text-blue-600"></i>
                             </div>
                             <div className="flex-1">
-                              <h3 className="font-semibold text-gray-900" data-testid={`staff-role-${staffMember.id || index}`}>
-                                {staffMember.role.replace('_', ' ').toUpperCase()}
+                              <h3 className="font-semibold text-gray-900" data-testid={`staff-name-${staffMember.id || index}`}>
+                                {(staffMember as any).userFirstName && (staffMember as any).userLastName 
+                                  ? `${(staffMember as any).userFirstName} ${(staffMember as any).userLastName}`
+                                  : (staffMember as any).userEmail || 'Staff Member'
+                                }
                               </h3>
-                              <p className="text-sm text-gray-600" data-testid={`staff-permissions-${staffMember.id || index}`}>
-                                {staffMember.permissions} access
+                              <p className="text-sm text-gray-600" data-testid={`staff-role-${staffMember.id || index}`}>
+                                {staffMember.role.replace('_', ' ').toUpperCase()} • {staffMember.permissions} access
                               </p>
-                              <p className="text-xs text-gray-500" data-testid={`staff-joined-${staffMember.id || index}`}>
-                                Joined {staffMember.joinedAt ? new Date(staffMember.joinedAt).toLocaleDateString() : 'Recently'}
+                              <p className="text-xs text-gray-500" data-testid={`staff-email-${staffMember.id || index}`}>
+                                {(staffMember as any).userEmail || 'No email'}
                               </p>
                             </div>
                             <div className="flex flex-col space-y-2">
