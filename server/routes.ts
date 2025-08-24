@@ -68,7 +68,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Practice Session routes
   app.post('/api/practice-sessions', isAuthenticated, async (req: any, res) => {
     try {
-      const practiceSessionData = insertPracticeSessionSchema.parse(req.body);
+      console.log("Received practice session data:", req.body);
+      
+      // Convert sessionDate to Date object directly
+      const practiceSessionData = {
+        ...req.body,
+        sessionDate: new Date(req.body.sessionDate)
+      };
+      
+      console.log("Processed practice session data:", practiceSessionData);
+      
       const practiceSession = await storage.createPracticeSession(practiceSessionData);
       
       broadcastToTeam(practiceSession.teamId, {
