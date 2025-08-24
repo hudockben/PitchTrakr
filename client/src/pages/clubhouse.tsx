@@ -1260,8 +1260,8 @@ export default function Clubhouse() {
                             </h3>
                             <div className="flex items-center space-x-1 text-xs">
                               <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                              <span className="text-gray-500" title={isConnected ? 'WebSocket connected - live updates active' : 'WebSocket disconnected - manual refresh needed'}>
-                                {isConnected ? 'Live updates' : 'Offline'}
+                              <span className="text-gray-500" title={isConnected ? 'WebSocket connected - instant updates' : 'Auto-refreshing every 45 seconds'}>
+                                {isConnected ? 'Live updates' : 'Auto-refresh'}
                               </span>
                             </div>
                           </div>
@@ -1360,8 +1360,8 @@ export default function Clubhouse() {
                             </h3>
                             <div className="flex items-center space-x-1 text-xs">
                               <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                              <span className="text-gray-500" title={isConnected ? 'WebSocket connected - live updates active' : 'WebSocket disconnected - manual refresh needed'}>
-                                {isConnected ? 'Live updates' : 'Offline'}
+                              <span className="text-gray-500" title={isConnected ? 'WebSocket connected - instant updates' : 'Auto-refreshing every 45 seconds'}>
+                                {isConnected ? 'Live updates' : 'Auto-refresh'}
                               </span>
                             </div>
                           </div>

@@ -9,6 +9,7 @@ interface UseWebSocketOptions {
 export function useWebSocket({ teamId, onStaffUpdate }: UseWebSocketOptions) {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
+  const pollingTimeoutRef = useRef<NodeJS.Timeout>();
 
   const connect = () => {
     if (!teamId) return;
@@ -26,6 +27,9 @@ export function useWebSocket({ teamId, onStaffUpdate }: UseWebSocketOptions) {
 
       ws.onopen = () => {
         console.log('WebSocket connected');
+        // Stop polling since we have live connection
+        stopPolling();
+        
         // Join the team room for updates
         ws.send(JSON.stringify({
           type: 'join-team',
@@ -55,6 +59,9 @@ export function useWebSocket({ teamId, onStaffUpdate }: UseWebSocketOptions) {
         console.log('WebSocket disconnected', { code: event.code, reason: event.reason, wasClean: event.wasClean });
         wsRef.current = null;
         
+        // Start polling as fallback when connection is lost
+        startPolling();
+        
         // Only attempt to reconnect if it wasn't a normal closure
         if (event.code !== 1000) {
           console.log('Attempting to reconnect in 3 seconds...');
@@ -72,10 +79,38 @@ export function useWebSocket({ teamId, onStaffUpdate }: UseWebSocketOptions) {
     }
   };
 
+  const startPolling = () => {
+    if (!teamId) return;
+    
+    // Clear any existing polling
+    if (pollingTimeoutRef.current) {
+      clearTimeout(pollingTimeoutRef.current);
+    }
+    
+    // Set up periodic refresh every 45 seconds
+    pollingTimeoutRef.current = setTimeout(() => {
+      console.log('Polling for staff updates...');
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "staff"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "staff", "invitations"] });
+      
+      // Continue polling
+      startPolling();
+    }, 45000); // 45 seconds
+  };
+
+  const stopPolling = () => {
+    if (pollingTimeoutRef.current) {
+      clearTimeout(pollingTimeoutRef.current);
+      pollingTimeoutRef.current = undefined;
+    }
+  };
+
   const disconnect = () => {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
     }
+    
+    stopPolling();
     
     if (wsRef.current) {
       wsRef.current.close();
@@ -84,7 +119,11 @@ export function useWebSocket({ teamId, onStaffUpdate }: UseWebSocketOptions) {
   };
 
   useEffect(() => {
-    connect();
+    if (teamId) {
+      connect();
+      // Start polling immediately as fallback
+      startPolling();
+    }
     
     return () => {
       disconnect();
