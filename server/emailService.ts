@@ -165,9 +165,15 @@ export async function sendPasswordResetEmail(params: PasswordResetEmailParams): 
           </p>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="${resetUrl}" style="background: #16a34a; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; font-size: 16px;">
-              Reset Your Password
-            </a>
+            <table cellpadding="0" cellspacing="0" style="margin: 0 auto;">
+              <tr>
+                <td style="background-color: #16a34a; border-radius: 8px; padding: 15px 30px;">
+                  <a href="${resetUrl}" style="color: white; text-decoration: none; font-weight: bold; font-size: 16px; display: block;">
+                    Reset Your Password
+                  </a>
+                </td>
+              </tr>
+            </table>
           </div>
           
           <div style="background: #fef3c7; padding: 15px; border-radius: 8px; border-left: 4px solid #f59e0b; margin: 20px 0;">
