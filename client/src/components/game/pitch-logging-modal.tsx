@@ -74,6 +74,13 @@ export default function PitchLoggingModal({
 
   const lineup = (game as any)?.lineup;
 
+  // Query to get current at-bat data for displaying ball/strike count
+  const { data: allPitches } = useQuery({
+    queryKey: ["/api/games", gameId, "pitches"],
+    enabled: !!gameId && isOpen,
+    retry: false,
+  });
+
   // Determine which team is batting based on home/away and inning half
   const isTeamBatting = () => {
     if (!game) return true;
@@ -110,6 +117,44 @@ export default function PitchLoggingModal({
   };
 
   const currentBatterId = getCurrentBatterId();
+
+  // Get current ball/strike count for display
+  const getCurrentCount = () => {
+    if (!allPitches || !game) return { balls: 0, strikes: 0 };
+
+    const currentLineup = getCurrentBattingLineup();
+    const batterIdOrName = currentLineup[currentBatterIndex];
+    const batterName = isTeamBatting() 
+      ? players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName
+      : batterIdOrName;
+
+    const pitcherName = isTeamBatting() 
+      ? currentPitcher // Opponent pitcher name
+      : players?.find(p => p.id === currentPitcher)?.playerName; // Team pitcher name
+
+    // Find the most recent ongoing at-bat
+    const recentPitches = (allPitches || [])
+      .filter((pitch: any) => 
+        pitch.atBat?.batterName === batterName && 
+        pitch.atBat?.pitcherName === pitcherName &&
+        pitch.atBat?.inning === ((game as any)?.inning || 1) &&
+        pitch.atBat?.halfInning === ((game as any)?.halfInning || "top") &&
+        !pitch.atBat?.result // No result means at-bat is ongoing
+      )
+      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    if (recentPitches.length > 0) {
+      const currentAtBat = recentPitches[0].atBat;
+      return { 
+        balls: currentAtBat.balls || 0, 
+        strikes: currentAtBat.strikes || 0 
+      };
+    }
+
+    return { balls: 0, strikes: 0 };
+  };
+
+  const currentCount = getCurrentCount();
 
   const form = useForm<PitchFormData>({
     resolver: zodResolver(pitchSchema),
@@ -284,7 +329,51 @@ export default function PitchLoggingModal({
       };
       await apiRequest("POST", "/api/pitches", pitchData);
       
-      // Check if this pitch resulted in an at-bat ending result
+      // **AUTOMATIC GAME LOGIC - Update ball/strike counts and auto-determine results**
+      let currentBalls = atBat.balls || 0;
+      let currentStrikes = atBat.strikes || 0;
+      let autoResult = data.result; // Start with manual result if provided
+      
+      // Update ball/strike counts based on umpire call (if no manual result)
+      if (!autoResult || autoResult === "") {
+        if (data.umpireCall === "ball") {
+          currentBalls += 1;
+          // Auto-walk on 4 balls
+          if (currentBalls >= 4) {
+            autoResult = "walk";
+          }
+        } else if (data.umpireCall === "strike") {
+          currentStrikes += 1;
+          // Auto-strikeout on 3 strikes
+          if (currentStrikes >= 3) {
+            autoResult = "strikeout";
+          }
+        } else if (data.umpireCall === "foul") {
+          // Foul counts as strike unless already at 2 strikes
+          if (currentStrikes < 2) {
+            currentStrikes += 1;
+          }
+          // Note: foul with 2 strikes does NOT add a strike or end at-bat
+        }
+        // "in_play" calls would typically have a manual result provided
+      }
+      
+      // Update the at-bat with new counts and auto-determined result
+      const atBatUpdates: any = {
+        balls: currentBalls,
+        strikes: currentStrikes
+      };
+      
+      // If auto-result was determined, include it
+      if (autoResult && autoResult !== "") {
+        atBatUpdates.result = autoResult;
+      }
+      
+      await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, atBatUpdates);
+      
+      // **END AUTOMATIC LOGIC**
+      
+      // Check if this pitch resulted in an at-bat ending result (using auto-determined result)
       const outResults = ["strikeout", "groundout", "flyout", "doubleplay"];
       const hitResults = ["single", "double", "triple", "homerun"];
       const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
@@ -292,10 +381,10 @@ export default function PitchLoggingModal({
       let gameUpdates: any = {};
       let teamsSwitched = false;
       
-      // Handle outs - update outs count and potentially switch sides
-      if (data.result && outResults.includes(data.result)) {
+      // Handle outs - update outs count and potentially switch sides (use auto-determined result)
+      if (autoResult && outResults.includes(autoResult)) {
         // Double play counts as 2 outs, others count as 1
-        const outsToAdd = data.result === "doubleplay" ? 2 : 1;
+        const outsToAdd = autoResult === "doubleplay" ? 2 : 1;
         let newOuts = (game.outs || 0) + outsToAdd;
         let newHalfInning = game.halfInning || "top";
         let newInning = game.inning || 1;
@@ -319,13 +408,10 @@ export default function PitchLoggingModal({
         };
       }
       
-      // Update the at-bat with the result if it's an ending result
-      if (data.result && atBatEndingResults.includes(data.result)) {
-        await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, { result: data.result });
-      }
+      // At-bat is already updated above with counts and result
       
       // For any at-bat ending result, advance the batter (unless teams switched)
-      if (data.result && atBatEndingResults.includes(data.result) && !teamsSwitched) {
+      if (autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched) {
         // Only advance batter if we're not switching sides
         const currentLineup = getCurrentBattingLineup();
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
@@ -389,7 +475,16 @@ export default function PitchLoggingModal({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Log Pitch</DialogTitle>
+          <DialogTitle className="flex items-center justify-between">
+            <span>Log Pitch</span>
+            {/* Current Ball/Strike Count */}
+            <div className="bg-gray-100 px-3 py-1 rounded-md">
+              <span className="text-lg font-mono font-bold" data-testid="text-current-count">
+                {currentCount.balls}-{currentCount.strikes}
+              </span>
+              <span className="text-xs text-gray-600 ml-2">B-S</span>
+            </div>
+          </DialogTitle>
           {/* Current Player Info */}
           <div className="text-sm text-gray-600 mt-2">
             <div className="flex justify-between">

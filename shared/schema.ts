@@ -117,6 +117,8 @@ export const atBats = pgTable("at_bats", {
   inning: integer("inning").notNull(),
   halfInning: varchar("half_inning", { enum: ["top", "bottom"] }).notNull(),
   outs: integer("outs").notNull(),
+  balls: integer("balls").notNull().default(0), // Ball count for automatic walks
+  strikes: integer("strikes").notNull().default(0), // Strike count for automatic strikeouts
   result: varchar("result"), // "single", "strikeout", etc.
   runnersOnBase: jsonb("runners_on_base"), // JSON array of base positions
   createdAt: timestamp("created_at").defaultNow(),
@@ -130,6 +132,8 @@ export const practiceAtBats = pgTable("practice_at_bats", {
   pitcherId: varchar("pitcher_id").references(() => users.id), // nullable for guest pitchers
   pitcherName: varchar("pitcher_name"), // for guest pitcher names
   scenario: varchar("scenario"), // "bullpen", "batting_practice", "scrimmage", etc.
+  balls: integer("balls").notNull().default(0), // Ball count for automatic walks
+  strikes: integer("strikes").notNull().default(0), // Strike count for automatic strikeouts
   result: varchar("result"), // "single", "strikeout", etc.
   notes: text("notes"), // Coach notes about the at-bat
   createdAt: timestamp("created_at").defaultNow(),

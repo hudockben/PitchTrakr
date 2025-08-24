@@ -101,6 +101,55 @@ export default function InteractiveStrikeZone({
 
   const lineup = (game as any)?.lineup;
 
+  // Determine which team is batting based on home/away and inning half
+  const isTeamBatting = () => {
+    if (!game) return true;
+    
+    if ((game as any).homeTeam) {
+      return (game as any).halfInning === "bottom";
+    } else {
+      return (game as any).halfInning === "top";
+    }
+  };
+
+  // Get current ball/strike count for display
+  const getCurrentCount = () => {
+    if (!allPitches || !game) return { balls: 0, strikes: 0 };
+
+    const currentLineup = getCurrentBattingLineup();
+    const batterIdOrName = currentLineup[currentBatterIndex];
+    const batterName = isTeamBatting() 
+      ? players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName
+      : batterIdOrName;
+
+    const pitcherName = isTeamBatting() 
+      ? currentPitcher // Opponent pitcher name
+      : players?.find(p => p.id === currentPitcher)?.playerName; // Team pitcher name
+
+    // Find the most recent ongoing at-bat
+    const recentPitches = (allPitches || [])
+      .filter((pitch: any) => 
+        pitch.atBat?.batterName === batterName && 
+        pitch.atBat?.pitcherName === pitcherName &&
+        pitch.atBat?.inning === ((game as any)?.inning || 1) &&
+        pitch.atBat?.halfInning === ((game as any)?.halfInning || "top") &&
+        !pitch.atBat?.result // No result means at-bat is ongoing
+      )
+      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    if (recentPitches.length > 0) {
+      const currentAtBat = recentPitches[0].atBat as any;
+      return { 
+        balls: currentAtBat.balls || 0, 
+        strikes: currentAtBat.strikes || 0 
+      };
+    }
+
+    return { balls: 0, strikes: 0 };
+  };
+
+  const currentCount = getCurrentCount();
+
   // Generate heatmap data for zones
   const generateHeatmapData = () => {
     if (!stats?.strikeZoneData) {
@@ -146,13 +195,13 @@ export default function InteractiveStrikeZone({
     }
   };
 
-  // Get current batting lineup
+  // Get current batting lineup based on who's batting
   const getCurrentBattingLineup = () => {
     if (!game || !lineup) return [];
     
-    const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
+    const teamBatting = isTeamBatting();
     
-    if (isTeamBatting) {
+    if (teamBatting) {
       return lineup?.team?.battingOrder || [];
     } else {
       return lineup?.opponent?.battingOrder || [];
@@ -396,6 +445,19 @@ export default function InteractiveStrikeZone({
 
   return (
     <div className="space-y-4">
+      {/* Current Ball/Strike Count Display */}
+      <div className="flex items-center justify-center mb-4">
+        <div className="bg-blue-50 border border-blue-200 rounded-lg px-6 py-3">
+          <div className="text-center">
+            <div className="text-3xl font-mono font-bold text-blue-900" data-testid="text-live-count">
+              {currentCount.balls}-{currentCount.strikes}
+            </div>
+            <div className="text-sm text-blue-600 font-medium">Ball - Strike</div>
+            <div className="text-xs text-gray-500">Current Count</div>
+          </div>
+        </div>
+      </div>
+
       {/* Interactive Strike Zone - Same size as right side */}
       <div className="space-y-6">
         <div>
