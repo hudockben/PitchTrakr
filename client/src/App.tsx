@@ -42,7 +42,7 @@ function Router() {
         )} />
       ) : !isAuthenticated ? (
         <>
-          <Route path="/" component={Landing} />
+          <Route path="/" component={Login} />
           <Route path="/login" component={Login} />
         </>
       ) : needsTeamSetup ? (
