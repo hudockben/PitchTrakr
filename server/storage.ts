@@ -1037,7 +1037,7 @@ export class DatabaseStorage implements IStorage {
       let totalVelocity = 0;
       let velocityCount = 0;
 
-      Object.values(playerData.pitchTypes).forEach((pitchData: any) => {
+      Object.entries(playerData.pitchTypes).forEach(([pitchType, pitchData]: [string, any]) => {
         // Calculate strike percentage (strikes + fouls are considered effective)
         const effectivePitches = pitchData.strikes + pitchData.fouls + pitchData.inPlay;
         pitchData.strikePercentage = Math.round((effectivePitches / pitchData.count) * 100);
