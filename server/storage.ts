@@ -902,13 +902,13 @@ export class DatabaseStorage implements IStorage {
 
   // Pitch Effectiveness Analysis
   async getPitchEffectivenessAnalysis(teamId: string, playerId?: string): Promise<any> {
-    let whereConditions = [eq(practiceSessions.teamId, teamId)];
-    
+    // Get practice data
+    let practiceWhereConditions = [eq(practiceSessions.teamId, teamId)];
     if (playerId) {
-      whereConditions.push(eq(practiceAtBats.pitcherId, playerId));
+      practiceWhereConditions.push(eq(practiceAtBats.pitcherId, playerId));
     }
 
-    const pitches = await db
+    const practicePitchData = await db
       .select({
         pitchType: practicePitches.pitchType,
         umpireCall: practicePitches.umpireCall,
@@ -917,16 +917,43 @@ export class DatabaseStorage implements IStorage {
         location: practicePitches.location,
         pitcherId: practiceAtBats.pitcherId,
         pitcherName: practiceAtBats.pitcherName,
+        source: sql<string>`'practice'`.as('source'),
       })
       .from(practicePitches)
       .innerJoin(practiceAtBats, eq(practicePitches.practiceAtBatId, practiceAtBats.id))
       .innerJoin(practiceSessions, eq(practiceAtBats.practiceSessionId, practiceSessions.id))
-      .where(and(...whereConditions));
+      .where(and(...practiceWhereConditions));
+
+    // Get game data for BAA calculation
+    let gameWhereConditions = [eq(games.teamId, teamId)];
+    if (playerId) {
+      gameWhereConditions.push(eq(atBats.pitcherId, playerId));
+    }
+
+    const gamePitchData = await db
+      .select({
+        pitchType: pitches.pitchType,
+        umpireCall: pitches.umpireCall,
+        quality: sql<string>`null`.as('quality'),
+        velocity: pitches.velocity,
+        location: pitches.location,
+        pitcherId: atBats.pitcherId,
+        pitcherName: atBats.pitcherName,
+        source: sql<string>`'game'`.as('source'),
+        atBatResult: atBats.result,
+      })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .innerJoin(games, eq(atBats.gameId, games.id))
+      .where(and(...gameWhereConditions));
+
+    // Combine practice and game data
+    const allPitches = [...practicePitchData, ...gamePitchData];
 
     // Group and analyze the data
     const analysis: any = {};
     
-    pitches.forEach((pitch: any) => {
+    allPitches.forEach((pitch: any) => {
       const playerKey = pitch.pitcherId || pitch.pitcherName || 'Unknown';
       
       if (!analysis[playerKey]) {
@@ -939,7 +966,8 @@ export class DatabaseStorage implements IStorage {
             strikePercentage: 0,
             averageVelocity: 0,
             qualityDistribution: { excellent: 0, good: 0, average: 0, needs_work: 0 },
-          }
+          },
+          gameAtBats: [], // Store at-bat results for BAA calculation
         };
       }
 
@@ -959,7 +987,9 @@ export class DatabaseStorage implements IStorage {
           averageVelocity: 0,
           velocities: [],
           qualityDistribution: { excellent: 0, good: 0, average: 0, needs_work: 0 },
-          effectivenessScore: 0
+          effectivenessScore: 0,
+          gameAtBats: [], // Track at-bat results for this pitch type
+          battingAvgAgainst: 0
         };
       }
 
@@ -987,10 +1017,16 @@ export class DatabaseStorage implements IStorage {
         pitchAnalysis.velocities.push(parseFloat(pitch.velocity));
       }
 
-      // Track quality
+      // Track quality (only for practice pitches)
       if (pitch.quality) {
         pitchAnalysis.qualityDistribution[pitch.quality]++;
         playerAnalysis.overallStats.qualityDistribution[pitch.quality]++;
+      }
+
+      // Track at-bat results for BAA calculation (only for game pitches)
+      if (pitch.source === 'game' && pitch.atBatResult) {
+        pitchAnalysis.gameAtBats.push(pitch.atBatResult);
+        playerAnalysis.gameAtBats.push(pitch.atBatResult);
       }
     });
 
@@ -1021,6 +1057,20 @@ export class DatabaseStorage implements IStorage {
         ) / pitchData.count;
         
         pitchData.effectivenessScore = Math.round(pitchData.strikePercentage + qualityBonus);
+
+        // Calculate batting average against for this pitch type
+        const hitResults = ['single', 'double', 'triple', 'home_run'];
+        const excludeFromBA = ['walk', 'hit_by_pitch', 'sacrifice_fly', 'sacrifice_bunt'];
+        
+        const validAtBats = pitchData.gameAtBats.filter((result: string) => 
+          !excludeFromBA.includes(result)
+        );
+        const hits = pitchData.gameAtBats.filter((result: string) => 
+          hitResults.includes(result)
+        );
+        
+        pitchData.battingAvgAgainst = validAtBats.length > 0 ? 
+          hits.length / validAtBats.length : 0;
 
         // Aggregate for overall stats
         totalStrikes += effectivePitches;
