@@ -1059,18 +1059,20 @@ export class DatabaseStorage implements IStorage {
         pitchData.effectivenessScore = Math.round(pitchData.strikePercentage + qualityBonus);
 
         // Calculate batting average against for this pitch type
-        const hitResults = ['single', 'double', 'triple', 'home_run'];
+        const hitResults = ['single', 'double', 'triple', 'homerun']; // Fixed: 'homerun' not 'home_run'
         const excludeFromBA = ['walk', 'hit_by_pitch', 'sacrifice_fly', 'sacrifice_bunt'];
         
         const validAtBats = pitchData.gameAtBats.filter((result: string) => 
-          !excludeFromBA.includes(result)
+          result && !excludeFromBA.includes(result)
         );
         const hits = pitchData.gameAtBats.filter((result: string) => 
-          hitResults.includes(result)
+          result && hitResults.includes(result)
         );
         
         pitchData.battingAvgAgainst = validAtBats.length > 0 ? 
           hits.length / validAtBats.length : 0;
+
+        console.log(`Pitch ${pitchType}: ${pitchData.count} total, ${effectivePitches} effective, strike%: ${pitchData.strikePercentage}, atBats: ${pitchData.gameAtBats.length}, hits: ${hits.length}, BAA: ${pitchData.battingAvgAgainst}`);
 
         // Aggregate for overall stats
         totalStrikes += effectivePitches;
