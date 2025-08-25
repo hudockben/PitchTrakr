@@ -1072,7 +1072,6 @@ export class DatabaseStorage implements IStorage {
         pitchData.battingAvgAgainst = validAtBats.length > 0 ? 
           hits.length / validAtBats.length : 0;
 
-        console.log(`Pitch ${pitchType}: ${pitchData.count} total, ${effectivePitches} effective, strike%: ${pitchData.strikePercentage}, atBats: ${pitchData.gameAtBats.length}, hits: ${hits.length}, BAA: ${pitchData.battingAvgAgainst}`);
 
         // Aggregate for overall stats
         totalStrikes += effectivePitches;
