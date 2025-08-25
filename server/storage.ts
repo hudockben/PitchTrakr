@@ -900,6 +900,149 @@ export class DatabaseStorage implements IStorage {
       .orderBy(practiceAtBats.createdAt, practicePitches.pitchNumber);
   }
 
+  // Pitch Effectiveness Analysis
+  async getPitchEffectivenessAnalysis(teamId: string, playerId?: string): Promise<any> {
+    let whereConditions = [eq(practiceSessions.teamId, teamId)];
+    
+    if (playerId) {
+      whereConditions.push(eq(practiceAtBats.pitcherId, playerId));
+    }
+
+    const pitches = await db
+      .select({
+        pitchType: practicePitches.pitchType,
+        umpireCall: practicePitches.umpireCall,
+        quality: practicePitches.quality,
+        velocity: practicePitches.velocity,
+        location: practicePitches.location,
+        pitcherId: practiceAtBats.pitcherId,
+        pitcherName: practiceAtBats.pitcherName,
+      })
+      .from(practicePitches)
+      .innerJoin(practiceAtBats, eq(practicePitches.practiceAtBatId, practiceAtBats.id))
+      .innerJoin(practiceSessions, eq(practiceAtBats.practiceSessionId, practiceSessions.id))
+      .where(and(...whereConditions));
+
+    // Group and analyze the data
+    const analysis: any = {};
+    
+    pitches.forEach((pitch: any) => {
+      const playerKey = pitch.pitcherId || pitch.pitcherName || 'Unknown';
+      
+      if (!analysis[playerKey]) {
+        analysis[playerKey] = {
+          playerId: pitch.pitcherId,
+          playerName: pitch.pitcherName,
+          totalPitches: 0,
+          pitchTypes: {},
+          overallStats: {
+            strikePercentage: 0,
+            averageVelocity: 0,
+            qualityDistribution: { excellent: 0, good: 0, average: 0, needs_work: 0 },
+          }
+        };
+      }
+
+      const playerAnalysis = analysis[playerKey];
+      playerAnalysis.totalPitches++;
+
+      // Track by pitch type
+      const pitchType = pitch.pitchType;
+      if (!playerAnalysis.pitchTypes[pitchType]) {
+        playerAnalysis.pitchTypes[pitchType] = {
+          count: 0,
+          strikes: 0,
+          balls: 0,
+          fouls: 0,
+          inPlay: 0,
+          strikePercentage: 0,
+          averageVelocity: 0,
+          velocities: [],
+          qualityDistribution: { excellent: 0, good: 0, average: 0, needs_work: 0 },
+          effectivenessScore: 0
+        };
+      }
+
+      const pitchAnalysis = playerAnalysis.pitchTypes[pitchType];
+      pitchAnalysis.count++;
+
+      // Track calls
+      switch (pitch.umpireCall) {
+        case 'strike':
+          pitchAnalysis.strikes++;
+          break;
+        case 'ball':
+          pitchAnalysis.balls++;
+          break;
+        case 'foul':
+          pitchAnalysis.fouls++;
+          break;
+        case 'in_play':
+          pitchAnalysis.inPlay++;
+          break;
+      }
+
+      // Track velocity
+      if (pitch.velocity) {
+        pitchAnalysis.velocities.push(parseFloat(pitch.velocity));
+      }
+
+      // Track quality
+      if (pitch.quality) {
+        pitchAnalysis.qualityDistribution[pitch.quality]++;
+        playerAnalysis.overallStats.qualityDistribution[pitch.quality]++;
+      }
+    });
+
+    // Calculate final stats for each player and pitch type
+    Object.values(analysis).forEach((playerData: any) => {
+      let totalStrikes = 0;
+      let totalPitches = 0;
+      let totalVelocity = 0;
+      let velocityCount = 0;
+
+      Object.values(playerData.pitchTypes).forEach((pitchData: any) => {
+        // Calculate strike percentage (strikes + fouls are considered effective)
+        const effectivePitches = pitchData.strikes + pitchData.fouls + pitchData.inPlay;
+        pitchData.strikePercentage = Math.round((effectivePitches / pitchData.count) * 100);
+        
+        // Calculate average velocity
+        if (pitchData.velocities.length > 0) {
+          pitchData.averageVelocity = Math.round(
+            pitchData.velocities.reduce((a: number, b: number) => a + b, 0) / pitchData.velocities.length
+          );
+        }
+
+        // Calculate effectiveness score (strike % + quality bonus)
+        const qualityBonus = (
+          pitchData.qualityDistribution.excellent * 3 +
+          pitchData.qualityDistribution.good * 2 +
+          pitchData.qualityDistribution.average * 1
+        ) / pitchData.count;
+        
+        pitchData.effectivenessScore = Math.round(pitchData.strikePercentage + qualityBonus);
+
+        // Aggregate for overall stats
+        totalStrikes += effectivePitches;
+        totalPitches += pitchData.count;
+        if (pitchData.velocities.length > 0) {
+          totalVelocity += pitchData.averageVelocity * pitchData.velocities.length;
+          velocityCount += pitchData.velocities.length;
+        }
+      });
+
+      // Calculate overall player stats
+      playerData.overallStats.strikePercentage = Math.round((totalStrikes / totalPitches) * 100);
+      playerData.overallStats.averageVelocity = velocityCount > 0 ? Math.round(totalVelocity / velocityCount) : 0;
+    });
+
+    return analysis;
+  }
+
+  async getPlayerPitchEffectiveness(teamId: string, playerId: string): Promise<any> {
+    return this.getPitchEffectivenessAnalysis(teamId, playerId);
+  }
+
   async getPracticeSessionStats(practiceSessionId: string): Promise<any> {
     const totalPitches = await db
       .select({ count: count() })

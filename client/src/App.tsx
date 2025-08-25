@@ -16,6 +16,7 @@ import Clubhouse from "@/pages/clubhouse";
 import Reports from "@/pages/reports";
 import Practice from "@/pages/practice";
 import PracticeTracker from "@/pages/practice-tracker";
+import Analytics from "@/pages/analytics";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -54,6 +55,7 @@ function Router() {
           <Route path="/players" component={Players} />
           <Route path="/practice" component={Practice} />
           <Route path="/practice/:practiceId/track" component={PracticeTracker} />
+          <Route path="/analytics" component={Analytics} />
           <Route path="/clubhouse" component={Clubhouse} />
           <Route path="/reports" component={Reports} />
         </>

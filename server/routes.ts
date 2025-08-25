@@ -258,6 +258,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Pitch Effectiveness Analysis routes
+  app.get('/api/teams/:teamId/pitch-effectiveness', isAuthenticated, async (req: any, res) => {
+    try {
+      const { teamId } = req.params;
+      const analysis = await storage.getPitchEffectivenessAnalysis(teamId);
+      res.json(analysis);
+    } catch (error) {
+      console.error("Error fetching pitch effectiveness analysis:", error);
+      res.status(500).json({ message: "Failed to fetch pitch effectiveness analysis" });
+    }
+  });
+
+  app.get('/api/teams/:teamId/players/:playerId/pitch-effectiveness', isAuthenticated, async (req: any, res) => {
+    try {
+      const { teamId, playerId } = req.params;
+      const analysis = await storage.getPlayerPitchEffectiveness(teamId, playerId);
+      res.json(analysis);
+    } catch (error) {
+      console.error("Error fetching player pitch effectiveness:", error);
+      res.status(500).json({ message: "Failed to fetch player pitch effectiveness" });
+    }
+  });
+
   // Local authentication routes
   app.post('/api/auth/login', async (req, res) => {
     try {
