@@ -709,13 +709,19 @@ export default function Reports() {
                           {Object.entries(gameStats.pitchTypeBreakdown)
                             .filter(([, percentage]) => (percentage as number) > 0)
                             .map(([pitchType, percentage]) => {
-                              // Find effectiveness data for this pitch type
-                              const effectiveness = pitchEffectiveness?.pitchTypes?.find((p: any) => 
-                                p.pitchType.toLowerCase() === pitchType.toLowerCase()
-                              );
+                              // Find effectiveness data for this pitch type from any player's data
+                              let effectiveness = null;
+                              if (pitchEffectiveness) {
+                                // pitchEffectiveness is grouped by player, so we need to search through all players
+                                Object.values(pitchEffectiveness).forEach((playerData: any) => {
+                                  if (playerData.pitchTypes && playerData.pitchTypes[pitchType]) {
+                                    effectiveness = playerData.pitchTypes[pitchType];
+                                  }
+                                });
+                              }
                               
-                              const strikeRate = effectiveness?.strikeRate || 0;
-                              const avgVelocity = effectiveness?.avgVelocity || 0;
+                              const strikeRate = effectiveness?.strikePercentage || 0;
+                              const avgVelocity = effectiveness?.averageVelocity || 0;
                               const battingAvg = effectiveness?.battingAvgAgainst || 0;
                               
                               return (
