@@ -908,7 +908,7 @@ export class DatabaseStorage implements IStorage {
       practiceWhereConditions.push(eq(practiceAtBats.pitcherId, playerId));
     }
 
-    const practicePitchData = await db
+    const practiceData = await db
       .select({
         pitchType: practicePitches.pitchType,
         umpireCall: practicePitches.umpireCall,
@@ -930,7 +930,7 @@ export class DatabaseStorage implements IStorage {
       gameWhereConditions.push(eq(atBats.pitcherId, playerId));
     }
 
-    const gamePitchData = await db
+    const gameData = await db
       .select({
         pitchType: pitches.pitchType,
         umpireCall: pitches.umpireCall,
@@ -948,7 +948,7 @@ export class DatabaseStorage implements IStorage {
       .where(and(...gameWhereConditions));
 
     // Combine practice and game data
-    const allPitches = [...practicePitchData, ...gamePitchData];
+    const allPitches = [...practiceData, ...gameData];
 
     // Group and analyze the data
     const analysis: any = {};
