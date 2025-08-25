@@ -113,6 +113,12 @@ export default function Reports() {
     retry: false,
   });
 
+  // Get pitch effectiveness analysis for the current game
+  const { data: pitchEffectiveness } = useQuery<any>({
+    queryKey: [`/api/teams/${selectedTeam?.id}/pitch-effectiveness`],
+    enabled: !!selectedTeam?.id,
+  });
+
   const { data: gameStats, isLoading: statsLoading } = useQuery<{
     gamesPlayed: number;
     totalPitches: number;
@@ -698,18 +704,55 @@ export default function Reports() {
 
                     {gameStats.pitchTypeBreakdown && Object.keys(gameStats.pitchTypeBreakdown).length > 0 && (
                       <div className="mt-6">
-                        <h4 className="font-semibold text-gray-900 mb-3">Pitch Mix</h4>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        <h4 className="font-semibold text-gray-900 mb-3">Pitch Mix & Effectiveness</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                           {Object.entries(gameStats.pitchTypeBreakdown)
                             .filter(([, percentage]) => (percentage as number) > 0)
-                            .map(([pitchType, percentage]) => (
-                              <div key={pitchType} className="bg-gray-50 rounded p-2 text-center">
-                                <div className="font-bold">{percentage}%</div>
-                                <div className="text-xs text-gray-600">
-                                  {pitchType.charAt(0).toUpperCase() + pitchType.slice(1)}
+                            .map(([pitchType, percentage]) => {
+                              // Find effectiveness data for this pitch type
+                              const effectiveness = pitchEffectiveness?.pitchTypes?.find((p: any) => 
+                                p.pitchType.toLowerCase() === pitchType.toLowerCase()
+                              );
+                              
+                              const strikeRate = effectiveness?.strikeRate || 0;
+                              const avgVelocity = effectiveness?.avgVelocity || 0;
+                              const battingAvg = effectiveness?.battingAvgAgainst || 0;
+                              
+                              return (
+                                <div key={pitchType} className="bg-white border rounded-lg p-3 shadow-sm">
+                                  <div className="text-center">
+                                    <div className="font-bold text-lg text-baseball-green-600">{percentage}%</div>
+                                    <div className="text-sm font-medium text-gray-900 mb-2">
+                                      {pitchType.charAt(0).toUpperCase() + pitchType.slice(1)}
+                                    </div>
+                                    
+                                    {/* Effectiveness Metrics */}
+                                    <div className="space-y-1 text-xs">
+                                      <div className="flex justify-between">
+                                        <span className="text-gray-600">Strike Rate:</span>
+                                        <span className={`font-medium ${strikeRate >= 65 ? 'text-green-600' : strikeRate >= 55 ? 'text-yellow-600' : 'text-red-600'}`}>
+                                          {strikeRate.toFixed(1)}%
+                                        </span>
+                                      </div>
+                                      <div className="flex justify-between">
+                                        <span className="text-gray-600">BAA:</span>
+                                        <span className={`font-medium ${battingAvg <= 0.250 ? 'text-green-600' : battingAvg <= 0.300 ? 'text-yellow-600' : 'text-red-600'}`}>
+                                          {battingAvg.toFixed(3)}
+                                        </span>
+                                      </div>
+                                      {avgVelocity > 0 && (
+                                        <div className="flex justify-between">
+                                          <span className="text-gray-600">Avg Vel:</span>
+                                          <span className="font-medium text-gray-700">
+                                            {avgVelocity.toFixed(1)} mph
+                                          </span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
                                 </div>
-                              </div>
-                            ))}
+                              );
+                            })}
                         </div>
                       </div>
                     )}

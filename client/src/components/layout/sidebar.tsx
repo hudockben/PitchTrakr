@@ -63,7 +63,6 @@ export default function Sidebar() {
   ];
 
   const analytics = [
-    { name: "Pitch Effectiveness", href: "/analytics", icon: "fas fa-chart-line" },
     { name: "Game Reports", href: "/reports", icon: "fas fa-chart-bar" },
   ];
 
