@@ -16,17 +16,32 @@ export default function PracticeTracker() {
   const { practiceId } = useParams<{ practiceId: string }>();
   const [location, setLocation] = useLocation();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   // Get practice session details
-  const { data: practiceSession, isLoading: isLoadingSession } = useQuery({
+  const { data: practiceSession, isLoading: isLoadingSession } = useQuery<any>({
     queryKey: [`/api/practice-sessions/${practiceId}`],
     enabled: !!practiceId,
   });
 
   // Get team players for practice
-  const { data: players, isLoading: isLoadingPlayers } = useQuery({
+  const { data: players, isLoading: isLoadingPlayers } = useQuery<any[]>({
     queryKey: [`/api/teams/${practiceSession?.teamId}/players`],
     enabled: !!practiceSession?.teamId,
+  });
+
+  // Get practice pitches for real-time log
+  const { data: practicePitches } = useQuery<any[]>({
+    queryKey: [`/api/practice-sessions/${practiceId}/pitches`],
+    enabled: !!practiceId,
+    refetchInterval: 2000, // Refresh every 2 seconds
+  });
+
+  // Get practice session stats
+  const { data: practiceStats } = useQuery<any>({
+    queryKey: [`/api/practice-sessions/${practiceId}/stats`],
+    enabled: !!practiceId,
+    refetchInterval: 5000, // Refresh every 5 seconds
   });
 
   // Practice pitch tracking state
@@ -40,28 +55,22 @@ export default function PracticeTracker() {
   // Create practice at-bat mutation
   const createPracticeAtBatMutation = useMutation({
     mutationFn: (data: any) => {
-      return fetch(`/api/practice-sessions/${practiceId}/at-bats`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      }).then(res => res.json());
+      return apiRequest('POST', `/api/practice-sessions/${practiceId}/at-bats`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/at-bats`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/pitches`] });
     },
   });
 
   // Create practice pitch mutation
   const createPracticePitchMutation = useMutation({
     mutationFn: (data: any) => {
-      return fetch(`/api/practice-at-bats/${data.practiceAtBatId}/pitches`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      }).then(res => res.json());
+      return apiRequest('POST', `/api/practice-at-bats/${data.practiceAtBatId}/pitches`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/at-bats`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/pitches`] });
       // Reset form after successful pitch
       setPitchType('');
       setVelocity('');
@@ -86,7 +95,7 @@ export default function PracticeTracker() {
     };
 
     try {
-      const atBat = await createPracticeAtBatMutation.mutateAsync(atBatData);
+      const atBat: any = await createPracticeAtBatMutation.mutateAsync(atBatData);
 
       // Then create the pitch
       const pitchData = {
@@ -99,9 +108,20 @@ export default function PracticeTracker() {
       };
 
       await createPracticePitchMutation.mutateAsync(pitchData);
+      
+      // Show success feedback
+      toast({
+        title: "Pitch Recorded!",
+        description: `${pitchType} - ${umpireCall}${velocity ? ` (${velocity} MPH)` : ''}`,
+        duration: 2000,
+      });
     } catch (error) {
       console.error('Error creating practice pitch:', error);
-      alert('Failed to record pitch');
+      toast({
+        title: "Error",
+        description: "Failed to record pitch. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -182,7 +202,7 @@ export default function PracticeTracker() {
             </div>
 
             {/* Pitch Tracking Interface */}
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-6 lg:grid-cols-3">
               {/* Pitch Input Form */}
               <Card>
                 <CardHeader>
@@ -323,6 +343,68 @@ export default function PracticeTracker() {
                       <i className="fas fa-circle text-green-500 mr-1 text-xs"></i>
                       Active
                     </Badge>
+                  </div>
+
+                  {/* Quick Stats */}
+                  {practiceStats && (
+                    <div className="pt-4 border-t">
+                      <Label>Session Stats</Label>
+                      <div className="grid grid-cols-2 gap-3 mt-2">
+                        <div className="text-center p-2 bg-blue-50 rounded">
+                          <div className="text-lg font-bold text-blue-600">{practiceStats.totalPitches || 0}</div>
+                          <div className="text-xs text-blue-600">Total Pitches</div>
+                        </div>
+                        <div className="text-center p-2 bg-green-50 rounded">
+                          <div className="text-lg font-bold text-green-600">{practiceStats.strikePercentage || 0}%</div>
+                          <div className="text-xs text-green-600">Strikes</div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Recent Pitches Log */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    <i className="fas fa-history text-orange-600 mr-2"></i>
+                    Recent Pitches
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3 max-h-96 overflow-y-auto">
+                    {practicePitches && practicePitches.length > 0 ? (
+                      practicePitches.slice(-10).reverse().map((pitch: any, index: number) => (
+                        <div key={pitch.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-3 h-3 rounded-full ${
+                              pitch.umpireCall === 'strike' ? 'bg-red-500' : 
+                              pitch.umpireCall === 'ball' ? 'bg-blue-500' : 
+                              pitch.umpireCall === 'foul' ? 'bg-yellow-500' : 'bg-green-500'
+                            }`}></div>
+                            <div>
+                              <div className="font-medium text-sm">
+                                {pitch.pitchType}
+                                {pitch.velocity && ` (${pitch.velocity} MPH)`}
+                              </div>
+                              <div className="text-xs text-gray-600 capitalize">
+                                {pitch.umpireCall} - Zone {pitch.location}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-xs text-gray-500">
+                            #{practicePitches.length - index}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-8 text-gray-500">
+                        <i className="fas fa-baseball-ball text-2xl mb-2"></i>
+                        <p className="text-sm">No pitches recorded yet</p>
+                        <p className="text-xs">Start recording to see pitch history</p>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>

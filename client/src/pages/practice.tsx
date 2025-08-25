@@ -363,10 +363,24 @@ export default function Practice() {
 
             {/* Practice Session History */}
             <div className="space-y-4">
-              <h2 className="text-xl font-semibold text-gray-900">
-                <i className="fas fa-history text-gray-600 mr-2"></i>
-                Session History
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-semibold text-gray-900">
+                  <i className="fas fa-history text-gray-600 mr-2"></i>
+                  Session History
+                </h2>
+                {practiceSessions && practiceSessions.filter(s => s.status === "completed").length > 0 && (
+                  <div className="flex items-center gap-4 text-sm text-gray-600">
+                    <div className="flex items-center gap-2">
+                      <i className="fas fa-dumbbell"></i>
+                      <span>{practiceSessions.filter(s => s.status === "completed").length} completed sessions</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <i className="fas fa-baseball-ball"></i>
+                      <span>{practiceSessions.filter(s => s.status === "completed").reduce((total, session) => total + (session.totalPitches || 0), 0)} total pitches</span>
+                    </div>
+                  </div>
+                )}
+              </div>
               
               {!practiceSessions || practiceSessions.length === 0 ? (
                 <Card>
@@ -408,15 +422,32 @@ export default function Practice() {
                           <i className="fas fa-calendar mr-2"></i>
                           {format(new Date(session.sessionDate), "MMM d, yyyy 'at' h:mm a")}
                         </p>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="outline" className="flex-1" data-testid={`button-view-stats-${session.id}`}>
-                            <i className="fas fa-chart-bar mr-2"></i>
-                            View Stats
-                          </Button>
-                          <Button size="sm" variant="outline" data-testid={`button-view-details-${session.id}`}>
-                            <i className="fas fa-eye mr-2"></i>
-                            Details
-                          </Button>
+                        <div className="space-y-2">
+                          {/* Quick Session Stats */}
+                          <div className="grid grid-cols-3 gap-2 text-xs">
+                            <div className="text-center p-1 bg-blue-50 rounded">
+                              <div className="font-semibold text-blue-600">{session.totalPitches || 0}</div>
+                              <div className="text-blue-600">Pitches</div>
+                            </div>
+                            <div className="text-center p-1 bg-green-50 rounded">
+                              <div className="font-semibold text-green-600">{session.strikePercentage || 0}%</div>
+                              <div className="text-green-600">Strikes</div>
+                            </div>
+                            <div className="text-center p-1 bg-orange-50 rounded">
+                              <div className="font-semibold text-orange-600">{session.duration || 0}m</div>
+                              <div className="text-orange-600">Duration</div>
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button size="sm" variant="outline" className="flex-1" data-testid={`button-view-stats-${session.id}`}>
+                              <i className="fas fa-chart-bar mr-2"></i>
+                              View Report
+                            </Button>
+                            <Button size="sm" variant="outline" data-testid={`button-view-details-${session.id}`}>
+                              <i className="fas fa-eye mr-2"></i>
+                              Details
+                            </Button>
+                          </div>
                         </div>
                       </CardContent>
                     </Card>
