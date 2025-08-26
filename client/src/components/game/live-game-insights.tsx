@@ -117,7 +117,7 @@ export default function LiveGameInsights({ gameId }: LiveGameInsightsProps) {
           countStrategies[count][pitch.pitchType] = (countStrategies[count][pitch.pitchType] || 0) + 1;
         }
         
-        // Update count
+        // Update count (for live ball/strike count, not statistics)
         if (pitch.umpireCall === 'ball') balls++;
         else if (pitch.umpireCall === 'strike' || pitch.umpireCall === 'foul') strikes++;
         else if (pitch.umpireCall === 'in_play') break;
