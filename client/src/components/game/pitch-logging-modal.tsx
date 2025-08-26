@@ -429,7 +429,6 @@ export default function PitchLoggingModal({
       }
       
       // **BASE RUNNER LOGIC** - Handle base running for all at-bat ending results
-      console.log(`[BASE RUNNER DEBUG] Processing result: ${autoResult}, teamsSwitched: ${teamsSwitched}`);
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         if (!teamsSwitched) {
           // Get current base state
@@ -488,10 +487,6 @@ export default function PitchLoggingModal({
           } else if (outResults.includes(autoResult)) {
             // Outs: Batter is out, runners generally stay put
             // For flyouts, groundouts, strikeouts - runners normally stay on base
-            console.log(`[BASE RUNNER DEBUG] Out result: ${autoResult}, keeping runners in place`);
-            console.log(`[BASE RUNNER DEBUG] Current bases: 1st=${currentFirst}, 2nd=${currentSecond}, 3rd=${currentThird}`);
-            console.log(`[BASE RUNNER DEBUG] New bases: 1st=${newFirst}, 2nd=${newSecond}, 3rd=${newThird}`);
-            
             if (autoResult === "error") {
               // On errors, batter reaches first safely, runners may advance
               newFirst = currentBatterName;
