@@ -284,16 +284,49 @@ export default function LiveGameTracker({
               <div>
                 <span className="text-gray-600">Count:</span>
                 {(() => {
-                  // Get the current at-bat and its count
-                  const currentLineup = getCurrentBattingLineup();
-                  const currentBatter = currentLineup[currentBatterIndex];
-                  const currentAtBat = gamePitches?.find((pitch: any) => 
-                    pitch.atBat?.batterName === currentBatter?.name && 
-                    (!pitch.atBat?.result || pitch.atBat?.result === "")
-                  );
+                  // Calculate count dynamically from pitches in current at-bat
+                  const getCurrentCount = () => {
+                    if (!currentGame || !gamePitches) return { balls: 0, strikes: 0 };
+                    
+                    const teamBatting = isTeamBatting();
+                    const currentLineup = getCurrentBattingLineup();
+                    const currentBatter = currentLineup[currentBatterIndex];
+                    const batterName = currentBatter?.name || "Unknown";
+                    const pitcherName = currentPitcher || "Unknown";
+                    
+                    // Find pitches for current batter/pitcher in current inning
+                    const currentAtBatPitches = gamePitches.filter((pitch: any) => 
+                      pitch.atBat?.batterName === batterName && 
+                      pitch.atBat?.pitcherName === pitcherName &&
+                      pitch.atBat?.inning === currentGame.inning &&
+                      pitch.atBat?.halfInning === currentGame.halfInning &&
+                      (!pitch.atBat?.result || pitch.atBat?.result === "")
+                    );
+                    
+                    if (currentAtBatPitches.length === 0) {
+                      return { balls: 0, strikes: 0 };
+                    }
+                    
+                    // Calculate count from umpire calls
+                    let balls = 0;
+                    let strikes = 0;
+                    
+                    currentAtBatPitches.forEach((pitch: any) => {
+                      switch (pitch.umpireCall) {
+                        case 'ball':
+                          balls++;
+                          break;
+                        case 'strike':
+                        case 'foul':
+                          if (strikes < 2) strikes++; // Fouls don't count as third strike
+                          break;
+                      }
+                    });
+                    
+                    return { balls, strikes };
+                  };
                   
-                  const balls = currentAtBat?.atBat?.balls || 0;
-                  const strikes = currentAtBat?.atBat?.strikes || 0;
+                  const { balls, strikes } = getCurrentCount();
                   
                   return (
                     <span className="font-mono font-bold text-lg ml-2" data-testid="text-current-count">
