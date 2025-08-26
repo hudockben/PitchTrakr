@@ -116,11 +116,13 @@ export default function Dashboard() {
       currentBatter = lineup.opponent.battingOrder[currentBatterIndex] || lineup.opponent.battingOrder[0] || "Unknown";
     }
 
-    // Get current pitcher  
+    // Get current pitcher - use shared pitcher state for opponent pitcher
     let currentPitcher = "Unknown";
-    if (isTeamBatting && lineup?.opponent?.startingPitcher) {
-      currentPitcher = lineup.opponent.startingPitcher;
+    if (isTeamBatting) {
+      // Team is batting, opponent is pitching - use shared state if available
+      currentPitcher = sharedPitcherState || lineup?.opponent?.startingPitcher || "Opponent Pitcher";
     } else if (!isTeamBatting && lineup?.team?.startingPitcher) {
+      // Opponent is batting, team is pitching - use team pitcher
       const player = players?.find(p => p.id === lineup.team.startingPitcher);
       currentPitcher = player?.playerName || "Unknown";
     }

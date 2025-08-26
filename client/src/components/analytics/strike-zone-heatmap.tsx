@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import type { Game, TeamPlayer } from "@shared/schema";
 
 interface StrikeZoneHeatmapProps {
@@ -10,6 +11,7 @@ interface StrikeZoneHeatmapProps {
 }
 
 export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, onChangePitcher, sharedPitcherState }: StrikeZoneHeatmapProps) {
+  const queryClient = useQueryClient();
   // Get live games to check if there's a current game
   const { data: liveGames } = useQuery<Game[]>({
     queryKey: ["/api/teams", teamId, "games", "live"],
@@ -73,6 +75,15 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
   };
 
   // Get current pitcher name for context-sensitive zone display
+  // Invalidate queries when shared pitcher state changes to refresh analytics
+  useEffect(() => {
+    if (sharedPitcherState && gameId) {
+      // Invalidate both pitches and stats queries to force refresh
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] });
+    }
+  }, [sharedPitcherState, gameId, queryClient]);
+
   const getCurrentPitcherName = () => {
     if (!currentGame) return "Unknown Pitcher";
     
