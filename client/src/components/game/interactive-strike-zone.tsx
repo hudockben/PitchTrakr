@@ -168,9 +168,9 @@ export default function InteractiveStrikeZone({
 
   const currentCount = getCurrentCount();
 
-  // Generate heatmap data for zones
+  // Generate heatmap data for zones - filtered by current pitching context
   const generateHeatmapData = () => {
-    if (!stats?.strikeZoneData) {
+    if (!allPitches || !game) {
       return Array.from({ length: 9 }, (_, i) => ({
         zone: i + 1,
         count: 0,
@@ -178,13 +178,40 @@ export default function InteractiveStrikeZone({
       }));
     }
 
-    const zoneData = stats.strikeZoneData;
-    const maxCount = Math.max(...zoneData.map(z => z.count), 1);
+    // Determine who's currently pitching based on batting context
+    const teamBatting = isTeamBatting();
+    
+    // Filter pitches based on pitching context:
+    // When team is batting (opponent pitching): show opponent pitcher data
+    // When opponent is batting (team pitching): show team pitcher data
+    const contextualPitches = allPitches.filter(pitch => {
+      if (!pitch.atBat?.pitcherName) return false;
+      
+      // Check if pitcher is from the team by seeing if they're in our players list
+      const isTeamPitcher = players?.some(p => p.playerName === pitch.atBat?.pitcherName);
+      
+      if (teamBatting) {
+        // Team is batting, show opponent pitcher data (non-team pitchers)
+        return !isTeamPitcher;
+      } else {
+        // Opponent is batting, show team pitcher data (team pitchers)
+        return isTeamPitcher;
+      }
+    });
+
+    // Count pitches by zone
+    const zoneCounts: Record<string, number> = {};
+    contextualPitches.forEach(pitch => {
+      if (pitch.location) {
+        zoneCounts[pitch.location] = (zoneCounts[pitch.location] || 0) + 1;
+      }
+    });
+
+    const maxCount = Math.max(...Object.values(zoneCounts), 1);
     
     return Array.from({ length: 9 }, (_, i) => {
       const zoneNumber = i + 1;
-      const zoneEntry = zoneData.find(z => z.zone === zoneNumber.toString());
-      const count = zoneEntry?.count || 0;
+      const count = zoneCounts[zoneNumber.toString()] || 0;
       
       let intensity = "very-low";
       if (count > 0) {
