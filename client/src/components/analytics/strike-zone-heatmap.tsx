@@ -245,6 +245,99 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
 
   const firstPitchTypeBreakdown = getFirstPitchTypeBreakdown();
 
+  // Calculate contextual pitcher statistics using the same filtering logic
+  const getContextualPitcherStats = () => {
+    if (!allPitches || !currentGame) {
+      return {
+        strikePercentage: 0,
+        firstPitchStrikePercentage: 0,
+        totalPitches: 0,
+        pitchTypeBreakdown: {}
+      };
+    }
+
+    const teamBatting = isTeamBatting();
+    
+    // Use the same filtering logic as the heatmap
+    const contextualPitches = allPitches.filter(pitch => {
+      if (!(pitch.atBat as any)?.pitcherName) return false;
+      
+      const pitcherName = (pitch.atBat as any)?.pitcherName;
+      
+      if (teamBatting) {
+        // Team is batting, opponent is pitching
+        if (sharedPitcherState) {
+          return pitcherName === sharedPitcherState;
+        }
+        
+        const isTeamPitcher = players?.some(p => 
+          p.playerName === pitcherName || 
+          p.id === pitcherName ||
+          p.id === (currentGame as any).currentPitcher ||
+          p.playerName === (currentGame as any).currentPitcher
+        ) || false;
+        
+        return !isTeamPitcher;
+      } else {
+        const isTeamPitcher = players?.some(p => 
+          p.playerName === pitcherName || 
+          p.id === pitcherName ||
+          p.id === (currentGame as any).currentPitcher ||
+          p.playerName === (currentGame as any).currentPitcher
+        ) || false;
+        
+        return isTeamPitcher;
+      }
+    });
+
+    if (contextualPitches.length === 0) {
+      return {
+        strikePercentage: 0,
+        firstPitchStrikePercentage: 0,
+        totalPitches: 0,
+        pitchTypeBreakdown: {}
+      };
+    }
+
+    // Calculate statistics
+    const strikes = contextualPitches.filter(p => 
+      p.umpireCall === 'strike' || p.umpireCall === 'foul'
+    ).length;
+    
+    const strikePercentage = Math.round((strikes / contextualPitches.length) * 100);
+    
+    const firstPitches = contextualPitches.filter(p => p.pitchNumber === 1);
+    const firstPitchStrikes = firstPitches.filter(p => 
+      p.umpireCall === 'strike' || p.umpireCall === 'foul'
+    ).length;
+    
+    const firstPitchStrikePercentage = firstPitches.length > 0 
+      ? Math.round((firstPitchStrikes / firstPitches.length) * 100)
+      : 0;
+
+    // Calculate pitch type breakdown
+    const typeCounts: Record<string, number> = {};
+    contextualPitches.forEach(pitch => {
+      if (pitch.pitchType) {
+        typeCounts[pitch.pitchType] = (typeCounts[pitch.pitchType] || 0) + 1;
+      }
+    });
+
+    const pitchTypeBreakdown: Record<string, number> = {};
+    Object.entries(typeCounts).forEach(([type, count]) => {
+      pitchTypeBreakdown[type] = Math.round((count / contextualPitches.length) * 100);
+    });
+
+    return {
+      strikePercentage,
+      firstPitchStrikePercentage,
+      totalPitches: contextualPitches.length,
+      pitchTypeBreakdown
+    };
+  };
+
+  const contextualStats = getContextualPitcherStats();
+
   const getZoneColor = (intensity: string) => {
     switch (intensity) {
       case "very-high":
@@ -312,14 +405,14 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
         <div className="grid grid-cols-2 gap-4">
           <div className="text-center">
             <div className="text-2xl font-bold font-mono text-baseball-green-600" data-testid="text-strike-percentage-detail">
-              {stats?.strikePercentage ? Math.round(stats.strikePercentage) : 0}%
+              {contextualStats.strikePercentage}%
             </div>
             <div className="text-xs text-gray-600">Strike %</div>
           </div>
           <div className="text-center">
             <div className="text-xs font-bold font-mono text-blue-600" data-testid="text-pitch-breakdown">
-              {stats?.pitchTypeBreakdown && Object.keys(stats.pitchTypeBreakdown).length > 0 ? (
-                Object.entries(stats.pitchTypeBreakdown)
+              {contextualStats.pitchTypeBreakdown && Object.keys(contextualStats.pitchTypeBreakdown).length > 0 ? (
+                Object.entries(contextualStats.pitchTypeBreakdown)
                   .filter(([_, percentage]) => percentage > 0)
                   .map(([pitchType, percentage]) => (
                     <div key={pitchType} className="leading-tight">
@@ -334,7 +427,7 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold font-mono text-warning-amber" data-testid="text-first-pitch-strikes">
-              {stats?.firstPitchStrikePercentage ? Math.round(stats.firstPitchStrikePercentage) : 0}%
+              {contextualStats.firstPitchStrikePercentage}%
             </div>
             <div className="text-xs text-gray-600">First Pitch Strike %</div>
           </div>
@@ -356,7 +449,7 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold font-mono text-purple-600" data-testid="text-total-pitches-detail">
-              {stats?.totalPitches || 0}
+              {contextualStats.totalPitches}
             </div>
             <div className="text-xs text-gray-600">Total Pitches</div>
           </div>
