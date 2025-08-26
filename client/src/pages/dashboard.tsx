@@ -211,11 +211,15 @@ export default function Dashboard() {
               
               <Card>
                 <CardHeader>
-                  <CardTitle>Analytics Overview</CardTitle>
+                  <CardTitle>Pitcher Zone Analytics</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {liveGames?.[0] ? (
-                    <StrikeZoneHeatmap teamId={selectedTeam?.id || ""} />
+                    <StrikeZoneHeatmap 
+                      teamId={selectedTeam?.id || ""} 
+                      gameId={liveGames[0].id}
+                      currentBatterIndex={currentBatterIndex}
+                    />
                   ) : (
                     <div className="text-center py-12">
                       <i className="fas fa-chart-bar text-4xl text-gray-300 mb-4"></i>

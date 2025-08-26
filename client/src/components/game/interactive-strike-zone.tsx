@@ -725,32 +725,6 @@ export default function InteractiveStrikeZone({
           </div>
         </div>
 
-        {/* Pitcher Zone Tendencies - Context Sensitive */}
-        <div>
-          <h4 className="font-semibold text-gray-900 mb-4">
-            Pitcher Zone Tendencies ({getCurrentPitcherName()})
-          </h4>
-          <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-lg p-4">
-            <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
-              {gameHeatmapData.map((zone) => (
-                <div
-                  key={`pitcher-${zone.zone}`}
-                  className={`
-                    w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold
-                    ${getZoneColor(zone.intensity, false)}
-                  `}
-                  data-testid={`pitcher-zone-${zone.zone}`}
-                  title={`Zone ${zone.zone}: ${zone.count} pitches by ${getCurrentPitcherName()}`}
-                >
-                  {zone.count}
-                </div>
-              ))}
-            </div>
-            <p className="text-center text-xs text-gray-600 mt-2">
-              {getCurrentPitcherName()}'s zone usage this game
-            </p>
-          </div>
-        </div>
       </div>
 
 

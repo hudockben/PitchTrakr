@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Game } from "@shared/schema";
+import type { Game, TeamPlayer } from "@shared/schema";
 
 interface StrikeZoneHeatmapProps {
   teamId: string;
+  gameId?: string;
+  currentBatterIndex?: number;
 }
 
-export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
+export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex }: StrikeZoneHeatmapProps) {
   // Get live games to check if there's a current game
   const { data: liveGames } = useQuery<Game[]>({
     queryKey: ["/api/teams", teamId, "games", "live"],
@@ -13,6 +15,33 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
   });
 
   const currentGame = liveGames?.[0];
+
+  // Get team players for pitcher name resolution
+  const { data: players } = useQuery<TeamPlayer[]>({
+    queryKey: ["/api/teams", teamId, "players"],
+    enabled: !!teamId,
+    retry: false,
+  });
+
+  // Get all game pitches for context-sensitive filtering
+  const { data: allPitches } = useQuery<Array<{
+    id: string;
+    atBatId: string;
+    pitchNumber: number;
+    pitchType: string;
+    velocity?: number;
+    umpireCall: string;
+    result?: string;
+    location?: string;
+    atBat: {
+      batterName?: string;
+      batterId?: string;
+    };
+  }>>({
+    queryKey: ["/api/games", gameId, "pitches"],
+    enabled: !!gameId,
+    retry: false,
+  });
 
 
   // Use live game stats if there's a live game, otherwise use team stats
@@ -30,10 +59,36 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
     retry: false,
   });
 
-  // Convert real strike zone data to heatmap format
+  // Determine who's currently pitching based on batting context
+  const isTeamBatting = () => {
+    if (!currentGame) return true;
+    
+    if ((currentGame as any).homeTeam) {
+      return (currentGame as any).halfInning === "bottom";
+    } else {
+      return (currentGame as any).halfInning === "top";
+    }
+  };
+
+  // Get current pitcher name for context-sensitive zone display
+  const getCurrentPitcherName = () => {
+    if (!currentGame || !allPitches || allPitches.length === 0) return "Unknown Pitcher";
+    
+    const teamBatting = isTeamBatting();
+    
+    if (teamBatting) {
+      // Team is batting, show opponent pitcher name
+      return (currentGame as any).currentPitcher || "Opponent Pitcher";
+    } else {
+      // Opponent is batting, show team pitcher name
+      const teamPitcher = players?.find(p => p.id === (currentGame as any).currentPitcher);
+      return teamPitcher?.playerName || (currentGame as any).currentPitcher || "Team Pitcher";
+    }
+  };
+
+  // Convert real strike zone data to heatmap format - context sensitive
   const generateHeatmapData = () => {
-    if (!stats?.strikeZoneData) {
-      // Default empty zones if no data
+    if (!allPitches || !currentGame) {
       return Array.from({ length: 9 }, (_, i) => ({
         zone: i + 1,
         count: 0,
@@ -41,15 +96,41 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
       }));
     }
 
-    const zoneData = stats.strikeZoneData;
-    const maxCount = Math.max(...zoneData.map(z => z.count), 1);
+    // Determine who's currently pitching based on batting context
+    const teamBatting = isTeamBatting();
+    
+    // Filter pitches based on pitching context:
+    // When team is batting (opponent pitching): show opponent pitcher data
+    // When opponent is batting (team pitching): show team pitcher data
+    const contextualPitches = allPitches.filter(pitch => {
+      if (!(pitch.atBat as any)?.pitcherName) return false;
+      
+      // Check if pitcher is from the team by seeing if they're in our players list
+      const isTeamPitcher = players?.some(p => p.playerName === (pitch.atBat as any)?.pitcherName);
+      
+      if (teamBatting) {
+        // Team is batting, show opponent pitcher data (non-team pitchers)
+        return !isTeamPitcher;
+      } else {
+        // Opponent is batting, show team pitcher data (team pitchers)
+        return isTeamPitcher;
+      }
+    });
+
+    // Count pitches by zone
+    const zoneCounts: Record<string, number> = {};
+    contextualPitches.forEach(pitch => {
+      if (pitch.location) {
+        zoneCounts[pitch.location] = (zoneCounts[pitch.location] || 0) + 1;
+      }
+    });
+
+    const maxCount = Math.max(...Object.values(zoneCounts), 1);
     
     return Array.from({ length: 9 }, (_, i) => {
       const zoneNumber = i + 1;
-      const zoneEntry = zoneData.find(z => z.zone === zoneNumber.toString());
-      const count = zoneEntry?.count || 0;
+      const count = zoneCounts[zoneNumber.toString()] || 0;
       
-      // Calculate intensity based on count relative to max
       let intensity = "very-low";
       if (count > 0) {
         const ratio = count / maxCount;
@@ -85,7 +166,9 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h4 className="font-semibold text-gray-900 mb-4">Strike Zone Activity</h4>
+        <h4 className="font-semibold text-gray-900 mb-4">
+          Pitcher Zone Tendencies ({getCurrentPitcherName()})
+        </h4>
         <div className="bg-gradient-to-br from-baseball-green-50 to-blue-50 rounded-lg p-4">
           <div className="grid grid-cols-3 gap-1 w-32 mx-auto" data-testid="strike-zone-heatmap">
             {heatmapData.map((zone) => (
@@ -93,14 +176,14 @@ export default function StrikeZoneHeatmap({ teamId }: StrikeZoneHeatmapProps) {
                 key={zone.zone}
                 className={`w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold ${getZoneColor(zone.intensity)}`}
                 data-testid={`zone-${zone.zone}`}
-                title={`Zone ${zone.zone}: ${zone.count} pitches`}
+                title={`Zone ${zone.zone}: ${zone.count} pitches by ${getCurrentPitcherName()}`}
               >
                 {zone.count}
               </div>
             ))}
           </div>
           <p className="text-center text-xs text-gray-600 mt-2">
-            Pitches per zone {currentGame ? "this game" : "all time"}
+            {getCurrentPitcherName()}'s zone usage this game
           </p>
         </div>
       </div>
