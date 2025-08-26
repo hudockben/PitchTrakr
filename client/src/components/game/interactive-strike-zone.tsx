@@ -675,7 +675,12 @@ export default function InteractiveStrikeZone({
             <div className="text-center">
               <div className="text-2xl font-bold font-mono text-baseball-green-600">
                 {batterPitches.length > 0 
-                  ? Math.round((batterPitches.filter((p: any) => p.umpireCall === 'strike').length / batterPitches.length) * 100)
+                  ? Math.round((batterPitches.filter((p: any) => 
+                      p.umpireCall === 'strike' || 
+                      p.umpireCall === 'foul' || 
+                      p.umpireCall === 'action play' ||
+                      p.umpireCall === 'error'
+                    ).length / batterPitches.length) * 100)
                   : 0
                 }%
               </div>
@@ -710,7 +715,12 @@ export default function InteractiveStrikeZone({
                 {(() => {
                   const firstPitches = batterPitches.filter((p: any) => p.pitchNumber === 1);
                   return firstPitches.length > 0 
-                    ? Math.round((firstPitches.filter((p: any) => p.umpireCall === 'strike').length / firstPitches.length) * 100)
+                    ? Math.round((firstPitches.filter((p: any) => 
+                        p.umpireCall === 'strike' || 
+                        p.umpireCall === 'foul' || 
+                        p.umpireCall === 'action play' ||
+                        p.umpireCall === 'error'
+                      ).length / firstPitches.length) * 100)
                     : 0;
                 })()}%
               </div>
