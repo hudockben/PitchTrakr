@@ -497,6 +497,7 @@ export default function InteractiveStrikeZone({
       }
 
       // **BASE ADVANCEMENT LOGIC** - Handle base running for hits, walks, and outs
+      console.log(`[STRIKE ZONE DEBUG] Processing result: ${autoResult}, teamsSwitched: ${teamsSwitched}`);
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         if (!teamsSwitched) {
           const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
@@ -557,6 +558,10 @@ export default function InteractiveStrikeZone({
           } else if (outResults.includes(autoResult)) {
             // Outs: Batter is out, runners generally stay put
             // For flyouts, groundouts, strikeouts - runners normally stay on base
+            console.log(`[STRIKE ZONE DEBUG] Out result: ${autoResult}, keeping runners in place`);
+            console.log(`[STRIKE ZONE DEBUG] Current bases: 1st=${currentFirst}, 2nd=${currentSecond}, 3rd=${currentThird}`);
+            console.log(`[STRIKE ZONE DEBUG] New bases: 1st=${newFirst}, 2nd=${newSecond}, 3rd=${newThird}`);
+            
             // Exception: errors might allow advancement (but we'll keep it simple for now)
             if (autoResult === "error") {
               // On errors, batter reaches first safely, runners may advance
