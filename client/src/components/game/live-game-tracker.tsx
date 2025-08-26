@@ -288,9 +288,11 @@ export default function LiveGameTracker({
                   const getCurrentCount = () => {
                     if (!currentGame || !gamePitches || gamePitches.length === 0) return { balls: 0, strikes: 0 };
                     
-                    // Find the most recent ongoing at-bat (no result yet)
+                    // Find the most recent ongoing at-bat (no result yet AND in current inning/half)
                     const ongoingAtBats = gamePitches.filter((pitch: any) => 
-                      !pitch.atBat?.result || pitch.atBat?.result === ""
+                      (!pitch.atBat?.result || pitch.atBat?.result === "") &&
+                      pitch.atBat?.inning === currentGame.inning &&
+                      pitch.atBat?.halfInning === currentGame.halfInning
                     );
                     
                     if (ongoingAtBats.length === 0) {
