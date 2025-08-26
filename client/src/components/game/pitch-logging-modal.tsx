@@ -394,7 +394,7 @@ export default function PitchLoggingModal({
       // **END AUTOMATIC LOGIC**
       
       // Check if this pitch resulted in an at-bat ending result (using auto-determined result)
-      const outResults = ["strikeout", "groundout", "flyout", "doubleplay"];
+      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
       const hitResults = ["single", "double", "triple", "homerun"];
       const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
       
@@ -487,6 +487,13 @@ export default function PitchLoggingModal({
           } else if (outResults.includes(autoResult)) {
             // Outs: Batter is out, runners generally stay put
             // For flyouts, groundouts, strikeouts - runners normally stay on base
+            
+            // Special case: Sac Fly allows runner from third to score
+            if (autoResult === "sac_fly" && currentThird) {
+              runsScored = 1;
+              newThird = null; // Runner scores from third
+            }
+            
             if (autoResult === "error") {
               // On errors, batter reaches first safely, runners may advance
               newFirst = currentBatterName;
