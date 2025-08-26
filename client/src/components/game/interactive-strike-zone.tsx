@@ -185,10 +185,10 @@ export default function InteractiveStrikeZone({
     // When team is batting (opponent pitching): show opponent pitcher data
     // When opponent is batting (team pitching): show team pitcher data
     const contextualPitches = allPitches.filter(pitch => {
-      if (!pitch.atBat?.pitcherName) return false;
+      if (!(pitch.atBat as any)?.pitcherName) return false;
       
       // Check if pitcher is from the team by seeing if they're in our players list
-      const isTeamPitcher = players?.some(p => p.playerName === pitch.atBat?.pitcherName);
+      const isTeamPitcher = players?.some(p => p.playerName === (pitch.atBat as any)?.pitcherName);
       
       if (teamBatting) {
         // Team is batting, show opponent pitcher data (non-team pitchers)
@@ -227,6 +227,22 @@ export default function InteractiveStrikeZone({
   };
 
   const gameHeatmapData = generateHeatmapData();
+  
+  // Get current pitcher name for context-sensitive zone display
+  const getCurrentPitcherName = () => {
+    if (!game || !allPitches || allPitches.length === 0) return "Unknown Pitcher";
+    
+    const teamBatting = isTeamBatting();
+    
+    if (teamBatting) {
+      // Team is batting, show opponent pitcher name
+      return currentPitcher || "Opponent Pitcher";
+    } else {
+      // Opponent is batting, show team pitcher name
+      const teamPitcher = players?.find(p => p.id === currentPitcher);
+      return teamPitcher?.playerName || currentPitcher || "Team Pitcher";
+    }
+  };
 
   const getZoneColor = (intensity: string, isSelected: boolean) => {
     if (isSelected) return "border-4 border-blue-600 bg-blue-100";
@@ -706,6 +722,33 @@ export default function InteractiveStrikeZone({
               </div>
               <div className="text-xs text-gray-600">Total Pitches</div>
             </div>
+          </div>
+        </div>
+
+        {/* Pitcher Zone Tendencies - Context Sensitive */}
+        <div>
+          <h4 className="font-semibold text-gray-900 mb-4">
+            Pitcher Zone Tendencies ({getCurrentPitcherName()})
+          </h4>
+          <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-lg p-4">
+            <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
+              {gameHeatmapData.map((zone) => (
+                <div
+                  key={`pitcher-${zone.zone}`}
+                  className={`
+                    w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold
+                    ${getZoneColor(zone.intensity, false)}
+                  `}
+                  data-testid={`pitcher-zone-${zone.zone}`}
+                  title={`Zone ${zone.zone}: ${zone.count} pitches by ${getCurrentPitcherName()}`}
+                >
+                  {zone.count}
+                </div>
+              ))}
+            </div>
+            <p className="text-center text-xs text-gray-600 mt-2">
+              {getCurrentPitcherName()}'s zone usage this game
+            </p>
           </div>
         </div>
       </div>
