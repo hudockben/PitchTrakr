@@ -120,22 +120,31 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
       
       const pitcherName = (pitch.atBat as any)?.pitcherName;
       
-      // Check if pitcher is from the team by multiple methods:
-      // 1. Check if pitcher name matches any team player
-      // 2. Check if pitcher ID matches any team player ID
-      // 3. Check if pitcher matches the current team pitcher in the game
-      const isTeamPitcher = players?.some(p => 
-        p.playerName === pitcherName || 
-        p.id === pitcherName ||
-        p.id === (currentGame as any).currentPitcher ||
-        p.playerName === (currentGame as any).currentPitcher
-      ) || false;
-      
       if (teamBatting) {
-        // Team is batting, show opponent pitcher data (non-team pitchers)
+        // Team is batting, opponent is pitching
+        // If we have a shared pitcher state (new pitcher), only show pitches for that specific pitcher
+        if (sharedPitcherState) {
+          return pitcherName === sharedPitcherState;
+        }
+        
+        // Otherwise, show non-team pitcher data
+        const isTeamPitcher = players?.some(p => 
+          p.playerName === pitcherName || 
+          p.id === pitcherName ||
+          p.id === (currentGame as any).currentPitcher ||
+          p.playerName === (currentGame as any).currentPitcher
+        ) || false;
+        
         return !isTeamPitcher;
       } else {
-        // Opponent is batting, show team pitcher data (team pitchers)
+        // Opponent is batting, team is pitching - show team pitcher data
+        const isTeamPitcher = players?.some(p => 
+          p.playerName === pitcherName || 
+          p.id === pitcherName ||
+          p.id === (currentGame as any).currentPitcher ||
+          p.playerName === (currentGame as any).currentPitcher
+        ) || false;
+        
         return isTeamPitcher;
       }
     });
@@ -182,17 +191,33 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
       if (!(pitch.atBat as any)?.pitcherName) return false;
       
       const pitcherName = (pitch.atBat as any)?.pitcherName;
-      const isTeamPitcher = players?.some(p => 
-        p.playerName === pitcherName || 
-        p.id === pitcherName ||
-        p.id === (currentGame as any).currentPitcher ||
-        p.playerName === (currentGame as any).currentPitcher
-      ) || false;
       
       if (teamBatting) {
-        return !isTeamPitcher; // Show opponent pitcher data
+        // Team is batting, opponent is pitching
+        // If we have a shared pitcher state (new pitcher), only show pitches for that specific pitcher
+        if (sharedPitcherState) {
+          return pitcherName === sharedPitcherState;
+        }
+        
+        // Otherwise, show non-team pitcher data
+        const isTeamPitcher = players?.some(p => 
+          p.playerName === pitcherName || 
+          p.id === pitcherName ||
+          p.id === (currentGame as any).currentPitcher ||
+          p.playerName === (currentGame as any).currentPitcher
+        ) || false;
+        
+        return !isTeamPitcher;
       } else {
-        return isTeamPitcher; // Show team pitcher data
+        // Opponent is batting, team is pitching - show team pitcher data
+        const isTeamPitcher = players?.some(p => 
+          p.playerName === pitcherName || 
+          p.id === pitcherName ||
+          p.id === (currentGame as any).currentPitcher ||
+          p.playerName === (currentGame as any).currentPitcher
+        ) || false;
+        
+        return isTeamPitcher;
       }
     });
 
