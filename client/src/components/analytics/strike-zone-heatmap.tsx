@@ -156,6 +156,57 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex }
 
   const heatmapData = generateHeatmapData();
 
+  // Calculate first pitch type breakdown
+  const getFirstPitchTypeBreakdown = () => {
+    if (!allPitches || !currentGame) {
+      return {};
+    }
+
+    // Get the same contextual pitches used for heatmap
+    const teamBatting = isTeamBatting();
+    
+    const contextualPitches = allPitches.filter(pitch => {
+      if (!(pitch.atBat as any)?.pitcherName) return false;
+      
+      const pitcherName = (pitch.atBat as any)?.pitcherName;
+      const isTeamPitcher = players?.some(p => 
+        p.playerName === pitcherName || 
+        p.id === pitcherName ||
+        p.id === (currentGame as any).currentPitcher ||
+        p.playerName === (currentGame as any).currentPitcher
+      ) || false;
+      
+      if (teamBatting) {
+        return !isTeamPitcher; // Show opponent pitcher data
+      } else {
+        return isTeamPitcher; // Show team pitcher data
+      }
+    });
+
+    // Filter for only first pitches (pitchNumber === 1)
+    const firstPitches = contextualPitches.filter(pitch => pitch.pitchNumber === 1);
+    
+    if (firstPitches.length === 0) return {};
+
+    // Count pitch types
+    const typeCounts: Record<string, number> = {};
+    firstPitches.forEach(pitch => {
+      if (pitch.pitchType) {
+        typeCounts[pitch.pitchType] = (typeCounts[pitch.pitchType] || 0) + 1;
+      }
+    });
+
+    // Convert to percentages
+    const typePercentages: Record<string, number> = {};
+    Object.entries(typeCounts).forEach(([type, count]) => {
+      typePercentages[type] = Math.round((count / firstPitches.length) * 100);
+    });
+
+    return typePercentages;
+  };
+
+  const firstPitchTypeBreakdown = getFirstPitchTypeBreakdown();
+
   const getZoneColor = (intensity: string) => {
     switch (intensity) {
       case "very-high":
@@ -230,6 +281,22 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex }
               {stats?.firstPitchStrikePercentage ? Math.round(stats.firstPitchStrikePercentage) : 0}%
             </div>
             <div className="text-xs text-gray-600">First Pitch Strike %</div>
+          </div>
+          <div className="text-center">
+            <div className="text-xs font-bold font-mono text-orange-600" data-testid="text-first-pitch-types">
+              {firstPitchTypeBreakdown && Object.keys(firstPitchTypeBreakdown).length > 0 ? (
+                Object.entries(firstPitchTypeBreakdown)
+                  .filter(([_, percentage]) => percentage > 0)
+                  .map(([pitchType, percentage]) => (
+                    <div key={pitchType} className="leading-tight">
+                      {percentage}% {pitchType.charAt(0).toUpperCase() + pitchType.slice(1)}
+                    </div>
+                  ))
+              ) : (
+                <div className="text-gray-400">No Data</div>
+              )}
+            </div>
+            <div className="text-xs text-gray-600">First Pitch Type</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold font-mono text-purple-600" data-testid="text-total-pitches-detail">
