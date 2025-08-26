@@ -352,8 +352,8 @@ export default function PitchLoggingModal({
           if (currentBalls >= 4) {
             autoResult = "walk";
           }
-        } else if (data.umpireCall === "strike" || data.umpireCall === "foul" || data.umpireCall === "action play" || data.umpireCall === "error") {
-          // All these count as strikes for the count
+        } else if (data.umpireCall === "strike" || data.umpireCall === "foul" || data.umpireCall === "in_play") {
+          // Strike, foul, and in_play count as strikes for the count
           if (data.umpireCall === "foul" && currentStrikes >= 2) {
             // Foul with 2 strikes doesn't advance count
           } else {
