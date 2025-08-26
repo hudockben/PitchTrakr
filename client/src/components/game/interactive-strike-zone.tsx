@@ -678,7 +678,8 @@ export default function InteractiveStrikeZone({
                   ? Math.round((batterPitches.filter((p: any) => 
                       p.umpireCall === 'strike' || 
                       p.umpireCall === 'foul' || 
-                      p.umpireCall === 'in_play'
+                      p.umpireCall === 'in_play' ||
+                      ['single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error'].includes(p.result)
                     ).length / batterPitches.length) * 100)
                   : 0
                 }%
@@ -717,7 +718,8 @@ export default function InteractiveStrikeZone({
                     ? Math.round((firstPitches.filter((p: any) => 
                         p.umpireCall === 'strike' || 
                         p.umpireCall === 'foul' || 
-                        p.umpireCall === 'in_play'
+                        p.umpireCall === 'in_play' ||
+                        ['single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error'].includes(p.result)
                       ).length / firstPitches.length) * 100)
                     : 0;
                 })()}%
