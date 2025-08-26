@@ -11,6 +11,12 @@ Preferred communication style: Simple, everyday language.
 ## Practice Mode
 Feature request for a "Practice Mode" designed for practices and bullpen sessions. This would allow coaches to track pitches during practice scenarios without creating an official game record, providing valuable training data and player development insights in a practice environment.
 
+## Analytics Enhancements
+- **First Pitch Breakdown**: Add first pitch statistics breakdown to both left and right analytics grids in the strike zone interface, showing detailed first pitch tendencies and effectiveness for both batters and pitchers.
+
+## Game Logic Improvements
+- **Base Runner Management**: Implement proper base runner advancement/removal logic when flyouts are recorded with runners on base. Currently runners remain on base after flyout results, but the system should automatically remove runners when appropriate (e.g., caught fly balls that don't advance runners).
+
 # System Architecture
 
 ## Frontend Architecture
