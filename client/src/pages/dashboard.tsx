@@ -222,6 +222,7 @@ export default function Dashboard() {
                       teamId={selectedTeam?.id || ""} 
                       gameId={liveGames[0].id}
                       currentBatterIndex={currentBatterIndex}
+                      sharedPitcherState={sharedPitcherState}
                       onChangePitcher={() => {
                         const newPitcher = prompt("Enter new opponent pitcher name:");
                         if (newPitcher?.trim()) {

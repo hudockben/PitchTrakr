@@ -6,9 +6,10 @@ interface StrikeZoneHeatmapProps {
   gameId?: string;
   currentBatterIndex?: number;
   onChangePitcher?: () => void;
+  sharedPitcherState?: string;
 }
 
-export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, onChangePitcher }: StrikeZoneHeatmapProps) {
+export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, onChangePitcher, sharedPitcherState }: StrikeZoneHeatmapProps) {
   // Get live games to check if there's a current game
   const { data: liveGames } = useQuery<Game[]>({
     queryKey: ["/api/teams", teamId, "games", "live"],
@@ -73,13 +74,13 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
 
   // Get current pitcher name for context-sensitive zone display
   const getCurrentPitcherName = () => {
-    if (!currentGame || !allPitches || allPitches.length === 0) return "Unknown Pitcher";
+    if (!currentGame) return "Unknown Pitcher";
     
     const teamBatting = isTeamBatting();
     
     if (teamBatting) {
-      // Team is batting, show opponent pitcher name
-      return (currentGame as any).currentPitcher || "Opponent Pitcher";
+      // Team is batting, show opponent pitcher name - use shared state if available
+      return sharedPitcherState || (currentGame as any).currentPitcher || "Opponent Pitcher";
     } else {
       // Opponent is batting, show team pitcher name
       const teamPitcher = players?.find(p => p.id === (currentGame as any).currentPitcher);
