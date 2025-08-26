@@ -272,23 +272,7 @@ export default function InteractiveStrikeZone({
     }
   };
 
-  // Get current pitcher name for the left side context
-  const getLeftSidePitcherName = () => {
-    if (!game || !allPitches || allPitches.length === 0) return "Unknown Pitcher";
-    
-    const teamBatting = isTeamBatting();
-    
-    if (teamBatting) {
-      // Team is batting, show team pitcher historical data
-      const teamPitcher = players?.find(p => p.id === currentPitcher);
-      return teamPitcher?.playerName || currentPitcher || "Team Pitcher";
-    } else {
-      // Opponent is batting, show opponent pitcher historical data
-      return (game as any).currentPitcher || "Opponent Pitcher";
-    }
-  };
-
-  // Generate context-sensitive pitcher heatmap data for left side
+  // Generate batter-specific heatmap data for left side
   const generateBatterHeatmapData = () => {
     if (!allPitches || !game) {
       return Array.from({ length: 9 }, (_, i) => ({
@@ -298,30 +282,27 @@ export default function InteractiveStrikeZone({
       }));
     }
 
-    // Context-sensitive pitcher data for left side (opposite of right side)
-    const teamBatting = isTeamBatting();
+    const currentLineup = getCurrentBattingLineup();
+    const batterIdOrName = currentLineup[currentBatterIndex];
+    const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
     
-    // Filter pitches based on pitching context - OPPOSITE of right side:
-    // When team is batting (opponent pitching): show team pitcher historical data
-    // When opponent is batting (team pitching): show opponent pitcher historical data  
-    const contextualPitches = allPitches.filter(pitch => {
-      if (!(pitch.atBat as any)?.pitcherName) return false;
-      
-      // Check if pitcher is from the team by seeing if they're in our players list
-      const isTeamPitcher = players?.some(p => p.playerName === (pitch.atBat as any)?.pitcherName);
-      
-      if (teamBatting) {
-        // Team is batting, show team pitcher historical data (team pitchers)
-        return isTeamPitcher;
-      } else {
-        // Opponent is batting, show opponent pitcher historical data (non-team pitchers)
-        return !isTeamPitcher;
-      }
-    });
+    // Get current batter name
+    let currentBatterName = "";
+    if (isTeamBatting) {
+      const player = players?.find(p => p.id === batterIdOrName);
+      currentBatterName = player?.playerName || batterIdOrName;
+    } else {
+      currentBatterName = batterIdOrName;
+    }
+
+    // Filter pitches for current batter
+    const batterPitches = allPitches.filter(pitch => 
+      pitch.atBat?.batterName === currentBatterName
+    );
 
     // Count pitches by zone
     const zoneCounts: Record<string, number> = {};
-    contextualPitches.forEach(pitch => {
+    batterPitches.forEach(pitch => {
       if (pitch.location) {
         zoneCounts[pitch.location] = (zoneCounts[pitch.location] || 0) + 1;
       }
@@ -649,27 +630,9 @@ export default function InteractiveStrikeZone({
 
   const canLogPitch = selectedPitchType && selectedCall;
 
-  // Calculate pitcher-specific pitches for analytics (left side context)
-  const leftSidePitches = (() => {
-    if (!allPitches || !game) return [];
-    
-    const teamBatting = isTeamBatting();
-    
-    return allPitches.filter(pitch => {
-      if (!(pitch.atBat as any)?.pitcherName) return false;
-      
-      // Check if pitcher is from the team by seeing if they're in our players list
-      const isTeamPitcher = players?.some(p => p.playerName === (pitch.atBat as any)?.pitcherName);
-      
-      if (teamBatting) {
-        // Team is batting, show team pitcher historical data (team pitchers)
-        return isTeamPitcher;
-      } else {
-        // Opponent is batting, show opponent pitcher historical data (non-team pitchers)
-        return !isTeamPitcher;
-      }
-    });
-  })();
+  // Calculate batter-specific pitches for analytics
+  const currentBatterName = getCurrentBatter();
+  const batterPitches = allPitches?.filter((pitch: any) => pitch.atBat?.batterName === currentBatterName) || [];
 
   return (
     <div className="space-y-4">
@@ -692,27 +655,27 @@ export default function InteractiveStrikeZone({
                     ${getZoneColor(zone.intensity, false)}
                   `}
                   data-testid={`batter-zone-${zone.zone}`}
-                  title={`Zone ${zone.zone}: ${zone.count} pitches by ${getLeftSidePitcherName()}`}
+                  title={`Zone ${zone.zone}: ${zone.count} pitches to ${getCurrentBatter()}`}
                 >
                   {zone.count}
                 </button>
               ))}
             </div>
             <p className="text-center text-xs text-gray-600 mt-2">
-              {getLeftSidePitcherName()}'s zone usage this game
+              Pitches to {getCurrentBatter()} this game
             </p>
           </div>
         </div>
 
         <div>
           <h4 className="font-semibold text-gray-900 mb-4">
-            Key Stats ({getLeftSidePitcherName()})
+            Key Stats ({getCurrentBatter()})
           </h4>
           <div className="grid grid-cols-2 gap-4">
             <div className="text-center">
               <div className="text-2xl font-bold font-mono text-baseball-green-600">
-                {leftSidePitches.length > 0 
-                  ? Math.round((leftSidePitches.filter((p: any) => p.umpireCall === 'strike').length / leftSidePitches.length) * 100)
+                {batterPitches.length > 0 
+                  ? Math.round((batterPitches.filter((p: any) => p.umpireCall === 'strike').length / batterPitches.length) * 100)
                   : 0
                 }%
               </div>
@@ -720,14 +683,14 @@ export default function InteractiveStrikeZone({
             </div>
             <div className="text-center">
               <div className="text-xs font-bold font-mono text-blue-600">
-                {leftSidePitches.length > 0 ? (
+                {batterPitches.length > 0 ? (
                   (() => {
-                    const pitchTypes = leftSidePitches.reduce((acc: Record<string, number>, pitch: any) => {
+                    const pitchTypes = batterPitches.reduce((acc: Record<string, number>, pitch: any) => {
                       acc[pitch.pitchType] = (acc[pitch.pitchType] || 0) + 1;
                       return acc;
                     }, {} as Record<string, number>);
                     
-                    const total = leftSidePitches.length;
+                    const total = batterPitches.length;
                     return Object.entries(pitchTypes)
                       .filter(([_, count]) => (count as number) > 0)
                       .map(([type, count]) => (
@@ -745,7 +708,7 @@ export default function InteractiveStrikeZone({
             <div className="text-center">
               <div className="text-2xl font-bold font-mono text-warning-amber">
                 {(() => {
-                  const firstPitches = leftSidePitches.filter((p: any) => p.pitchNumber === 1);
+                  const firstPitches = batterPitches.filter((p: any) => p.pitchNumber === 1);
                   return firstPitches.length > 0 
                     ? Math.round((firstPitches.filter((p: any) => p.umpireCall === 'strike').length / firstPitches.length) * 100)
                     : 0;
@@ -755,7 +718,7 @@ export default function InteractiveStrikeZone({
             </div>
             <div className="text-center">
               <div className="text-2xl font-bold font-mono text-purple-600">
-                {leftSidePitches.length}
+                {batterPitches.length}
               </div>
               <div className="text-xs text-gray-600">Total Pitches</div>
             </div>
