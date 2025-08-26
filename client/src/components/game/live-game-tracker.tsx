@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import PitchLoggingModal from "./pitch-logging-modal";
@@ -25,6 +27,8 @@ export default function LiveGameTracker({
   const { toast } = useToast();
   const [isPitchModalOpen, setIsPitchModalOpen] = useState(false);
   const [isSubstitutionModalOpen, setIsSubstitutionModalOpen] = useState(false);
+  const [isOpponentPitcherModalOpen, setIsOpponentPitcherModalOpen] = useState(false);
+  const [newOpponentPitcherName, setNewOpponentPitcherName] = useState("");
   const [localBatterIndex, setLocalBatterIndex] = useState(0);
   const currentBatterIndex = propCurrentBatterIndex ?? localBatterIndex;
   const [currentPitcher, setCurrentPitcher] = useState("");
@@ -203,6 +207,27 @@ export default function LiveGameTracker({
     }
   }, [gameLineup, players, currentGame?.halfInning]); // Removed currentPitcher from dependencies
 
+  // Handle changing opponent pitcher name
+  const handleOpponentPitcherChange = () => {
+    if (!newOpponentPitcherName.trim()) {
+      toast({
+        title: "Invalid Name",
+        description: "Please enter a pitcher name",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setCurrentPitcher(newOpponentPitcherName.trim());
+    setIsOpponentPitcherModalOpen(false);
+    setNewOpponentPitcherName("");
+    
+    toast({
+      title: "Pitcher Updated",
+      description: `Opponent pitcher changed to ${newOpponentPitcherName.trim()}`,
+    });
+  };
+
   // Get current batting lineup based on who's batting
   const getCurrentBattingLineup = () => {
     if (isTeamBatting()) {
@@ -358,8 +383,8 @@ export default function LiveGameTracker({
               </div>
             </div>
 
-            {/* Substitutions Button - Moved Below Outs */}
-            <div className="flex justify-end mt-4">
+            {/* Action Buttons - Below Outs */}
+            <div className="flex justify-end gap-2 mt-4">
               <Button
                 variant="outline"
                 size="sm"
@@ -369,6 +394,22 @@ export default function LiveGameTracker({
               >
                 <i className="fas fa-exchange-alt mr-1"></i>Substitutions
               </Button>
+              
+              {/* Show opponent pitcher button only when team is batting */}
+              {isTeamBatting() && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setNewOpponentPitcherName(currentPitcher || "");
+                    setIsOpponentPitcherModalOpen(true);
+                  }}
+                  className="text-orange-600 border-orange-600 hover:bg-orange-50"
+                  data-testid="button-change-opponent-pitcher"
+                >
+                  <i className="fas fa-hand-paper mr-1"></i>Change Pitcher
+                </Button>
+              )}
             </div>
           </div>
 
@@ -450,6 +491,64 @@ export default function LiveGameTracker({
           queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
         }}
       />
+
+      {/* Opponent Pitcher Change Modal */}
+      <Dialog open={isOpponentPitcherModalOpen} onOpenChange={setIsOpponentPitcherModalOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center">
+              <i className="fas fa-hand-paper mr-2 text-orange-600"></i>
+              Change Opponent Pitcher
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="opponent-pitcher-name" className="text-sm font-medium">
+                Enter New Pitcher Name
+              </Label>
+              <Input
+                id="opponent-pitcher-name"
+                type="text"
+                value={newOpponentPitcherName}
+                onChange={(e) => setNewOpponentPitcherName(e.target.value)}
+                placeholder="Enter pitcher name"
+                className="mt-1"
+                data-testid="input-new-opponent-pitcher"
+                onKeyPress={(e) => {
+                  if (e.key === 'Enter') {
+                    handleOpponentPitcherChange();
+                  }
+                }}
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Current pitcher: {currentPitcher || "None selected"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-3 mt-6">
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setIsOpponentPitcherModalOpen(false);
+                setNewOpponentPitcherName("");
+              }}
+              data-testid="button-cancel-pitcher-change"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleOpponentPitcherChange}
+              disabled={!newOpponentPitcherName.trim()}
+              className="bg-orange-600 hover:bg-orange-700"
+              data-testid="button-confirm-pitcher-change"
+            >
+              Update Pitcher
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
