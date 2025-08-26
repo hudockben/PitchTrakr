@@ -352,16 +352,16 @@ export default function PitchLoggingModal({
           if (currentBalls >= 4) {
             autoResult = "walk";
           }
-        } else if (data.umpireCall === "strike") {
-          currentStrikes += 1;
-          // Auto-strikeout on 3 strikes
-          if (currentStrikes >= 3) {
-            autoResult = "strikeout";
-          }
-        } else if (data.umpireCall === "foul") {
-          // Foul counts as strike unless already at 2 strikes
-          if (currentStrikes < 2) {
+        } else if (data.umpireCall === "strike" || data.umpireCall === "foul" || data.umpireCall === "action play" || data.umpireCall === "error") {
+          // All these count as strikes for the count
+          if (data.umpireCall === "foul" && currentStrikes >= 2) {
+            // Foul with 2 strikes doesn't advance count
+          } else {
             currentStrikes += 1;
+            // Auto-strikeout on 3 strikes
+            if (currentStrikes >= 3) {
+              autoResult = "strikeout";
+            }
           }
           // Note: foul with 2 strikes does NOT add a strike or end at-bat
         }
