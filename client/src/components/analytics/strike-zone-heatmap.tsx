@@ -80,7 +80,11 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
     
     if (teamBatting) {
       // Team is batting, show opponent pitcher name - use shared state if available
-      return sharedPitcherState || (currentGame as any).currentPitcher || "Opponent Pitcher";
+      console.log("Debug: sharedPitcherState =", sharedPitcherState);
+      console.log("Debug: currentPitcher from game =", (currentGame as any).currentPitcher);
+      const result = sharedPitcherState || (currentGame as any).currentPitcher || "Opponent Pitcher";
+      console.log("Debug: returning pitcher name =", result);
+      return result;
     } else {
       // Opponent is batting, show team pitcher name
       const teamPitcher = players?.find(p => p.id === (currentGame as any).currentPitcher);
