@@ -1113,7 +1113,7 @@ export class DatabaseStorage implements IStorage {
 
     const strikePercentage = await db
       .select({
-        strikes: count(sql`CASE WHEN ${practicePitches.umpireCall} = 'strike' THEN 1 END`),
+        strikes: count(sql`CASE WHEN ${practicePitches.umpireCall} IN ('strike', 'foul', 'action play', 'error') THEN 1 END`),
         total: count(),
       })
       .from(practicePitches)
