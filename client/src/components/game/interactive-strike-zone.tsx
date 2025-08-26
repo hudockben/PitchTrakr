@@ -496,7 +496,7 @@ export default function InteractiveStrikeZone({
         };
       }
 
-      // **BASE ADVANCEMENT LOGIC** - Handle base running for hits and walks
+      // **BASE ADVANCEMENT LOGIC** - Handle base running for hits, walks, and outs
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         if (!teamsSwitched) {
           const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
@@ -507,7 +507,7 @@ export default function InteractiveStrikeZone({
           const currentThird = game.thirdBase || null;
           
           // Calculate new base state and runs scored based on result
-          let newFirst = null, newSecond = null, newThird = null;
+          let newFirst = currentFirst, newSecond = currentSecond, newThird = currentThird; // Default: runners stay put
           let runsScored = 0;
           
           const currentBatterName = isTeamBatting 
@@ -551,6 +551,24 @@ export default function InteractiveStrikeZone({
             if (currentSecond) runsScored++;
             if (currentThird) runsScored++;
             // All bases clear
+            newFirst = null;
+            newSecond = null;
+            newThird = null;
+          } else if (outResults.includes(autoResult)) {
+            // Outs: Batter is out, runners generally stay put
+            // For flyouts, groundouts, strikeouts - runners normally stay on base
+            // Exception: errors might allow advancement (but we'll keep it simple for now)
+            if (autoResult === "error") {
+              // On errors, batter reaches first safely, runners may advance
+              newFirst = currentBatterName;
+              newSecond = currentFirst || currentSecond;
+              newThird = (currentFirst && currentSecond) ? currentSecond : currentThird;
+              // If bases were loaded, runner from third scores
+              if (currentFirst && currentSecond && currentThird) {
+                runsScored = 1;
+              }
+            }
+            // For flyouts, groundouts, strikeouts, doubleplay: runners stay put (no changes needed)
           }
           
           // Add base updates to game updates

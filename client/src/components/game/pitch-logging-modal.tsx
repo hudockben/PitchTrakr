@@ -428,6 +428,106 @@ export default function PitchLoggingModal({
         };
       }
       
+      // **BASE RUNNER LOGIC** - Handle base running for all at-bat ending results
+      if (autoResult && atBatEndingResults.includes(autoResult)) {
+        if (!teamsSwitched) {
+          // Get current base state
+          const currentFirst = game.firstBase || null;
+          const currentSecond = game.secondBase || null;
+          const currentThird = game.thirdBase || null;
+          
+          // Calculate new base state and runs scored based on result
+          let newFirst = currentFirst, newSecond = currentSecond, newThird = currentThird; // Default: runners stay put
+          let runsScored = 0;
+          
+          const currentBatterName = isTeamBatting()
+            ? players?.find(p => p.id === currentBatterId)?.playerName || "Unknown"
+            : getCurrentBattingLineup()[currentBatterIndex] || "Unknown";
+
+          if (autoResult === "walk" || autoResult === "hit_by_pitch") {
+            // Walk/HBP: Batter to first, force advance only if bases loaded
+            newFirst = currentBatterName;
+            newSecond = currentFirst || currentSecond;
+            newThird = (currentFirst && currentSecond) ? currentSecond : currentThird;
+            // If bases were loaded, runner from third scores
+            if (currentFirst && currentSecond && currentThird) {
+              runsScored = 1;
+            }
+          } else if (autoResult === "single") {
+            // Single: Batter to first, advance all runners one base
+            newFirst = currentBatterName;
+            newSecond = currentFirst;
+            newThird = currentSecond;
+            // Runner from third scores
+            if (currentThird) runsScored = 1;
+          } else if (autoResult === "double") {
+            // Double: Batter to second, advance all runners two bases
+            newSecond = currentBatterName;
+            newThird = currentFirst;
+            // Runners from second and third score
+            if (currentSecond) runsScored++;
+            if (currentThird) runsScored++;
+          } else if (autoResult === "triple") {
+            // Triple: Batter to third, all runners score
+            newThird = currentBatterName;
+            // All base runners score
+            if (currentFirst) runsScored++;
+            if (currentSecond) runsScored++;
+            if (currentThird) runsScored++;
+          } else if (autoResult === "homerun") {
+            // Home run: Batter and all runners score, bases empty
+            runsScored = 1; // Batter scores
+            if (currentFirst) runsScored++;
+            if (currentSecond) runsScored++;
+            if (currentThird) runsScored++;
+            // All bases clear
+            newFirst = null;
+            newSecond = null;
+            newThird = null;
+          } else if (outResults.includes(autoResult)) {
+            // Outs: Batter is out, runners generally stay put
+            // For flyouts, groundouts, strikeouts - runners normally stay on base
+            if (autoResult === "error") {
+              // On errors, batter reaches first safely, runners may advance
+              newFirst = currentBatterName;
+              newSecond = currentFirst || currentSecond;
+              newThird = (currentFirst && currentSecond) ? currentSecond : currentThird;
+              // If bases were loaded, runner from third scores
+              if (currentFirst && currentSecond && currentThird) {
+                runsScored = 1;
+              }
+            }
+            // For flyouts, groundouts, strikeouts, doubleplay: runners stay put (no changes needed)
+          }
+          
+          // Add base updates to game updates
+          gameUpdates.firstBase = newFirst;
+          gameUpdates.secondBase = newSecond;
+          gameUpdates.thirdBase = newThird;
+          
+          // **AUTOMATIC SCORING** - Add runs scored to appropriate team
+          if (runsScored > 0) {
+            const currentTeamScore = game.teamScore || 0;
+            const currentOpponentScore = game.opponentScore || 0;
+            
+            if (isTeamBatting()) {
+              // Team is batting - add to team score
+              gameUpdates.teamScore = currentTeamScore + runsScored;
+            } else {
+              // Opponent is batting - add to opponent score  
+              gameUpdates.opponentScore = currentOpponentScore + runsScored;
+            }
+          }
+        }
+      }
+      
+      // **CLEAR BASES ON INNING CHANGE** - When teams switch, clear all bases
+      if (teamsSwitched) {
+        gameUpdates.firstBase = null;
+        gameUpdates.secondBase = null;
+        gameUpdates.thirdBase = null;
+      }
+      
       // At-bat is already updated above with counts and result
       
       // For any at-bat ending result, advance the batter (unless teams switched)
