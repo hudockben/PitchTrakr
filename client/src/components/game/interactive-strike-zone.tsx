@@ -754,6 +754,33 @@ export default function InteractiveStrikeZone({
               <div className="text-xs text-gray-600">First Pitch Strike %</div>
             </div>
             <div className="text-center">
+              <div className="text-xs font-bold font-mono text-orange-600">
+                {batterPitches.length > 0 ? (
+                  (() => {
+                    const firstPitches = batterPitches.filter((p: any) => p.pitchNumber === 1);
+                    if (firstPitches.length === 0) return <div className="text-gray-400">No Data</div>;
+                    
+                    const pitchTypes = firstPitches.reduce((acc: Record<string, number>, pitch: any) => {
+                      acc[pitch.pitchType] = (acc[pitch.pitchType] || 0) + 1;
+                      return acc;
+                    }, {} as Record<string, number>);
+                    
+                    const total = firstPitches.length;
+                    return Object.entries(pitchTypes)
+                      .filter(([_, count]) => (count as number) > 0)
+                      .map(([type, count]) => (
+                        <div key={type} className="leading-tight">
+                          {Math.round(((count as number) / total) * 100)}% {type.charAt(0).toUpperCase() + type.slice(1)}
+                        </div>
+                      ));
+                  })()
+                ) : (
+                  <div className="text-gray-400">No Data</div>
+                )}
+              </div>
+              <div className="text-xs text-gray-600">First Pitch Type</div>
+            </div>
+            <div className="text-center">
               <div className="text-2xl font-bold font-mono text-purple-600">
                 {batterPitches.length}
               </div>
