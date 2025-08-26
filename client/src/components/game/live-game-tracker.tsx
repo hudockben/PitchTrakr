@@ -17,12 +17,16 @@ interface LiveGameTrackerProps {
   teamId: string;
   onBatterIndexChange?: (index: number) => void;
   currentBatterIndex?: number;
+  externalPitcherState?: string;
+  onPitcherStateChange?: (pitcher: string) => void;
 }
 
 export default function LiveGameTracker({ 
   teamId, 
   onBatterIndexChange,
-  currentBatterIndex: propCurrentBatterIndex 
+  currentBatterIndex: propCurrentBatterIndex,
+  externalPitcherState,
+  onPitcherStateChange
 }: LiveGameTrackerProps) {
   const { toast } = useToast();
   const [isPitchModalOpen, setIsPitchModalOpen] = useState(false);
@@ -207,6 +211,17 @@ export default function LiveGameTracker({
     }
   }, [gameLineup, players, currentGame?.halfInning]); // Removed currentPitcher from dependencies
 
+  // Sync external pitcher state changes
+  useEffect(() => {
+    if (externalPitcherState && externalPitcherState !== currentPitcher) {
+      setCurrentPitcher(externalPitcherState);
+      toast({
+        title: "Pitcher Updated",
+        description: `Opponent pitcher changed to ${externalPitcherState}`,
+      });
+    }
+  }, [externalPitcherState, currentPitcher, toast]);
+
   // Handle changing opponent pitcher name
   const handleOpponentPitcherChange = () => {
     if (!newOpponentPitcherName.trim()) {
@@ -218,13 +233,19 @@ export default function LiveGameTracker({
       return;
     }
 
-    setCurrentPitcher(newOpponentPitcherName.trim());
+    const newPitcher = newOpponentPitcherName.trim();
+    setCurrentPitcher(newPitcher);
     setIsOpponentPitcherModalOpen(false);
     setNewOpponentPitcherName("");
     
+    // Sync with external state
+    if (onPitcherStateChange) {
+      onPitcherStateChange(newPitcher);
+    }
+    
     toast({
       title: "Pitcher Updated",
-      description: `Opponent pitcher changed to ${newOpponentPitcherName.trim()}`,
+      description: `Opponent pitcher changed to ${newPitcher}`,
     });
   };
 
@@ -394,22 +415,6 @@ export default function LiveGameTracker({
               >
                 <i className="fas fa-exchange-alt mr-1"></i>Substitutions
               </Button>
-              
-              {/* Show opponent pitcher button only when team is batting */}
-              {isTeamBatting() && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setNewOpponentPitcherName(currentPitcher || "");
-                    setIsOpponentPitcherModalOpen(true);
-                  }}
-                  className="text-orange-600 border-orange-600 hover:bg-orange-50"
-                  data-testid="button-change-opponent-pitcher"
-                >
-                  <i className="fas fa-hand-paper mr-1"></i>Change Pitcher
-                </Button>
-              )}
             </div>
           </div>
 

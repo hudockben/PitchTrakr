@@ -5,9 +5,10 @@ interface StrikeZoneHeatmapProps {
   teamId: string;
   gameId?: string;
   currentBatterIndex?: number;
+  onChangePitcher?: () => void;
 }
 
-export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex }: StrikeZoneHeatmapProps) {
+export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, onChangePitcher }: StrikeZoneHeatmapProps) {
   // Get live games to check if there's a current game
   const { data: liveGames } = useQuery<Game[]>({
     queryKey: ["/api/teams", teamId, "games", "live"],
@@ -250,9 +251,27 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex }
       </div>
 
       <div>
-        <h4 className="font-semibold text-gray-900 mb-4">
-          Key Stats {currentGame ? "(This Game)" : "(All Time)"}
-        </h4>
+        <div className="flex justify-between items-center mb-4">
+          <h4 className="font-semibold text-gray-900">
+            Key Stats {currentGame ? "(This Game)" : "(All Time)"}
+          </h4>
+          
+          {/* Change Pitcher Button - Show only when team is batting (opponent pitching) */}
+          {currentGame && (currentGame.homeTeam 
+            ? currentGame.halfInning === "bottom" 
+            : currentGame.halfInning === "top") && (
+            <button
+              onClick={() => {
+                // This will be passed as a prop
+                if (onChangePitcher) onChangePitcher();
+              }}
+              className="text-xs px-2 py-1 bg-orange-600 text-white rounded hover:bg-orange-700 transition-colors"
+              data-testid="button-change-pitcher-right"
+            >
+              <i className="fas fa-hand-paper mr-1"></i>Change
+            </button>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-4">
           <div className="text-center">
             <div className="text-2xl font-bold font-mono text-baseball-green-600" data-testid="text-strike-percentage-detail">

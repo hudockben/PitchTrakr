@@ -18,6 +18,7 @@ export default function Dashboard() {
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
   const [currentBatterIndex, setCurrentBatterIndex] = useState(0);
+  const [sharedPitcherState, setSharedPitcherState] = useState<string>("");
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -207,6 +208,8 @@ export default function Dashboard() {
                 teamId={selectedTeam.id} 
                 onBatterIndexChange={setCurrentBatterIndex}
                 currentBatterIndex={currentBatterIndex}
+                externalPitcherState={sharedPitcherState}
+                onPitcherStateChange={setSharedPitcherState}
               />
               
               <Card>
@@ -219,6 +222,12 @@ export default function Dashboard() {
                       teamId={selectedTeam?.id || ""} 
                       gameId={liveGames[0].id}
                       currentBatterIndex={currentBatterIndex}
+                      onChangePitcher={() => {
+                        const newPitcher = prompt("Enter new opponent pitcher name:");
+                        if (newPitcher?.trim()) {
+                          setSharedPitcherState(newPitcher.trim());
+                        }
+                      }}
                     />
                   ) : (
                     <div className="text-center py-12">
