@@ -286,32 +286,51 @@ export default function LiveGameTracker({
                 {(() => {
                   // Calculate count dynamically from pitches in current at-bat
                   const getCurrentCount = () => {
-                    if (!currentGame || !gamePitches) return { balls: 0, strikes: 0 };
+                    if (!currentGame || !gamePitches || gamePitches.length === 0) return { balls: 0, strikes: 0 };
                     
-                    const teamBatting = isTeamBatting();
-                    const currentLineup = getCurrentBattingLineup();
-                    const currentBatter = currentLineup[currentBatterIndex];
-                    const batterName = currentBatter?.name || "Unknown";
-                    const pitcherName = currentPitcher || "Unknown";
-                    
-                    // Find pitches for current batter/pitcher in current inning
-                    const currentAtBatPitches = gamePitches.filter((pitch: any) => 
-                      pitch.atBat?.batterName === batterName && 
-                      pitch.atBat?.pitcherName === pitcherName &&
-                      pitch.atBat?.inning === currentGame.inning &&
-                      pitch.atBat?.halfInning === currentGame.halfInning &&
-                      (!pitch.atBat?.result || pitch.atBat?.result === "")
+                    // Find the most recent ongoing at-bat (no result yet)
+                    const ongoingAtBats = gamePitches.filter((pitch: any) => 
+                      !pitch.atBat?.result || pitch.atBat?.result === ""
                     );
                     
-                    if (currentAtBatPitches.length === 0) {
+                    if (ongoingAtBats.length === 0) {
                       return { balls: 0, strikes: 0 };
                     }
                     
-                    // Calculate count from umpire calls
+                    // Group by at-bat ID to find the most recent one
+                    const atBatGroups: Record<string, any[]> = {};
+                    ongoingAtBats.forEach((pitch: any) => {
+                      if (pitch.atBatId) {
+                        if (!atBatGroups[pitch.atBatId]) {
+                          atBatGroups[pitch.atBatId] = [];
+                        }
+                        atBatGroups[pitch.atBatId].push(pitch);
+                      }
+                    });
+                    
+                    // Get the most recent at-bat by creation time
+                    let mostRecentAtBat: any[] = [];
+                    let mostRecentTime = 0;
+                    
+                    Object.values(atBatGroups).forEach((pitches: any[]) => {
+                      if (pitches.length > 0) {
+                        const latestTime = Math.max(...pitches.map(p => new Date(p.createdAt).getTime()));
+                        if (latestTime > mostRecentTime) {
+                          mostRecentTime = latestTime;
+                          mostRecentAtBat = pitches;
+                        }
+                      }
+                    });
+                    
+                    if (mostRecentAtBat.length === 0) {
+                      return { balls: 0, strikes: 0 };
+                    }
+                    
+                    // Calculate count from umpire calls in this at-bat
                     let balls = 0;
                     let strikes = 0;
                     
-                    currentAtBatPitches.forEach((pitch: any) => {
+                    mostRecentAtBat.forEach((pitch: any) => {
                       switch (pitch.umpireCall) {
                         case 'ball':
                           balls++;
