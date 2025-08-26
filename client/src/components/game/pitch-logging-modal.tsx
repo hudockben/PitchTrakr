@@ -429,6 +429,7 @@ export default function PitchLoggingModal({
       }
       
       // **BASE RUNNER LOGIC** - Handle base running for all at-bat ending results
+      console.log(`[BASE RUNNER DEBUG] Processing result: ${autoResult}, teamsSwitched: ${teamsSwitched}`);
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         if (!teamsSwitched) {
           // Get current base state
