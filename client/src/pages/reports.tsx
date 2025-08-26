@@ -720,9 +720,9 @@ export default function Reports() {
                                 });
                               }
                               
-                              const strikeRate = effectiveness?.strikePercentage || 0;
-                              const avgVelocity = effectiveness?.averageVelocity || 0;
-                              const battingAvg = effectiveness?.battingAvgAgainst || 0;
+                              const strikeRate = (effectiveness as any)?.strikePercentage || 0;
+                              const avgVelocity = (effectiveness as any)?.averageVelocity || 0;
+                              const battingAvg = (effectiveness as any)?.battingAvgAgainst || 0;
                               
                               return (
                                 <div key={pitchType} className="bg-white border rounded-lg p-3 shadow-sm">
