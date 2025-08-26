@@ -105,8 +105,18 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex }
     const contextualPitches = allPitches.filter(pitch => {
       if (!(pitch.atBat as any)?.pitcherName) return false;
       
-      // Check if pitcher is from the team by seeing if they're in our players list
-      const isTeamPitcher = players?.some(p => p.playerName === (pitch.atBat as any)?.pitcherName);
+      const pitcherName = (pitch.atBat as any)?.pitcherName;
+      
+      // Check if pitcher is from the team by multiple methods:
+      // 1. Check if pitcher name matches any team player
+      // 2. Check if pitcher ID matches any team player ID
+      // 3. Check if pitcher matches the current team pitcher in the game
+      const isTeamPitcher = players?.some(p => 
+        p.playerName === pitcherName || 
+        p.id === pitcherName ||
+        p.id === (currentGame as any).currentPitcher ||
+        p.playerName === (currentGame as any).currentPitcher
+      ) || false;
       
       if (teamBatting) {
         // Team is batting, show opponent pitcher data (non-team pitchers)
