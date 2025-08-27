@@ -104,6 +104,25 @@ export default function LiveGameTracker({
     return "Unknown";
   };
 
+  // Get next batter name
+  const getNextBatterName = () => {
+    if (!currentGame || !gameLineup) return "Unknown";
+    
+    const teamBatting = isTeamBatting();
+    
+    if (teamBatting && gameLineup.team?.battingOrder) {
+      const nextIndex = (currentBatterIndex + 1) % gameLineup.team.battingOrder.length;
+      const batterIdOrName = gameLineup.team.battingOrder[nextIndex];
+      const player = players?.find(p => p.id === batterIdOrName);
+      return player?.playerName || batterIdOrName || "Unknown";
+    } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
+      const nextIndex = (currentBatterIndex + 1) % gameLineup.opponent.battingOrder.length;
+      return gameLineup.opponent.battingOrder[nextIndex] || "Unknown";
+    }
+    
+    return "Unknown";
+  };
+
   // Get all batters who have recorded at-bats
   const getBattersWithAtBats = () => {
     if (!gamePitches) return [];
@@ -309,6 +328,7 @@ export default function LiveGameTracker({
             currentPitcher={currentPitcher}
             teamId={teamId}
             onBatterAdvance={updateBatterIndex}
+            getNextBatter={getNextBatterName}
           />
 
           {/* Game Status Info */}
