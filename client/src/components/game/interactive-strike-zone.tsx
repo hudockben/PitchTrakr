@@ -715,9 +715,7 @@ export default function InteractiveStrikeZone({
                 {batterPitches.length > 0 
                   ? Math.round((batterPitches.filter((p: any) => 
                       p.umpireCall === 'strike' || 
-                      p.umpireCall === 'foul' || 
-                      p.umpireCall === 'in_play' ||
-                      ['single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout'].includes(p.result)
+                      p.umpireCall === 'foul'
                     ).length / batterPitches.length) * 100)
                   : 0
                 }%
