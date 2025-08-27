@@ -34,7 +34,7 @@ export default function LiveGameTracker({
   const [isOpponentPitcherModalOpen, setIsOpponentPitcherModalOpen] = useState(false);
   const [newOpponentPitcherName, setNewOpponentPitcherName] = useState("");
   const [localBatterIndex, setLocalBatterIndex] = useState(0);
-  const currentBatterIndex = propCurrentBatterIndex !== undefined ? propCurrentBatterIndex : localBatterIndex;
+  const currentBatterIndex = propCurrentBatterIndex ?? localBatterIndex;
   const [currentPitcher, setCurrentPitcher] = useState("");
 
   const { data: liveGames } = useQuery<Game[]>({
@@ -199,13 +199,8 @@ export default function LiveGameTracker({
 
   // Function to update batter index
   const updateBatterIndex = (index: number) => {
-    if (onBatterIndexChange) {
-      // If parent is managing batter index, don't update local state
-      onBatterIndexChange(index);
-    } else {
-      // If no parent callback, manage locally
-      setLocalBatterIndex(index);
-    }
+    setLocalBatterIndex(index);
+    onBatterIndexChange?.(index);
   };
 
   // Auto-advance batter when half-inning changes (new side batting)
@@ -409,9 +404,8 @@ export default function LiveGameTracker({
                           balls++;
                           break;
                         case 'strike':
-                        case 'called_strike':
                         case 'foul':
-                          if (strikes < 2 || pitch.umpireCall !== 'foul') strikes++; // Fouls don't count as third strike
+                          if (strikes < 2) strikes++; // Fouls don't count as third strike
                           break;
                       }
                     });

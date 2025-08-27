@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import type { TeamPlayer } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -393,11 +393,15 @@ export default function PitchLoggingModal({
       
       // **END AUTOMATIC LOGIC**
       
+      // Check if this pitch resulted in an at-bat ending result (using auto-determined result)
+      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
+      const hitResults = ["single", "double", "triple", "homerun"];
+      const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
+      
       let gameUpdates: any = {};
       let teamsSwitched = false;
       
-      // Handle outs - update outs count and potentially switch sides (use auto-determined result) 
-      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
+      // Handle outs - update outs count and potentially switch sides (use auto-determined result)
       if (autoResult && outResults.includes(autoResult)) {
         // Double play counts as 2 outs, others count as 1
         const outsToAdd = autoResult === "doubleplay" ? 2 : 1;
@@ -425,8 +429,6 @@ export default function PitchLoggingModal({
       }
       
       // **BASE RUNNER LOGIC** - Handle base running for all at-bat ending results
-      const hitResults = ["single", "double", "triple", "homerun"];
-      const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         if (!teamsSwitched) {
           // Get current base state
@@ -452,34 +454,12 @@ export default function PitchLoggingModal({
               runsScored = 1;
             }
           } else if (autoResult === "single") {
-            // Single: More realistic base running
+            // Single: Batter to first, advance all runners one base
             newFirst = currentBatterName;
-            
-            // Runner from 1st usually goes to 2nd (conservative)
-            if (currentFirst) {
-              newSecond = currentFirst;
-            }
-            
-            // Runner from 2nd has 75% chance to score, 25% to stay at 3rd
-            if (currentSecond) {
-              const runnersCore = Math.random() < 0.75;
-              if (runnersCore) {
-                runsScored++;
-              } else {
-                newThird = currentSecond;
-              }
-            }
-            
-            // Runner from 3rd almost always scores on a single (90% chance)
-            if (currentThird) {
-              const runnerScores = Math.random() < 0.9;
-              if (runnerScores) {
-                runsScored++;
-              } else {
-                // In rare cases, runner might hold at third
-                if (!newThird) newThird = currentThird;
-              }
-            }
+            newSecond = currentFirst;
+            newThird = currentSecond;
+            // Runner from third scores
+            if (currentThird) runsScored = 1;
           } else if (autoResult === "double") {
             // Double: Batter to second, advance all runners two bases
             newSecond = currentBatterName;
@@ -557,25 +537,17 @@ export default function PitchLoggingModal({
       
       // At-bat is already updated above with counts and result
       
-      // Simple batter advancement - if user selected a result that ends the at-bat
-      if (data.result && data.result !== "" && !teamsSwitched) {
+      // For any at-bat ending result, advance the batter (unless teams switched)
+      if (autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched) {
+        // Only advance batter if we're not switching sides
         const currentLineup = getCurrentBattingLineup();
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
-        
-        // Update batter index in local state and database
         onBatterAdvance(nextBatterIndex);
-        
-        if (isTeamBatting()) {
-          gameUpdates.teamBatterIndex = nextBatterIndex;
-        } else {
-          gameUpdates.opponentBatterIndex = nextBatterIndex;
-        }
       }
       
       // Update game state if there are changes
       if (Object.keys(gameUpdates).length > 0) {
         await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
-        console.log("✅ Game updates sent successfully");
       }
     },
     onSuccess: () => {

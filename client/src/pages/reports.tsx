@@ -85,7 +85,6 @@ export default function Reports() {
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
   const [selectedGameId, setSelectedGameId] = useState<string>("");
-  const [teamView, setTeamView] = useState<"team" | "opponent">("team");
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -180,94 +179,6 @@ export default function Reports() {
   });
 
   const completedGames = games?.filter(game => game.status === "completed") || [];
-
-  // Calculate filtered stats based on selected team view
-  const getFilteredStats = () => {
-    if (!gameStats || !gameStats.pitchSequences) {
-      return gameStats;
-    }
-
-    // Get the relevant at-bats based on view
-    const relevantAtBats = teamView === "team" 
-      ? gameStats.pitchSequences.teamPitchers || []  // Your team pitching
-      : gameStats.pitchSequences.teamHitters || [];  // Your team hitting (showing opponent pitching)
-
-    // Calculate stats from the filtered at-bats
-    const allPitches = relevantAtBats.flatMap(atBat => atBat.pitches);
-    
-    const totalPitches = allPitches.length;
-    
-    // Calculate pitch type breakdown
-    const pitchTypeCounts = allPitches.reduce((acc, pitch) => {
-      acc[pitch.pitchType] = (acc[pitch.pitchType] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
-    
-    const pitchTypeBreakdown = Object.entries(pitchTypeCounts).reduce((acc, [type, count]) => {
-      acc[type] = totalPitches > 0 ? Math.round((count / totalPitches) * 100) : 0;
-      return acc;
-    }, {} as Record<string, number>);
-
-    // Calculate strike percentage
-    const strikes = allPitches.filter(pitch => 
-      pitch.umpireCall === 'strike' || 
-      pitch.umpireCall === 'foul' || 
-      pitch.umpireCall === 'in_play' ||
-      ['single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout'].includes(pitch.result || '')
-    ).length;
-    
-    const strikePercentage = totalPitches > 0 ? (strikes / totalPitches) * 100 : 0;
-
-    // Calculate first pitch strike percentage
-    const firstPitches = allPitches.filter(pitch => pitch.pitchNumber === 1);
-    const firstPitchStrikes = firstPitches.filter(pitch => 
-      pitch.umpireCall === 'strike' || 
-      pitch.umpireCall === 'foul' || 
-      pitch.umpireCall === 'in_play' ||
-      ['single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout'].includes(pitch.result || '')
-    ).length;
-    
-    const firstPitchStrikePercentage = firstPitches.length > 0 ? (firstPitchStrikes / firstPitches.length) * 100 : 0;
-
-    // Calculate swing & miss breakdown
-    const swingMissData = allPitches
-      .filter(pitch => pitch.umpireCall === 'strike')
-      .reduce((acc, pitch) => {
-        acc[pitch.pitchType] = (acc[pitch.pitchType] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>);
-
-    const swingMissBreakdown = Object.entries(swingMissData).reduce((acc, [type, count]) => {
-      const totalOfType = pitchTypeCounts[type] || 0;
-      acc[type] = totalOfType > 0 ? Math.round((count / totalOfType) * 100) : 0;
-      return acc;
-    }, {} as Record<string, number>);
-
-    // Calculate strike zone data
-    const zoneCounts = allPitches.reduce((acc, pitch) => {
-      if (pitch.location) {
-        acc[pitch.location] = (acc[pitch.location] || 0) + 1;
-      }
-      return acc;
-    }, {} as Record<string, number>);
-
-    const strikeZoneData = Object.entries(zoneCounts).map(([zone, count]) => ({
-      zone,
-      count
-    }));
-
-    return {
-      ...gameStats,
-      totalPitches,
-      pitchTypeBreakdown,
-      strikePercentage,
-      firstPitchStrikePercentage,
-      swingMissBreakdown,
-      strikeZoneData: strikeZoneData.length > 0 ? strikeZoneData : gameStats.strikeZoneData
-    };
-  };
-
-  const filteredStats = getFilteredStats();
 
   // Helper function to get player name from ID
   const getPlayerName = (playerId: string) => {
@@ -767,52 +678,41 @@ export default function Reports() {
 
                   <Card>
                     <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <CardTitle>Game Summary</CardTitle>
-                        <Select value={teamView} onValueChange={setTeamView}>
-                          <SelectTrigger className="w-48" data-testid="select-team-view">
-                            <SelectValue placeholder="Select team view..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="team">Your Team</SelectItem>
-                            <SelectItem value="opponent">Opponent</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
+                      <CardTitle>Game Summary</CardTitle>
                     </CardHeader>
                     <CardContent>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                       <div className="text-center">
                         <div className="text-2xl font-bold font-mono text-baseball-green-600" data-testid="text-total-pitches-report">
-                          {filteredStats?.totalPitches || 0}
+                          {gameStats.totalPitches || 0}
                         </div>
                         <div className="text-xs text-gray-600">Total Pitches</div>
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold font-mono text-blue-600" data-testid="text-strike-percentage-report">
-                          {filteredStats?.strikePercentage ? Math.round(filteredStats.strikePercentage) : 0}%
+                          {gameStats.strikePercentage ? Math.round(gameStats.strikePercentage) : 0}%
                         </div>
                         <div className="text-xs text-gray-600">Strike %</div>
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold font-mono text-warning-amber" data-testid="text-first-pitch-strikes-report">
-                          {filteredStats?.firstPitchStrikePercentage ? Math.round(filteredStats.firstPitchStrikePercentage) : 0}%
+                          {gameStats.firstPitchStrikePercentage ? Math.round(gameStats.firstPitchStrikePercentage) : 0}%
                         </div>
                         <div className="text-xs text-gray-600">First Pitch Strike %</div>
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold font-mono text-purple-600" data-testid="text-zone-coverage">
-                          {filteredStats?.strikeZoneData ? filteredStats.strikeZoneData.length : 0}
+                          {gameStats.strikeZoneData ? gameStats.strikeZoneData.length : 0}
                         </div>
                         <div className="text-xs text-gray-600">Zones Used</div>
                       </div>
                     </div>
 
-                    {filteredStats?.pitchTypeBreakdown && Object.keys(filteredStats.pitchTypeBreakdown).length > 0 && (
+                    {gameStats.pitchTypeBreakdown && Object.keys(gameStats.pitchTypeBreakdown).length > 0 && (
                       <div className="mt-6">
                         <h4 className="font-semibold text-gray-900 mb-3">Pitch Mix & Effectiveness</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                          {Object.entries(filteredStats.pitchTypeBreakdown)
+                          {Object.entries(gameStats.pitchTypeBreakdown)
                             .filter(([, percentage]) => (percentage as number) > 0)
                             .map(([pitchType, percentage]) => {
                               // Find effectiveness data for this pitch type from any player's data
@@ -869,12 +769,12 @@ export default function Reports() {
                       </div>
                     )}
 
-                    {(filteredStats as any)?.swingMissBreakdown && Object.keys((filteredStats as any).swingMissBreakdown).length > 0 && (
+                    {(gameStats as any).swingMissBreakdown && Object.keys((gameStats as any).swingMissBreakdown).length > 0 && (
                       <div className="mt-6">
                         <h4 className="font-semibold text-gray-900 mb-3">Swing & Miss by Pitch Type</h4>
                         <div className="text-xs text-gray-600 mb-3">Shows effectiveness for generating swinging strikes</div>
                         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                          {Object.entries((filteredStats as any).swingMissBreakdown)
+                          {Object.entries((gameStats as any).swingMissBreakdown)
                             .sort(([,a], [,b]) => (b as number) - (a as number))
                             .map(([pitchType, percentage]) => (
                               <div key={pitchType} className="text-center bg-red-50 border border-red-200 rounded-lg p-3">
@@ -888,14 +788,14 @@ export default function Reports() {
                       </div>
                     )}
 
-                    {filteredStats?.strikeZoneData && filteredStats.strikeZoneData.length > 0 && (
+                    {gameStats.strikeZoneData && gameStats.strikeZoneData.length > 0 && (
                       <div className="mt-6">
                         <h4 className="font-semibold text-gray-900 mb-3">Strike Zone Distribution</h4>
                         <div className="bg-gradient-to-br from-baseball-green-50 to-blue-50 rounded-lg p-4">
                           <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
                             {Array.from({ length: 9 }, (_, i) => {
                               const zoneNumber = i + 1;
-                              const zoneData = filteredStats?.strikeZoneData?.find((z) => z.zone === zoneNumber.toString());
+                              const zoneData = gameStats.strikeZoneData?.find((z) => z.zone === zoneNumber.toString());
                               const count = zoneData?.count || 0;
                               return (
                                 <div

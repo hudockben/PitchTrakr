@@ -17,8 +17,7 @@ export default function Dashboard() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
-  const [teamBatterIndex, setTeamBatterIndex] = useState(0);
-  const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
+  const [currentBatterIndex, setCurrentBatterIndex] = useState(0);
   const [sharedPitcherState, setSharedPitcherState] = useState<string>("");
 
   // Redirect to home if not authenticated
@@ -65,45 +64,6 @@ export default function Dashboard() {
     enabled: !!liveGames?.[0]?.id,
     retry: false,
   });
-
-  // Initialize batter indices from database when game data loads
-  useEffect(() => {
-    const currentGame = liveGames?.[0];
-    if (currentGame) {
-      // Use database values if they exist, otherwise keep current client values
-      if (currentGame.teamBatterIndex !== undefined && currentGame.teamBatterIndex !== null && currentGame.teamBatterIndex !== teamBatterIndex) {
-        setTeamBatterIndex(currentGame.teamBatterIndex);
-      }
-      if (currentGame.opponentBatterIndex !== undefined && currentGame.opponentBatterIndex !== null && currentGame.opponentBatterIndex !== opponentBatterIndex) {
-        setOpponentBatterIndex(currentGame.opponentBatterIndex);
-      }
-    }
-  }, [liveGames]);
-
-  // Get current batter index based on which team is batting
-  const getCurrentBatterIndex = () => {
-    const currentGame = liveGames?.[0];
-    if (!currentGame) return 0;
-    
-    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
-    return isTeamBatting ? teamBatterIndex : opponentBatterIndex;
-  };
-  
-  const currentBatterIndex = getCurrentBatterIndex();
-  
-  // Update the correct team's batter index
-  const handleBatterIndexChange = (newIndex: number) => {
-    const currentGame = liveGames?.[0];
-    if (!currentGame) return;
-    
-    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
-    
-    if (isTeamBatting) {
-      setTeamBatterIndex(newIndex);
-    } else {
-      setOpponentBatterIndex(newIndex);
-    }
-  };
 
   if (isLoading) {
     return (
@@ -248,7 +208,7 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
               <LiveGameTracker 
                 teamId={selectedTeam.id} 
-                onBatterIndexChange={handleBatterIndexChange}
+                onBatterIndexChange={setCurrentBatterIndex}
                 currentBatterIndex={currentBatterIndex}
                 externalPitcherState={sharedPitcherState}
                 onPitcherStateChange={setSharedPitcherState}
