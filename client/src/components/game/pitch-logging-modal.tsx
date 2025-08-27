@@ -398,6 +398,14 @@ export default function PitchLoggingModal({
       const hitResults = ["single", "double", "triple", "homerun"];
       const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
       
+      console.log("🔍 CHECKING BATTER ADVANCEMENT CONDITIONS:", {
+        autoResult,
+        atBatEndingResults,
+        isAtBatEnding: autoResult && atBatEndingResults.includes(autoResult),
+        teamsSwitched,
+        shouldAdvance: autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched
+      });
+      
       let gameUpdates: any = {};
       let teamsSwitched = false;
       
