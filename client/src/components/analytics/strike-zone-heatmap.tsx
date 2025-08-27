@@ -301,14 +301,14 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
 
     // Calculate statistics
     const strikes = contextualPitches.filter(p => 
-      p.umpireCall === 'strike' || p.umpireCall === 'foul'
+      p.umpireCall === 'strike' || p.umpireCall === 'called_strike' || p.umpireCall === 'foul'
     ).length;
     
     const strikePercentage = Math.round((strikes / contextualPitches.length) * 100);
     
     const firstPitches = contextualPitches.filter(p => p.pitchNumber === 1);
     const firstPitchStrikes = firstPitches.filter(p => 
-      p.umpireCall === 'strike' || p.umpireCall === 'foul'
+      p.umpireCall === 'strike' || p.umpireCall === 'called_strike' || p.umpireCall === 'foul'
     ).length;
     
     const firstPitchStrikePercentage = firstPitches.length > 0 

@@ -18,7 +18,7 @@ const pitchSchema = z.object({
   pitchType: z.string().min(1, "Please select a pitch type"),
   velocity: z.number().min(40).max(110).optional(),
   location: z.string().optional(),
-  umpireCall: z.enum(["strike", "ball", "foul", "in_play"]),
+  umpireCall: z.enum(["strike", "called_strike", "ball", "foul", "in_play"]),
   result: z.string().optional(),
 });
 
@@ -352,8 +352,8 @@ export default function PitchLoggingModal({
           if (currentBalls >= 4) {
             autoResult = "walk";
           }
-        } else if (data.umpireCall === "strike" || data.umpireCall === "foul" || data.umpireCall === "in_play") {
-          // Strike, foul, and in_play count as strikes for the count
+        } else if (data.umpireCall === "strike" || data.umpireCall === "called_strike" || data.umpireCall === "foul" || data.umpireCall === "in_play") {
+          // Strike, called strike, foul, and in_play count as strikes for the count
           if (data.umpireCall === "foul" && currentStrikes >= 2) {
             // Foul with 2 strikes doesn't advance count
           } else {
@@ -595,7 +595,7 @@ export default function PitchLoggingModal({
 
   const handleCallSelect = (call: string) => {
     setSelectedCall(call);
-    form.setValue("umpireCall", call as "strike" | "ball" | "foul" | "in_play");
+    form.setValue("umpireCall", call as "strike" | "called_strike" | "ball" | "foul" | "in_play");
   };
 
   return (
@@ -687,7 +687,7 @@ export default function PitchLoggingModal({
               <div>
                 <FormLabel>Umpire Call</FormLabel>
                 <div className="grid grid-cols-2 gap-3 mt-2">
-                  {["strike", "ball", "foul", "in_play"].map((call) => (
+                  {["strike", "called_strike", "ball", "foul", "in_play"].map((call) => (
                     <Button
                       key={call}
                       type="button"
@@ -700,7 +700,7 @@ export default function PitchLoggingModal({
                       onClick={() => handleCallSelect(call)}
                       data-testid={`button-call-${call}`}
                     >
-                      {call === "strike" ? "Swing & Miss" : call.charAt(0).toUpperCase() + call.slice(1)}
+                      {call === "strike" ? "Swing & Miss" : call === "called_strike" ? "Called Strike" : call.charAt(0).toUpperCase() + call.slice(1)}
                     </Button>
                   ))}
                 </div>

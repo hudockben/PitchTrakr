@@ -26,6 +26,7 @@ const PITCH_TYPES = [
 
 const UMPIRE_CALLS = [
   { id: "strike", label: "Swing & Miss", color: "bg-red-500" },
+  { id: "called_strike", label: "Called Strike", color: "bg-red-600" },
   { id: "ball", label: "Ball", color: "bg-blue-500" },
   { id: "foul", label: "Foul", color: "bg-yellow-500" },
   { id: "in_play", label: "In Play", color: "bg-green-500" },
@@ -431,7 +432,7 @@ export default function InteractiveStrikeZone({
           if (currentBalls >= 4) {
             autoResult = "walk";
           }
-        } else if (selectedCall === "strike") {
+        } else if (selectedCall === "strike" || selectedCall === "called_strike") {
           currentStrikes += 1;
           // Auto-strikeout on 3 strikes
           if (currentStrikes >= 3) {
@@ -715,6 +716,7 @@ export default function InteractiveStrikeZone({
                 {batterPitches.length > 0 
                   ? Math.round((batterPitches.filter((p: any) => 
                       p.umpireCall === 'strike' || 
+                      p.umpireCall === 'called_strike' || 
                       p.umpireCall === 'foul'
                     ).length / batterPitches.length) * 100)
                   : 0
@@ -753,9 +755,8 @@ export default function InteractiveStrikeZone({
                   return firstPitches.length > 0 
                     ? Math.round((firstPitches.filter((p: any) => 
                         p.umpireCall === 'strike' || 
-                        p.umpireCall === 'foul' || 
-                        p.umpireCall === 'in_play' ||
-                        ['single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout'].includes(p.result)
+                        p.umpireCall === 'called_strike' || 
+                        p.umpireCall === 'foul'
                       ).length / firstPitches.length) * 100)
                     : 0;
                 })()}%
