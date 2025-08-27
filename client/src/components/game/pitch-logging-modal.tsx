@@ -565,20 +565,32 @@ export default function PitchLoggingModal({
         const currentLineup = getCurrentBattingLineup();
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
         
+        console.log("🏏 BATTER ADVANCEMENT:", {
+          currentBatterIndex,
+          nextBatterIndex,
+          teamBatting: isTeamBatting(),
+          lineupLength: currentLineup.length,
+          autoResult
+        });
+        
         // Update the batter index both in local state AND persist to database
         onBatterAdvance(nextBatterIndex);
         
         // Also persist the batter index to the database
         if (isTeamBatting()) {
           gameUpdates.teamBatterIndex = nextBatterIndex;
+          console.log("💾 Setting teamBatterIndex to:", nextBatterIndex);
         } else {
           gameUpdates.opponentBatterIndex = nextBatterIndex;
+          console.log("💾 Setting opponentBatterIndex to:", nextBatterIndex);
         }
       }
       
       // Update game state if there are changes
       if (Object.keys(gameUpdates).length > 0) {
+        console.log("📤 Sending game updates:", gameUpdates);
         await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
+        console.log("✅ Game updates sent successfully");
       }
     },
     onSuccess: () => {
