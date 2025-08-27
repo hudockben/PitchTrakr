@@ -621,7 +621,10 @@ export default function PitchLoggingModal({
   });
 
   const handleSubmit = (data: PitchFormData) => {
+    console.log('🚀 handleSubmit called with data:', data);
+    console.log('🚀 About to call logPitchMutation.mutate');
     logPitchMutation.mutate(data);
+    console.log('🚀 logPitchMutation.mutate called');
   };
 
   const handleZoneSelect = (zoneId: string) => {
