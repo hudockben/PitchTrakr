@@ -700,7 +700,7 @@ export default function PitchLoggingModal({
                       onClick={() => handleCallSelect(call)}
                       data-testid={`button-call-${call}`}
                     >
-                      {call.charAt(0).toUpperCase() + call.slice(1)}
+                      {call === "strike" ? "Swing & Miss" : call.charAt(0).toUpperCase() + call.slice(1)}
                     </Button>
                   ))}
                 </div>

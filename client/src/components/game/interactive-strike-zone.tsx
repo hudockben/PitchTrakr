@@ -25,7 +25,7 @@ const PITCH_TYPES = [
 ];
 
 const UMPIRE_CALLS = [
-  { id: "strike", label: "Strike", color: "bg-red-500" },
+  { id: "strike", label: "Swing & Miss", color: "bg-red-500" },
   { id: "ball", label: "Ball", color: "bg-blue-500" },
   { id: "foul", label: "Foul", color: "bg-yellow-500" },
   { id: "in_play", label: "In Play", color: "bg-green-500" },
