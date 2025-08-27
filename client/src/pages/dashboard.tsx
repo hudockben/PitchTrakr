@@ -66,6 +66,20 @@ export default function Dashboard() {
     retry: false,
   });
 
+  // Initialize batter indices from database when game data loads
+  useEffect(() => {
+    const currentGame = liveGames?.[0];
+    if (currentGame) {
+      // Use database values if they exist, otherwise keep current client values
+      if (currentGame.teamBatterIndex !== undefined && currentGame.teamBatterIndex !== teamBatterIndex) {
+        setTeamBatterIndex(currentGame.teamBatterIndex);
+      }
+      if (currentGame.opponentBatterIndex !== undefined && currentGame.opponentBatterIndex !== opponentBatterIndex) {
+        setOpponentBatterIndex(currentGame.opponentBatterIndex);
+      }
+    }
+  }, [liveGames]);
+
   // Get current batter index based on which team is batting
   const getCurrentBatterIndex = () => {
     const currentGame = liveGames?.[0];

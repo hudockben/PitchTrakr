@@ -564,7 +564,16 @@ export default function PitchLoggingModal({
         // Only advance batter if we're not switching sides
         const currentLineup = getCurrentBattingLineup();
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
+        
+        // Update the batter index both in local state AND persist to database
         onBatterAdvance(nextBatterIndex);
+        
+        // Also persist the batter index to the database
+        if (isTeamBatting()) {
+          gameUpdates.teamBatterIndex = nextBatterIndex;
+        } else {
+          gameUpdates.opponentBatterIndex = nextBatterIndex;
+        }
       }
       
       // Update game state if there are changes
