@@ -20,30 +20,6 @@ export default function Dashboard() {
   const [teamBatterIndex, setTeamBatterIndex] = useState(0);
   const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
   const [sharedPitcherState, setSharedPitcherState] = useState<string>("");
-  
-  // Get current batter index based on which team is batting
-  const getCurrentBatterIndex = () => {
-    const currentGame = liveGames?.[0];
-    if (!currentGame) return 0;
-    
-    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
-    return isTeamBatting ? teamBatterIndex : opponentBatterIndex;
-  };
-  
-  const currentBatterIndex = getCurrentBatterIndex();
-  
-  // Update the correct team's batter index
-  const handleBatterIndexChange = (newIndex: number) => {
-    const currentGame = liveGames?.[0];
-    if (!currentGame) return;
-    
-    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
-    if (isTeamBatting) {
-      setTeamBatterIndex(newIndex);
-    } else {
-      setOpponentBatterIndex(newIndex);
-    }
-  };
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -89,6 +65,30 @@ export default function Dashboard() {
     enabled: !!liveGames?.[0]?.id,
     retry: false,
   });
+
+  // Get current batter index based on which team is batting
+  const getCurrentBatterIndex = () => {
+    const currentGame = liveGames?.[0];
+    if (!currentGame) return 0;
+    
+    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
+    return isTeamBatting ? teamBatterIndex : opponentBatterIndex;
+  };
+  
+  const currentBatterIndex = getCurrentBatterIndex();
+  
+  // Update the correct team's batter index
+  const handleBatterIndexChange = (newIndex: number) => {
+    const currentGame = liveGames?.[0];
+    if (!currentGame) return;
+    
+    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
+    if (isTeamBatting) {
+      setTeamBatterIndex(newIndex);
+    } else {
+      setOpponentBatterIndex(newIndex);
+    }
+  };
 
   if (isLoading) {
     return (
