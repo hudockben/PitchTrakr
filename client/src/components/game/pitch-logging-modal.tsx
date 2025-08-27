@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import type { TeamPlayer } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -454,12 +454,34 @@ export default function PitchLoggingModal({
               runsScored = 1;
             }
           } else if (autoResult === "single") {
-            // Single: Batter to first, advance all runners one base
+            // Single: More realistic base running
             newFirst = currentBatterName;
-            newSecond = currentFirst;
-            newThird = currentSecond;
-            // Runner from third scores
-            if (currentThird) runsScored = 1;
+            
+            // Runner from 1st usually goes to 2nd (conservative)
+            if (currentFirst) {
+              newSecond = currentFirst;
+            }
+            
+            // Runner from 2nd has 75% chance to score, 25% to stay at 3rd
+            if (currentSecond) {
+              const runnersCore = Math.random() < 0.75;
+              if (runnersCore) {
+                runsScored++;
+              } else {
+                newThird = currentSecond;
+              }
+            }
+            
+            // Runner from 3rd almost always scores on a single (90% chance)
+            if (currentThird) {
+              const runnerScores = Math.random() < 0.9;
+              if (runnerScores) {
+                runsScored++;
+              } else {
+                // In rare cases, runner might hold at third
+                if (!newThird) newThird = currentThird;
+              }
+            }
           } else if (autoResult === "double") {
             // Double: Batter to second, advance all runners two bases
             newSecond = currentBatterName;
