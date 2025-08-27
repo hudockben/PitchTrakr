@@ -71,10 +71,10 @@ export default function Dashboard() {
     const currentGame = liveGames?.[0];
     if (currentGame) {
       // Use database values if they exist, otherwise keep current client values
-      if (currentGame.teamBatterIndex !== undefined && currentGame.teamBatterIndex !== teamBatterIndex) {
+      if (currentGame.teamBatterIndex !== undefined && currentGame.teamBatterIndex !== null && currentGame.teamBatterIndex !== teamBatterIndex) {
         setTeamBatterIndex(currentGame.teamBatterIndex);
       }
-      if (currentGame.opponentBatterIndex !== undefined && currentGame.opponentBatterIndex !== opponentBatterIndex) {
+      if (currentGame.opponentBatterIndex !== undefined && currentGame.opponentBatterIndex !== null && currentGame.opponentBatterIndex !== opponentBatterIndex) {
         setOpponentBatterIndex(currentGame.opponentBatterIndex);
       }
     }

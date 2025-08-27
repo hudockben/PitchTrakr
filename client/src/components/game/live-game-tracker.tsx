@@ -409,8 +409,9 @@ export default function LiveGameTracker({
                           balls++;
                           break;
                         case 'strike':
+                        case 'called_strike':
                         case 'foul':
-                          if (strikes < 2) strikes++; // Fouls don't count as third strike
+                          if (strikes < 2 || pitch.umpireCall !== 'foul') strikes++; // Fouls don't count as third strike
                           break;
                       }
                     });
