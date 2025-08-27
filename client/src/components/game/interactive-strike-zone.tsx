@@ -44,6 +44,7 @@ const RESULTS = [
   { id: "flyout", label: "FO" },
   { id: "sac_fly", label: "Sac Fly" },
   { id: "hit_by_pitch", label: "HBP" },
+  { id: "doubleplay", label: "DP" },
   { id: "error", label: "E" },
 ];
 
