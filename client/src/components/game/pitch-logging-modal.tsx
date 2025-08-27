@@ -600,7 +600,10 @@ export default function PitchLoggingModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent 
+        className="max-w-xl overflow-hidden flex flex-col"
+        style={{ maxHeight: '85vh', height: 'auto' }}
+      >
         <DialogHeader className="flex-shrink-0">
           <DialogTitle className="flex items-center justify-between">
             <span>Log Pitch</span>
@@ -632,7 +635,10 @@ export default function PitchLoggingModal({
             </div>
           </div>
         </DialogHeader>
-        <div className="flex-1 overflow-y-auto p-1">
+        <div 
+          className="flex-1 overflow-y-auto p-4" 
+          style={{ maxHeight: '60vh' }}
+        >
           <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
