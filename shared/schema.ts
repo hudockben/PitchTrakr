@@ -162,7 +162,7 @@ export const pitches = pgTable("pitches", {
   pitchType: varchar("pitch_type").notNull(), // "fastball", "slider", etc.
   velocity: decimal("velocity", { precision: 4, scale: 1 }), // MPH
   location: varchar("location"), // strike zone (1-9) or coordinates
-  umpireCall: varchar("umpire_call", { enum: ["strike", "ball", "foul", "in_play"] }).notNull(),
+  umpireCall: varchar("umpire_call", { enum: ["strike", "called_strike", "ball", "foul", "in_play"] }).notNull(),
   result: varchar("result"), // "single", "strikeout", etc. if pitch ends at-bat
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -174,7 +174,7 @@ export const practicePitches = pgTable("practice_pitches", {
   pitchType: varchar("pitch_type").notNull(), // "fastball", "slider", etc.
   velocity: decimal("velocity", { precision: 4, scale: 1 }), // MPH
   location: varchar("location"), // strike zone (1-9) or coordinates
-  umpireCall: varchar("umpire_call", { enum: ["strike", "ball", "foul", "in_play"] }).notNull(),
+  umpireCall: varchar("umpire_call", { enum: ["strike", "called_strike", "ball", "foul", "in_play"] }).notNull(),
   result: varchar("result"), // "single", "strikeout", etc. if pitch ends at-bat
   quality: varchar("quality", { enum: ["excellent", "good", "average", "needs_work"] }), // Practice-specific rating
   notes: text("notes"), // Coach feedback on the pitch
