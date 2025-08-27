@@ -747,7 +747,7 @@ export default function PitchLoggingModal({
                         <SelectValue placeholder="Select result..." />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className="max-h-60 overflow-y-auto">
                       <SelectItem value="single">Single</SelectItem>
                       <SelectItem value="double">Double</SelectItem>
                       <SelectItem value="triple">Triple</SelectItem>
