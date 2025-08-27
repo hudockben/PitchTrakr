@@ -393,23 +393,11 @@ export default function PitchLoggingModal({
       
       // **END AUTOMATIC LOGIC**
       
-      // Check if this pitch resulted in an at-bat ending result (using auto-determined result)
-      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
-      const hitResults = ["single", "double", "triple", "homerun"];
-      const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
-      
       let gameUpdates: any = {};
       let teamsSwitched = false;
       
-      console.log("🔍 CHECKING BATTER ADVANCEMENT CONDITIONS:", {
-        autoResult,
-        atBatEndingResults,
-        isAtBatEnding: autoResult && atBatEndingResults.includes(autoResult),
-        teamsSwitched,
-        shouldAdvance: autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched
-      });
-      
-      // Handle outs - update outs count and potentially switch sides (use auto-determined result)
+      // Handle outs - update outs count and potentially switch sides (use auto-determined result) 
+      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
       if (autoResult && outResults.includes(autoResult)) {
         // Double play counts as 2 outs, others count as 1
         const outsToAdd = autoResult === "doubleplay" ? 2 : 1;
@@ -437,6 +425,8 @@ export default function PitchLoggingModal({
       }
       
       // **BASE RUNNER LOGIC** - Handle base running for all at-bat ending results
+      const hitResults = ["single", "double", "triple", "homerun"];
+      const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         if (!teamsSwitched) {
           // Get current base state
@@ -567,46 +557,23 @@ export default function PitchLoggingModal({
       
       // At-bat is already updated above with counts and result
       
-      // **SIMPLIFIED BATTER ADVANCEMENT** - If user selected any at-bat ending result, advance batter
-      const userSelectedResult = data.result; // Direct from form data
-      const isAtBatEnding = userSelectedResult && userSelectedResult !== "";
-      
-      console.log("🏏 BATTER ADVANCEMENT CHECK:", {
-        userSelectedResult,
-        isAtBatEnding,
-        teamsSwitched,
-        currentBatterIndex
-      });
-      
-      if (isAtBatEnding && !teamsSwitched) {
-        // User manually selected an at-bat ending result - advance batter
+      // Simple batter advancement - if user selected a result that ends the at-bat
+      if (data.result && data.result !== "" && !teamsSwitched) {
         const currentLineup = getCurrentBattingLineup();
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
         
-        console.log("🏏 ADVANCING BATTER:", {
-          currentBatterIndex,
-          nextBatterIndex,
-          teamBatting: isTeamBatting(),
-          lineupLength: currentLineup.length,
-          selectedResult: userSelectedResult
-        });
-        
-        // Update the batter index both in local state AND persist to database
+        // Update batter index in local state and database
         onBatterAdvance(nextBatterIndex);
         
-        // Also persist the batter index to the database
         if (isTeamBatting()) {
           gameUpdates.teamBatterIndex = nextBatterIndex;
-          console.log("💾 Setting teamBatterIndex to:", nextBatterIndex);
         } else {
           gameUpdates.opponentBatterIndex = nextBatterIndex;
-          console.log("💾 Setting opponentBatterIndex to:", nextBatterIndex);
         }
       }
       
       // Update game state if there are changes
       if (Object.keys(gameUpdates).length > 0) {
-        console.log("📤 Sending game updates:", gameUpdates);
         await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
         console.log("✅ Game updates sent successfully");
       }
