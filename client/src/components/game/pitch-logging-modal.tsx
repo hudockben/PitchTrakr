@@ -600,8 +600,8 @@ export default function PitchLoggingModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogHeader className="flex-shrink-0">
           <DialogTitle className="flex items-center justify-between">
             <span>Log Pitch</span>
             {/* Current Ball/Strike Count */}
@@ -632,7 +632,8 @@ export default function PitchLoggingModal({
             </div>
           </div>
         </DialogHeader>
-        <Form {...form}>
+        <div className="flex-1 overflow-y-auto p-1">
+          <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField
@@ -774,7 +775,8 @@ export default function PitchLoggingModal({
               </Button>
             </div>
           </form>
-        </Form>
+          </Form>
+        </div>
       </DialogContent>
     </Dialog>
   );
