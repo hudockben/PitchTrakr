@@ -398,6 +398,9 @@ export default function PitchLoggingModal({
       const hitResults = ["single", "double", "triple", "homerun"];
       const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
       
+      let gameUpdates: any = {};
+      let teamsSwitched = false;
+      
       console.log("🔍 CHECKING BATTER ADVANCEMENT CONDITIONS:", {
         autoResult,
         atBatEndingResults,
@@ -405,9 +408,6 @@ export default function PitchLoggingModal({
         teamsSwitched,
         shouldAdvance: autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched
       });
-      
-      let gameUpdates: any = {};
-      let teamsSwitched = false;
       
       // Handle outs - update outs count and potentially switch sides (use auto-determined result)
       if (autoResult && outResults.includes(autoResult)) {
@@ -567,18 +567,28 @@ export default function PitchLoggingModal({
       
       // At-bat is already updated above with counts and result
       
-      // For any at-bat ending result, advance the batter (unless teams switched)
-      if (autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched) {
-        // Only advance batter if we're not switching sides
+      // **SIMPLIFIED BATTER ADVANCEMENT** - If user selected any at-bat ending result, advance batter
+      const userSelectedResult = data.result; // Direct from form data
+      const isAtBatEnding = userSelectedResult && userSelectedResult !== "";
+      
+      console.log("🏏 BATTER ADVANCEMENT CHECK:", {
+        userSelectedResult,
+        isAtBatEnding,
+        teamsSwitched,
+        currentBatterIndex
+      });
+      
+      if (isAtBatEnding && !teamsSwitched) {
+        // User manually selected an at-bat ending result - advance batter
         const currentLineup = getCurrentBattingLineup();
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
         
-        console.log("🏏 BATTER ADVANCEMENT:", {
+        console.log("🏏 ADVANCING BATTER:", {
           currentBatterIndex,
           nextBatterIndex,
           teamBatting: isTeamBatting(),
           lineupLength: currentLineup.length,
-          autoResult
+          selectedResult: userSelectedResult
         });
         
         // Update the batter index both in local state AND persist to database
