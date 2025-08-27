@@ -808,9 +808,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/games/:id/end', isAuthenticated, async (req, res) => {
     try {
+      // Get current game to calculate final score from actual scores
+      const currentGame = await storage.getGame(req.params.id);
+      if (!currentGame) {
+        return res.status(404).json({ message: "Game not found" });
+      }
+      
+      // Calculate final score from team and opponent scores
+      const teamScore = currentGame.teamScore || 0;
+      const opponentScore = currentGame.opponentScore || 0;
+      const finalScore = `${teamScore}-${opponentScore}`;
+      
       const game = await storage.updateGame(req.params.id, { 
         status: "completed",
-        finalScore: req.body.finalScore || "0-0"
+        finalScore: finalScore
       });
       res.json(game);
     } catch (error) {
