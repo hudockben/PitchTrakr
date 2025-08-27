@@ -187,8 +187,8 @@ export default function LiveGameTracker({
   // Auto-advance batter when half-inning changes (new side batting)
   useEffect(() => {
     if (currentGame?.halfInning) {
-      // Reset to first batter when half-inning changes (teams switch)
-      updateBatterIndex(0);
+      // Don't reset batter index - lineup should continue from where it left off
+      // Each team maintains their position in the batting order between innings
       // Don't reset pitcher here - let the pitcher effect handle it
     }
   }, [currentGame?.halfInning]);
