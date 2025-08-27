@@ -77,32 +77,16 @@ export default function Dashboard() {
   
   const currentBatterIndex = getCurrentBatterIndex();
   
-  // Debug logging to track batter index changes
-  console.log('Dashboard batter indices:', { 
-    teamBatterIndex, 
-    opponentBatterIndex, 
-    currentBatterIndex,
-    gameExists: !!liveGames?.[0],
-    halfInning: liveGames?.[0]?.halfInning 
-  });
-  
   // Update the correct team's batter index
   const handleBatterIndexChange = (newIndex: number) => {
-    console.log('Dashboard handleBatterIndexChange called with:', newIndex);
     const currentGame = liveGames?.[0];
-    if (!currentGame) {
-      console.log('No current game, returning');
-      return;
-    }
+    if (!currentGame) return;
     
     const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
-    console.log('isTeamBatting:', isTeamBatting, 'homeTeam:', currentGame.homeTeam, 'halfInning:', currentGame.halfInning);
     
     if (isTeamBatting) {
-      console.log('Updating teamBatterIndex from', teamBatterIndex, 'to', newIndex);
       setTeamBatterIndex(newIndex);
     } else {
-      console.log('Updating opponentBatterIndex from', opponentBatterIndex, 'to', newIndex);
       setOpponentBatterIndex(newIndex);
     }
   };

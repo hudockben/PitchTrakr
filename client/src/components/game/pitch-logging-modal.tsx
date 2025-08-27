@@ -169,16 +169,11 @@ export default function PitchLoggingModal({
     },
   });
 
-  console.log('🔧 Defining logPitchMutation');
-  
   const logPitchMutation = useMutation({
     mutationFn: async (data: PitchFormData) => {
-      console.log('🎯 logPitchMutation started with data:', data);
-      
       // Get current game state to track outs correctly
       const gameResponse = await apiRequest("GET", `/api/games/${gameId}`);
       const game = await gameResponse.json();
-      console.log('🎯 Game data loaded:', game);
       
       // Get current lineup from the game
       const lineup = (game as any)?.lineup;
@@ -565,21 +560,11 @@ export default function PitchLoggingModal({
       // At-bat is already updated above with counts and result
       
       // For any at-bat ending result, advance the batter (unless teams switched)
-      console.log('Batter advancement check:', {
-        autoResult,
-        isAtBatEnding: autoResult ? atBatEndingResults.includes(autoResult) : false,
-        teamsSwitched,
-        atBatEndingResults
-      });
-      
       if (autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched) {
         // Only advance batter if we're not switching sides
         const currentLineup = getCurrentBattingLineup();
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
-        console.log('Advancing batter from index', currentBatterIndex, 'to', nextBatterIndex);
         onBatterAdvance(nextBatterIndex);
-      } else {
-        console.log('Not advancing batter - conditions not met');
       }
       
       // Update game state if there are changes
@@ -623,10 +608,7 @@ export default function PitchLoggingModal({
   });
 
   const handleSubmit = (data: PitchFormData) => {
-    console.log('🚀 handleSubmit called with data:', data);
-    console.log('🚀 About to call logPitchMutation.mutate');
     logPitchMutation.mutate(data);
-    console.log('🚀 logPitchMutation.mutate called');
   };
 
   const handleZoneSelect = (zoneId: string) => {

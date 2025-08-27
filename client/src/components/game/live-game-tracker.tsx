@@ -199,7 +199,6 @@ export default function LiveGameTracker({
 
   // Function to update batter index
   const updateBatterIndex = (index: number) => {
-    console.log('LiveGameTracker updateBatterIndex called with:', index);
     if (onBatterIndexChange) {
       // If parent is managing batter index, don't update local state
       onBatterIndexChange(index);
