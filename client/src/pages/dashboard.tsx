@@ -77,6 +77,15 @@ export default function Dashboard() {
   
   const currentBatterIndex = getCurrentBatterIndex();
   
+  // Debug logging to track batter index changes
+  console.log('Dashboard batter indices:', { 
+    teamBatterIndex, 
+    opponentBatterIndex, 
+    currentBatterIndex,
+    gameExists: !!liveGames?.[0],
+    halfInning: liveGames?.[0]?.halfInning 
+  });
+  
   // Update the correct team's batter index
   const handleBatterIndexChange = (newIndex: number) => {
     const currentGame = liveGames?.[0];
