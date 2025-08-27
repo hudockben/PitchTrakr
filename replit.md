@@ -13,6 +13,7 @@ Feature request for a "Practice Mode" designed for practices and bullpen session
 
 ## Analytics Enhancements
 - **First Pitch Breakdown**: Add first pitch statistics breakdown to both left and right analytics grids in the strike zone interface, showing detailed first pitch tendencies and effectiveness for both batters and pitchers.
+- **All Time Stats**: Create a new tab under Analytics called "All Time Stats" that aggregates statistics from all completed games. This should use the exact same metrics, visual design, and setup as the game reports but combine data across all games. Include both cumulative team performance statistics and all-time opponent statistics analysis with the same dual-perspective view switching capability.
 
 ## Game Logic Improvements
 - **Base Runner Management**: Implement proper base runner advancement/removal logic when flyouts are recorded with runners on base. Currently runners remain on base after flyout results, but the system should automatically remove runners when appropriate (e.g., caught fly balls that don't advance runners).
