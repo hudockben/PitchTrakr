@@ -252,7 +252,8 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
         strikePercentage: 0,
         firstPitchStrikePercentage: 0,
         totalPitches: 0,
-        pitchTypeBreakdown: {}
+        pitchTypeBreakdown: {},
+        swingMissBreakdown: {}
       };
     }
 
@@ -295,7 +296,8 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
         strikePercentage: 0,
         firstPitchStrikePercentage: 0,
         totalPitches: 0,
-        pitchTypeBreakdown: {}
+        pitchTypeBreakdown: {},
+        swingMissBreakdown: {}
       };
     }
 
@@ -328,11 +330,29 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
       pitchTypeBreakdown[type] = Math.round((count / contextualPitches.length) * 100);
     });
 
+    // Calculate swing & miss breakdown by pitch type
+    const swingMissPitches = contextualPitches.filter(p => p.umpireCall === 'strike');
+    const swingMissBreakdown: Record<string, number> = {};
+    
+    if (swingMissPitches.length > 0) {
+      const swingMissTypeCounts: Record<string, number> = {};
+      swingMissPitches.forEach(pitch => {
+        if (pitch.pitchType) {
+          swingMissTypeCounts[pitch.pitchType] = (swingMissTypeCounts[pitch.pitchType] || 0) + 1;
+        }
+      });
+
+      Object.entries(swingMissTypeCounts).forEach(([type, count]) => {
+        swingMissBreakdown[type] = Math.round((count / swingMissPitches.length) * 100);
+      });
+    }
+
     return {
       strikePercentage,
       firstPitchStrikePercentage,
       totalPitches: contextualPitches.length,
-      pitchTypeBreakdown
+      pitchTypeBreakdown,
+      swingMissBreakdown
     };
   };
 
@@ -454,6 +474,28 @@ export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, 
             <div className="text-xs text-gray-600">Total Pitches</div>
           </div>
         </div>
+        
+        {/* Swing & Miss Breakdown */}
+        {contextualStats.swingMissBreakdown && Object.keys(contextualStats.swingMissBreakdown).length > 0 && (
+          <div className="mt-4 pt-4 border-t">
+            <div className="text-center mb-3">
+              <div className="text-sm font-semibold text-gray-700">Swing & Miss by Pitch Type</div>
+              <div className="text-xs text-gray-500">Effectiveness for generating swinging strikes</div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {Object.entries(contextualStats.swingMissBreakdown)
+                .sort(([,a], [,b]) => (b as number) - (a as number))
+                .map(([pitchType, percentage]) => (
+                  <div key={pitchType} className="text-center bg-red-50 border border-red-200 rounded-lg p-2">
+                    <div className="text-lg font-bold font-mono text-red-600" data-testid={`swing-miss-${pitchType.toLowerCase()}`}>
+                      {percentage}%
+                    </div>
+                    <div className="text-xs text-gray-600">{pitchType.charAt(0).toUpperCase() + pitchType.slice(1)}</div>
+                  </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
