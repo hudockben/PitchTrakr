@@ -253,6 +253,12 @@ export default function Reports() {
         `${type.charAt(0).toUpperCase() + type.slice(1)},${pct}%`
       ) : ['No pitch data available']),
       '',
+
+      'SWING & MISS BY PITCH TYPE',
+      ...((stats as any).swingMissBreakdown ? Object.entries((stats as any).swingMissBreakdown).map(([type, pct]) => 
+        `${type.charAt(0).toUpperCase() + type.slice(1)},${pct}%`
+      ) : ['No swing & miss data available']),
+      '',
       'STRIKE ZONE DATA',
       'Zone,Pitch Count',
       ...(stats.strikeZoneData ? stats.strikeZoneData.map((zone: any) => 
@@ -759,6 +765,25 @@ export default function Reports() {
                                 </div>
                               );
                             })}
+                        </div>
+                      </div>
+                    )}
+
+                    {(gameStats as any).swingMissBreakdown && Object.keys((gameStats as any).swingMissBreakdown).length > 0 && (
+                      <div className="mt-6">
+                        <h4 className="font-semibold text-gray-900 mb-3">Swing & Miss by Pitch Type</h4>
+                        <div className="text-xs text-gray-600 mb-3">Shows effectiveness for generating swinging strikes</div>
+                        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                          {Object.entries((gameStats as any).swingMissBreakdown)
+                            .sort(([,a], [,b]) => (b as number) - (a as number))
+                            .map(([pitchType, percentage]) => (
+                              <div key={pitchType} className="text-center bg-red-50 border border-red-200 rounded-lg p-3">
+                                <div className="text-2xl font-bold font-mono text-red-600" data-testid={`swing-miss-${pitchType.toLowerCase()}-report`}>
+                                  {percentage as number}%
+                                </div>
+                                <div className="text-xs text-gray-600">{pitchType.charAt(0).toUpperCase() + pitchType.slice(1)}</div>
+                              </div>
+                          ))}
                         </div>
                       </div>
                     )}

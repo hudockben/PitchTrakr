@@ -638,6 +638,25 @@ export class DatabaseStorage implements IStorage {
       return acc;
     }, {} as Record<string, number>);
 
+    // Get swing & miss breakdown by pitch type
+    const swingMissBreakdown = await db
+      .select({
+        pitchType: pitches.pitchType,
+        count: count(),
+      })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .where(and(eq(atBats.gameId, gameId), eq(pitches.umpireCall, 'strike')))
+      .groupBy(pitches.pitchType);
+
+    // Calculate swing & miss percentages
+    const totalSwingMiss = swingMissBreakdown.reduce((sum, item) => sum + Number(item.count), 0);
+    const swingMissPercentages = swingMissBreakdown.reduce((acc, item) => {
+      const percentage = totalSwingMiss > 0 ? (Number(item.count) / totalSwingMiss) * 100 : 0;
+      acc[item.pitchType] = Math.round(percentage);
+      return acc;
+    }, {} as Record<string, number>);
+
     // Get hitter vs pitcher matchups
     const hitterVsPitcherStats = await this.getHitterVsPitcherStats(gameId);
     
@@ -648,6 +667,7 @@ export class DatabaseStorage implements IStorage {
       gamesPlayed: 1, // Current live game
       totalPitches: totalPitchCount,
       pitchTypeBreakdown: pitchTypePercentages,
+      swingMissBreakdown: swingMissPercentages,
       strikePercentage: strikePercentage[0]
         ? (Number(strikePercentage[0].strikes) / Number(strikePercentage[0].total)) * 100
         : 0,
