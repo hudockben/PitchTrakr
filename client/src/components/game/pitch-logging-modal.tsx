@@ -169,6 +169,8 @@ export default function PitchLoggingModal({
     },
   });
 
+  console.log('🔧 Defining logPitchMutation');
+  
   const logPitchMutation = useMutation({
     mutationFn: async (data: PitchFormData) => {
       console.log('🎯 logPitchMutation started with data:', data);
