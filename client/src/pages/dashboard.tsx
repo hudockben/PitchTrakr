@@ -97,13 +97,34 @@ export default function Dashboard() {
 
   const stats = teamStats || { gamesPlayed: 0, totalPitches: 0, avgVelocity: 0, strikePercentage: 0 };
 
-  // Helper function to determine current batter index based on which team is batting
+  // Helper function to determine current batter index based on actual at-bats in the game
   const getCurrentBatterIndex = () => {
     const currentGame = liveGames?.[0];
-    if (!currentGame) return 0;
+    if (!currentGame || !gamePitches) return 0;
     
     const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
-    return isTeamBatting ? teamBatterIndex : opponentBatterIndex;
+    
+    // Count completed at-bats for the currently batting team to determine lineup position
+    const completedAtBats = gamePitches.filter((pitch: any) => {
+      if (!pitch.atBat?.result) return false; // Only count completed at-bats
+      
+      // Determine if this at-bat was by the team or opponent
+      const wasTeamAtBat = players?.some(p => p.playerName === pitch.atBat.batterName) || false;
+      
+      // Return at-bats that match the currently batting team
+      return isTeamBatting ? wasTeamAtBat : !wasTeamAtBat;
+    });
+    
+    // Group by unique at-bat ID to avoid double-counting pitches in same at-bat
+    const uniqueAtBats = new Set(completedAtBats.map((pitch: any) => pitch.atBatId)).size;
+    
+    // Get current lineup to determine lineup length for modulo calculation
+    const lineup = (currentGame as any)?.lineup;
+    const currentLineup = isTeamBatting ? lineup?.team?.battingOrder : lineup?.opponent?.battingOrder;
+    if (!currentLineup || currentLineup.length === 0) return 0;
+    
+    // Return the next batter position (completed at-bats determines who's next)
+    return uniqueAtBats % currentLineup.length;
   };
 
   // Handle batter index changes based on which team is batting
