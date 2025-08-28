@@ -276,9 +276,22 @@ export default function InteractiveStrikeZone({
   };
 
   const getCurrentBatter = () => {
-    if (!game) return "Unknown";
+    if (!allPitches || !game) return "Unknown";
     
-    // Use lineup logic - this should match the live game tracker's current batter index
+    // Find the most recent at-bat that's currently ongoing (no result)
+    const currentAtBats = allPitches.filter((pitch: any) => 
+      pitch.atBat?.inning === game.inning &&
+      pitch.atBat?.halfInning === game.halfInning &&
+      (!pitch.atBat?.result || pitch.atBat?.result === "")
+    );
+    
+    if (currentAtBats.length > 0) {
+      // Get the batter name from the most recent ongoing at-bat
+      const recentAtBat = currentAtBats[currentAtBats.length - 1];
+      return recentAtBat.atBat?.batterName || "Unknown";
+    }
+    
+    // Fallback to lineup logic only if no current at-bats
     const currentLineup = getCurrentBattingLineup();
     const batterIdOrName = currentLineup[currentBatterIndex];
     
