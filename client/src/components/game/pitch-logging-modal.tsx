@@ -447,13 +447,24 @@ export default function PitchLoggingModal({
             : getCurrentBattingLineup()[currentBatterIndex] || "Unknown";
 
           if (autoResult === "walk" || autoResult === "hit_by_pitch") {
-            // Walk/HBP: Batter to first, force advance only if bases loaded
+            // Walk/HBP: Batter to first, force advance only forced runners
             newFirst = currentBatterName;
-            newSecond = currentFirst || currentSecond;
-            newThird = (currentFirst && currentSecond) ? currentSecond : currentThird;
-            // If bases were loaded, runner from third scores
-            if (currentFirst && currentSecond && currentThird) {
-              runsScored = 1;
+            if (currentFirst) {
+              // Runner on first is forced to advance to second
+              newSecond = currentFirst;
+              if (currentSecond) {
+                // Runner on second is forced to advance to third
+                newThird = currentSecond;
+                if (currentThird) {
+                  // Runner on third is forced home and scores
+                  runsScored = 1;
+                }
+              }
+              // If no runner on second, third base stays the same
+            } else {
+              // No runner on first, so no forced advances - bases stay the same
+              newSecond = currentSecond;
+              newThird = currentThird;
             }
           } else if (autoResult === "single") {
             // Single: Batter to first, advance all runners one base
