@@ -235,9 +235,14 @@ export default function LiveGameTracker({
     refetchPitches();
   };
 
+  // Track previous half inning to detect changes
+  const [prevHalfInning, setPrevHalfInning] = useState<string | null>(null);
+  
   // Auto-advance batter when half-inning changes (new side batting)
   useEffect(() => {
-    if (currentGame?.halfInning && gameLineup) {
+    if (currentGame?.halfInning && gameLineup && prevHalfInning !== null && prevHalfInning !== currentGame.halfInning) {
+      console.log("DEBUG: Half inning changed from", prevHalfInning, "to", currentGame.halfInning);
+      
       // When inning changes, advance to NEXT batter for the now-batting team
       // Last batter got out, so advance to next in lineup
       const teamBatting = isTeamBatting();
@@ -252,7 +257,12 @@ export default function LiveGameTracker({
         setOpponentBatterIndex(nextIndex);
       }
     }
-  }, [currentGame?.halfInning, gameLineup]);
+    
+    // Update previous half inning
+    if (currentGame?.halfInning) {
+      setPrevHalfInning(currentGame.halfInning);
+    }
+  }, [currentGame?.halfInning, gameLineup, teamBatterIndex, opponentBatterIndex]);
 
   // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
