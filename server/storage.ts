@@ -537,13 +537,6 @@ export class DatabaseStorage implements IStorage {
           WHEN ${pitches.umpireCall} = 'called_strike' THEN 1
           WHEN ${pitches.umpireCall} = 'foul' THEN 1
           WHEN ${pitches.umpireCall} = 'in_play' THEN 1
-          WHEN ${atBats.result} = 'groundout' THEN 1
-          WHEN ${atBats.result} = 'flyout' THEN 1
-          WHEN ${atBats.result} = 'single' THEN 1
-          WHEN ${atBats.result} = 'double' THEN 1
-          WHEN ${atBats.result} = 'triple' THEN 1
-          WHEN ${atBats.result} = 'homerun' THEN 1
-          WHEN ${atBats.result} = 'doubleplay' THEN 1
           ELSE 0
         END`),
         total: count(),
@@ -560,13 +553,6 @@ export class DatabaseStorage implements IStorage {
           WHEN ${pitches.umpireCall} = 'called_strike' THEN 1
           WHEN ${pitches.umpireCall} = 'foul' THEN 1
           WHEN ${pitches.umpireCall} = 'in_play' THEN 1
-          WHEN ${atBats.result} = 'groundout' THEN 1
-          WHEN ${atBats.result} = 'flyout' THEN 1
-          WHEN ${atBats.result} = 'single' THEN 1
-          WHEN ${atBats.result} = 'double' THEN 1
-          WHEN ${atBats.result} = 'triple' THEN 1
-          WHEN ${atBats.result} = 'homerun' THEN 1
-          WHEN ${atBats.result} = 'doubleplay' THEN 1
           ELSE 0
         END`),
         total: count(),
@@ -634,13 +620,6 @@ export class DatabaseStorage implements IStorage {
           WHEN ${pitches.umpireCall} = 'called_strike' THEN 1
           WHEN ${pitches.umpireCall} = 'foul' THEN 1
           WHEN ${pitches.umpireCall} = 'in_play' THEN 1
-          WHEN ${atBats.result} = 'groundout' THEN 1
-          WHEN ${atBats.result} = 'flyout' THEN 1
-          WHEN ${atBats.result} = 'single' THEN 1
-          WHEN ${atBats.result} = 'double' THEN 1
-          WHEN ${atBats.result} = 'triple' THEN 1
-          WHEN ${atBats.result} = 'homerun' THEN 1
-          WHEN ${atBats.result} = 'doubleplay' THEN 1
           ELSE 0
         END`),
         total: count(),
@@ -656,13 +635,6 @@ export class DatabaseStorage implements IStorage {
           WHEN ${pitches.umpireCall} = 'called_strike' THEN 1
           WHEN ${pitches.umpireCall} = 'foul' THEN 1
           WHEN ${pitches.umpireCall} = 'in_play' THEN 1
-          WHEN ${atBats.result} = 'groundout' THEN 1
-          WHEN ${atBats.result} = 'flyout' THEN 1
-          WHEN ${atBats.result} = 'single' THEN 1
-          WHEN ${atBats.result} = 'double' THEN 1
-          WHEN ${atBats.result} = 'triple' THEN 1
-          WHEN ${atBats.result} = 'homerun' THEN 1
-          WHEN ${atBats.result} = 'doubleplay' THEN 1
           ELSE 0
         END`),
         total: count(),
