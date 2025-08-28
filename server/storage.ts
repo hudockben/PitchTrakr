@@ -1164,7 +1164,7 @@ export class DatabaseStorage implements IStorage {
       totalPitches: totalPitchCount,
       pitchTypeBreakdown: pitchTypePercentages,
       strikePercentage: strikePercentage[0]
-        ? (Number(strikePercentage[0].strikes) / Number(strikePercentage[0].total)) * 100
+        ? Math.round((Number(strikePercentage[0].strikes) / Number(strikePercentage[0].total)) * 100 * 100) / 100
         : 0,
       qualityBreakdown: qualityBreakdown.reduce((acc, item) => {
         acc[item.quality || 'unrated'] = Number(item.count);
