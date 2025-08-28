@@ -133,14 +133,6 @@ export default function PitchLoggingModal({
       : players?.find(p => p.id === currentPitcher)?.playerName; // Team pitcher name
 
     // Find the most recent at-bat for this batter/pitcher combo in current inning
-    console.log("Modal - Looking for:", {
-      batterName,
-      pitcherName,
-      inning: (game as any)?.inning || 1,
-      halfInning: (game as any)?.halfInning || "top"
-    });
-    console.log("Modal - All pitches:", allPitches);
-    
     const recentPitches = Array.isArray(allPitches) ? allPitches
       .filter((pitch: any) => 
         pitch.atBat?.batterName === batterName && 
@@ -153,16 +145,11 @@ export default function PitchLoggingModal({
     if (recentPitches.length > 0) {
       const currentAtBat = recentPitches[0].atBat;
       
-      console.log("Modal - Recent pitches found:", recentPitches.length);
-      console.log("Modal - Current at-bat:", currentAtBat);
-      console.log("Modal - Balls:", currentAtBat.balls, "Strikes:", currentAtBat.strikes);
+      // Ensure we have actual numbers, not null/undefined
+      const balls = typeof currentAtBat.balls === 'number' ? currentAtBat.balls : 0;
+      const strikes = typeof currentAtBat.strikes === 'number' ? currentAtBat.strikes : 0;
       
-      // Always return the actual count from the at-bat record
-      // This will show the final count (e.g., 0-3 for strikeout) until batter advances
-      return { 
-        balls: currentAtBat.balls || 0, 
-        strikes: currentAtBat.strikes || 0 
-      };
+      return { balls, strikes };
     }
 
     return { balls: 0, strikes: 0 };
