@@ -88,41 +88,43 @@ export default function LiveGameTracker({
   // Get current batter index based on which team is batting
   const currentBatterIndex = isTeamBatting() ? teamBatterIndex : opponentBatterIndex;
 
-  // Get current batter name
-  const getCurrentBatterName = () => {
+  // Get current batter name - use useMemo to ensure re-rendering when indices change
+  const getCurrentBatterName = useMemo(() => {
     if (!currentGame || !gameLineup) return "Unknown";
     
     const teamBatting = isTeamBatting();
+    const currentIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
     
     if (teamBatting && gameLineup.team?.battingOrder) {
-      const batterIdOrName = gameLineup.team.battingOrder[currentBatterIndex];
+      const batterIdOrName = gameLineup.team.battingOrder[currentIndex];
       const player = players?.find(p => p.id === batterIdOrName);
       return player?.playerName || batterIdOrName || "Unknown";
     } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
-      return gameLineup.opponent.battingOrder[currentBatterIndex] || "Unknown";
+      return gameLineup.opponent.battingOrder[currentIndex] || "Unknown";
     }
     
     return "Unknown";
-  };
+  }, [currentGame, gameLineup, teamBatterIndex, opponentBatterIndex, players]);
 
-  // Get next batter name
-  const getNextBatterName = () => {
+  // Get next batter name - use useMemo to ensure re-rendering when indices change
+  const getNextBatterName = useMemo(() => {
     if (!currentGame || !gameLineup) return "Unknown";
     
     const teamBatting = isTeamBatting();
+    const currentIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
     
     if (teamBatting && gameLineup.team?.battingOrder) {
-      const nextIndex = (currentBatterIndex + 1) % gameLineup.team.battingOrder.length;
+      const nextIndex = (currentIndex + 1) % gameLineup.team.battingOrder.length;
       const batterIdOrName = gameLineup.team.battingOrder[nextIndex];
       const player = players?.find(p => p.id === batterIdOrName);
       return player?.playerName || batterIdOrName || "Unknown";
     } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
-      const nextIndex = (currentBatterIndex + 1) % gameLineup.opponent.battingOrder.length;
+      const nextIndex = (currentIndex + 1) % gameLineup.opponent.battingOrder.length;
       return gameLineup.opponent.battingOrder[nextIndex] || "Unknown";
     }
     
     return "Unknown";
-  };
+  }, [currentGame, gameLineup, teamBatterIndex, opponentBatterIndex, players]);
 
   // Get all batters who have recorded at-bats
   const getBattersWithAtBats = () => {

@@ -539,12 +539,20 @@ export default function PitchLoggingModal({
       
       // At-bat is already updated above with counts and result
       
-      // For any at-bat ending result, advance the batter (unless teams switched)
-      if (autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched) {
-        // Only advance batter if we're not switching sides
-        const currentLineup = getCurrentBattingLineup();
-        const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
-        onBatterAdvance(nextBatterIndex);
+      // For any at-bat ending result, advance the batter
+      if (autoResult && atBatEndingResults.includes(autoResult)) {
+        if (teamsSwitched) {
+          // Teams switched - advance to next batter in the NEW batting team's lineup
+          // The current batter was the last one who got out, so advance to next
+          const currentLineup = getCurrentBattingLineup();
+          const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
+          onBatterAdvance(nextBatterIndex);
+        } else {
+          // Same team batting - advance normally
+          const currentLineup = getCurrentBattingLineup();
+          const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
+          onBatterAdvance(nextBatterIndex);
+        }
       }
       
       // Update game state if there are changes
