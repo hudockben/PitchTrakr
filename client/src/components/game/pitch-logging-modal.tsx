@@ -133,6 +133,14 @@ export default function PitchLoggingModal({
       : players?.find(p => p.id === currentPitcher)?.playerName; // Team pitcher name
 
     // Find the most recent at-bat for this batter/pitcher combo in current inning
+    console.log("Modal - Looking for:", {
+      batterName,
+      pitcherName,
+      inning: (game as any)?.inning || 1,
+      halfInning: (game as any)?.halfInning || "top"
+    });
+    console.log("Modal - All pitches:", allPitches);
+    
     const recentPitches = Array.isArray(allPitches) ? allPitches
       .filter((pitch: any) => 
         pitch.atBat?.batterName === batterName && 
