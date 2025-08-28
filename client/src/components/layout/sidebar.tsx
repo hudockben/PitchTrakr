@@ -64,7 +64,7 @@ export default function Sidebar() {
 
   const analytics = [
     { name: "Game Reports", href: "/reports", icon: "fas fa-chart-bar" },
-    { name: "Practice Mode", href: "/practice-reports", icon: "fas fa-dumbbell" },
+    { name: "Practice Mode Reports", href: "/practice-reports", icon: "fas fa-dumbbell" },
   ];
 
   return (
