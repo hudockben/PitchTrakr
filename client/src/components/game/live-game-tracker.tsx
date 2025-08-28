@@ -404,6 +404,9 @@ export default function LiveGameTracker({
                           balls++;
                           break;
                         case 'strike':
+                        case 'called_strike':
+                          strikes++;
+                          break;
                         case 'foul':
                           if (strikes < 2) strikes++; // Fouls don't count as third strike
                           break;
