@@ -164,7 +164,7 @@ export default function LiveGameTracker({
   const getBatterPitchSequences = (batterName?: string) => {
     if (!gamePitches) return [];
     
-    const targetBatterName = batterName || getCurrentBatterName();
+    const targetBatterName = batterName || getCurrentBatterName;
     
     const batterPitches = gamePitches.filter(pitch => pitch.atBat?.batterName === targetBatterName);
     
@@ -480,7 +480,7 @@ export default function LiveGameTracker({
                   <SelectValue placeholder="Current batter" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="current">Current Batter ({getCurrentBatterName()})</SelectItem>
+                  <SelectItem value="current">Current Batter ({getCurrentBatterName})</SelectItem>
                   {battersWithAtBats.map((batter) => (
                     <SelectItem key={batter.name} value={batter.name} data-testid={`batter-${batter.name}`}>
                       {batter.name} ({batter.atBatCount} AB)
