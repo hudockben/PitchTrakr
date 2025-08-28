@@ -98,9 +98,12 @@ export default function PracticeTracker() {
       pitcherName: currentPitcher.includes('guest-') ? currentPitcher.replace('guest-', '') : selectedPitcher?.playerName || null,
       scenario: 'practice',
     };
+    
+    console.log('At-bat data:', atBatData);
 
     try {
       const atBat: any = await createPracticeAtBatMutation.mutateAsync(atBatData);
+      console.log('Created at-bat:', atBat);
 
       // Then create the pitch
       const pitchData = {
@@ -111,6 +114,8 @@ export default function PracticeTracker() {
         location: location_zone,
         umpireCall,
       };
+      
+      console.log('Pitch data:', pitchData);
 
       await createPracticePitchMutation.mutateAsync(pitchData);
       
