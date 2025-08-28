@@ -321,19 +321,28 @@ export default function LiveGameTracker({
   useEffect(() => {
     if (gameLineup && currentGame?.halfInning) {
       const teamBatting = isTeamBatting();
+      let newPitcher = "";
       
       if (teamBatting && gameLineup.opponent?.startingPitcher) {
         // Team is batting, opponent is pitching - use opponent's starting pitcher name
-        setCurrentPitcher(gameLineup.opponent.startingPitcher);
+        newPitcher = gameLineup.opponent.startingPitcher;
       } else if (!teamBatting && gameLineup.team?.startingPitcher && players) {
         // Opponent is batting, team is pitching - use team's starting pitcher ID
         const startingPitcherExists = players.some(p => p.id === gameLineup.team.startingPitcher);
         if (startingPitcherExists) {
-          setCurrentPitcher(gameLineup.team.startingPitcher);
+          newPitcher = gameLineup.team.startingPitcher;
+        }
+      }
+      
+      if (newPitcher && newPitcher !== currentPitcher) {
+        setCurrentPitcher(newPitcher);
+        // Notify parent dashboard about pitcher change
+        if (onCurrentPitcherChange) {
+          onCurrentPitcherChange(newPitcher);
         }
       }
     }
-  }, [gameLineup, players, currentGame?.halfInning]); // Removed currentPitcher from dependencies
+  }, [gameLineup, players, currentGame?.halfInning, currentPitcher, onCurrentPitcherChange]);
 
   // Sync external pitcher state changes
   useEffect(() => {
@@ -356,7 +365,7 @@ export default function LiveGameTracker({
       const currentBatterName = getCurrentBatterName();
       onCurrentBatterChange(currentBatterName);
     }
-  }, [teamBatterIndex, opponentBatterIndex, currentGame?.halfInning, currentGame?.inning, onCurrentBatterChange]);
+  }, [teamBatterIndex, opponentBatterIndex, currentGame?.halfInning, currentGame?.inning, onCurrentBatterChange, players, gameLineup]);
 
   // Handle changing opponent pitcher name
   const handleOpponentPitcherChange = () => {
