@@ -186,42 +186,15 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                         ref={provided.innerRef}
                         className="space-y-3"
                       >
-                        {teamBattingOrder.map((playerId, index) => (
-                          <Draggable 
-                            key={`team-batter-${index}`} 
-                            draggableId={`team-batter-${index}`} 
-                            index={index}
-                            isDragDisabled={!playerId} // Only allow dragging if player is selected
-                          >
-                            {(provided, snapshot) => (
-                              <div
-                                ref={provided.innerRef}
-                                {...provided.draggableProps}
-                                className={`flex items-center space-x-3 p-2 rounded-lg border transition-all ${
-                                  snapshot.isDragging 
-                                    ? 'bg-blue-50 border-blue-300 shadow-lg' 
-                                    : playerId 
-                                      ? 'bg-white border-gray-200 hover:bg-gray-50 cursor-move' 
-                                      : 'bg-gray-50 border-gray-200'
-                                }`}
-                              >
-                                <div 
-                                  {...provided.dragHandleProps}
-                                  className={`w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center ${
-                                    playerId ? 'cursor-grab active:cursor-grabbing' : ''
-                                  }`}
-                                >
-                                  {playerId ? (
-                                    <i className="fas fa-grip-vertical text-baseball-green-600 text-xs"></i>
-                                  ) : (
-                                    <span className="font-bold text-baseball-green-700">{index + 1}</span>
-                                  )}
+                        {teamBattingOrder.map((playerId, index) => {
+                          // Only make draggable if a player is selected
+                          if (!playerId) {
+                            // Regular non-draggable row for empty slots
+                            return (
+                              <div key={index} className="flex items-center space-x-3">
+                                <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
+                                  <span className="font-bold text-baseball-green-700">{index + 1}</span>
                                 </div>
-                                {playerId && (
-                                  <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
-                                    <span className="font-bold text-baseball-green-700">{index + 1}</span>
-                                  </div>
-                                )}
                                 <div className="flex-1">
                                   <Select
                                     value={playerId}
@@ -239,7 +212,54 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                                     </SelectContent>
                                   </Select>
                                 </div>
-                                {playerId && (
+                              </div>
+                            );
+                          }
+                          
+                          // Draggable row for players that are selected
+                          return (
+                            <Draggable 
+                              key={`team-batter-${index}`} 
+                              draggableId={`team-batter-${index}`} 
+                              index={index}
+                            >
+                              {(provided, snapshot) => (
+                                <div
+                                  ref={provided.innerRef}
+                                  {...provided.draggableProps}
+                                  className={`flex items-center space-x-3 p-3 rounded-lg border-2 transition-all ${
+                                    snapshot.isDragging 
+                                      ? 'bg-blue-50 border-blue-400 shadow-lg transform rotate-2' 
+                                      : 'bg-white border-green-200 hover:border-green-300 hover:shadow-md'
+                                  }`}
+                                >
+                                  <div 
+                                    {...provided.dragHandleProps}
+                                    className="w-8 h-8 bg-green-500 text-white rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing hover:bg-green-600"
+                                    title="Drag to reorder"
+                                  >
+                                    <i className="fas fa-grip-vertical text-xs"></i>
+                                  </div>
+                                  <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
+                                    <span className="font-bold text-baseball-green-700">{index + 1}</span>
+                                  </div>
+                                  <div className="flex-1">
+                                    <Select
+                                      value={playerId}
+                                      onValueChange={(value) => updateTeamBattingOrder(index, value)}
+                                    >
+                                      <SelectTrigger data-testid={`select-team-batter-${index + 1}`}>
+                                        <SelectValue placeholder={`Select ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter`} />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {getAvailableTeamPlayers(index).map((player) => (
+                                          <SelectItem key={player.id} value={player.id!}>
+                                            {player.playerName} ({player.position || "N/A"})
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
                                   <Button
                                     type="button"
                                     variant="outline"
@@ -250,11 +270,11 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                                   >
                                     <i className="fas fa-times"></i>
                                   </Button>
-                                )}
-                              </div>
-                            )}
-                          </Draggable>
-                        ))}
+                                </div>
+                              )}
+                            </Draggable>
+                          );
+                        })}
                         {provided.placeholder}
                       </div>
                     )}
