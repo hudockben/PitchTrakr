@@ -164,8 +164,18 @@ export default function InteractiveStrikeZone({
     console.log("DEBUG Count Calc:", {
       batterName,
       pitcherName,
+      allPitchesCount: allPitches.length,
       currentAtBatPitches: currentAtBatPitches.length,
-      pitches: currentAtBatPitches.map(p => ({ call: p.umpireCall, result: p.atBat?.result }))
+      gameInning: (game as any)?.inning,
+      gameHalfInning: (game as any)?.halfInning,
+      pitches: currentAtBatPitches.map(p => ({ 
+        call: p.umpireCall, 
+        result: p.atBat?.result,
+        batterName: p.atBat?.batterName,
+        pitcherName: p.atBat?.pitcherName,
+        inning: p.atBat?.inning,
+        halfInning: p.atBat?.halfInning
+      }))
     });
     
     currentAtBatPitches.forEach((pitch: any) => {
