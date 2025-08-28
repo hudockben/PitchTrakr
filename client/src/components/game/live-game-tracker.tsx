@@ -50,6 +50,19 @@ export default function LiveGameTracker({
     enabled: !!currentGame?.id,
     retry: false,
     refetchInterval: 2000, // Auto-refresh every 2 seconds for testing
+    queryFn: async () => {
+      // Add cache-busting parameter to force fresh data
+      const response = await fetch(`/api/games/${currentGame?.id}/pitches?t=${Date.now()}`, {
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+      return response.json();
+    },
   });
 
   // Simple approach: Track batter indices for each team separately
