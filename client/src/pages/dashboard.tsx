@@ -20,6 +20,7 @@ export default function Dashboard() {
   // Remove complex batter index state - let components calculate directly from database
   const [sharedPitcherState, setSharedPitcherState] = useState<string>("");
   const [currentBatterName, setCurrentBatterName] = useState<string>("Current Batter");
+  const [currentPitcher, setCurrentPitcher] = useState<string>("");
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -207,6 +208,7 @@ export default function Dashboard() {
                 externalPitcherState={sharedPitcherState}
                 onPitcherStateChange={setSharedPitcherState}
                 onCurrentBatterChange={setCurrentBatterName}
+                onCurrentPitcherChange={setCurrentPitcher}
               />
               
               <Card>
@@ -219,6 +221,7 @@ export default function Dashboard() {
                       teamId={selectedTeam?.id || ""} 
                       gameId={liveGames[0].id}
                       sharedPitcherState={sharedPitcherState}
+                      currentPitcher={currentPitcher}
                       onChangePitcher={() => {
                         const newPitcher = prompt("Enter new opponent pitcher name:");
                         if (newPitcher?.trim()) {

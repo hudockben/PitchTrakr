@@ -18,13 +18,15 @@ interface LiveGameTrackerProps {
   externalPitcherState?: string;
   onPitcherStateChange?: (pitcher: string) => void;
   onCurrentBatterChange?: (batterName: string) => void;
+  onCurrentPitcherChange?: (pitcher: string) => void;
 }
 
 export default function LiveGameTracker({ 
   teamId, 
   externalPitcherState,
   onPitcherStateChange,
-  onCurrentBatterChange
+  onCurrentBatterChange,
+  onCurrentPitcherChange
 }: LiveGameTrackerProps) {
   const { toast } = useToast();
   const [isPitchModalOpen, setIsPitchModalOpen] = useState(false);
@@ -337,12 +339,16 @@ export default function LiveGameTracker({
   useEffect(() => {
     if (externalPitcherState && externalPitcherState !== currentPitcher) {
       setCurrentPitcher(externalPitcherState);
+      // Notify parent dashboard about pitcher change
+      if (onCurrentPitcherChange) {
+        onCurrentPitcherChange(externalPitcherState);
+      }
       toast({
         title: "Pitcher Updated",
         description: `Opponent pitcher changed to ${externalPitcherState}`,
       });
     }
-  }, [externalPitcherState, currentPitcher, toast]);
+  }, [externalPitcherState, currentPitcher, onCurrentPitcherChange, toast]);
 
   // Update current batter name when it changes
   useEffect(() => {
@@ -371,6 +377,11 @@ export default function LiveGameTracker({
     // Sync with external state
     if (onPitcherStateChange) {
       onPitcherStateChange(newPitcher);
+    }
+    
+    // Notify parent dashboard about pitcher change
+    if (onCurrentPitcherChange) {
+      onCurrentPitcherChange(newPitcher);
     }
     
     toast({

@@ -7,9 +7,10 @@ interface StrikeZoneHeatmapProps {
   gameId?: string;
   onChangePitcher?: () => void;
   sharedPitcherState?: string;
+  currentPitcher?: string;
 }
 
-export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sharedPitcherState }: StrikeZoneHeatmapProps) {
+export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sharedPitcherState, currentPitcher }: StrikeZoneHeatmapProps) {
   const queryClient = useQueryClient();
   // Get live games to check if there's a current game
   const { data: liveGames } = useQuery<Game[]>({
@@ -74,14 +75,14 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
   };
 
   // Get current pitcher name for context-sensitive zone display
-  // Invalidate queries when shared pitcher state changes to refresh analytics
+  // Invalidate queries when pitcher state changes to refresh analytics
   useEffect(() => {
-    if (sharedPitcherState && gameId) {
+    if ((sharedPitcherState || currentPitcher) && gameId) {
       // Invalidate both pitches and stats queries to force refresh
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] });
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] });
     }
-  }, [sharedPitcherState, gameId, queryClient]);
+  }, [sharedPitcherState, currentPitcher, gameId, queryClient]);
 
   const getCurrentPitcherName = () => {
     if (!currentGame) return "Unknown Pitcher";
@@ -89,10 +90,14 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
     const teamBatting = isTeamBatting();
     
     if (teamBatting) {
-      // Team is batting, show opponent pitcher name - use shared state if available
-      return sharedPitcherState || (currentGame as any).currentPitcher || "Opponent Pitcher";
+      // Team is batting, show opponent pitcher name - use shared state or current pitcher from LiveGameTracker
+      return sharedPitcherState || currentPitcher || (currentGame as any).currentPitcher || "Opponent Pitcher";
     } else {
-      // Opponent is batting, show team pitcher name
+      // Opponent is batting, show team pitcher name - use current pitcher from LiveGameTracker
+      if (currentPitcher) {
+        const teamPitcher = players?.find(p => p.id === currentPitcher);
+        return teamPitcher?.playerName || currentPitcher;
+      }
       const teamPitcher = players?.find(p => p.id === (currentGame as any).currentPitcher);
       return teamPitcher?.playerName || (currentGame as any).currentPitcher || "Team Pitcher";
     }
@@ -126,6 +131,11 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
           return pitcherName === sharedPitcherState;
         }
         
+        // If we have current pitcher from LiveGameTracker, use it
+        if (currentPitcher) {
+          return pitcherName === currentPitcher;
+        }
+        
         // Otherwise, show non-team pitcher data
         const isTeamPitcher = players?.some(p => 
           p.playerName === pitcherName || 
@@ -136,7 +146,15 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
         
         return !isTeamPitcher;
       } else {
-        // Opponent is batting, team is pitching - show team pitcher data
+        // Opponent is batting, team is pitching - show specific team pitcher data
+        if (currentPitcher) {
+          // Use current pitcher from LiveGameTracker - could be ID or name
+          const teamPitcher = players?.find(p => p.id === currentPitcher);
+          const expectedPitcherName = teamPitcher?.playerName || currentPitcher;
+          return pitcherName === expectedPitcherName;
+        }
+        
+        // Fallback: show any team pitcher data
         const isTeamPitcher = players?.some(p => 
           p.playerName === pitcherName || 
           p.id === pitcherName ||
