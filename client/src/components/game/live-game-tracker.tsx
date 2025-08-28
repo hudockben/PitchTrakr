@@ -34,7 +34,7 @@ export default function LiveGameTracker({
   const [isOpponentPitcherModalOpen, setIsOpponentPitcherModalOpen] = useState(false);
   const [newOpponentPitcherName, setNewOpponentPitcherName] = useState("");
   const [localBatterIndex, setLocalBatterIndex] = useState(0);
-  const currentBatterIndex = propCurrentBatterIndex ?? localBatterIndex;
+  const currentBatterIndex = propCurrentBatterIndex !== undefined ? propCurrentBatterIndex : localBatterIndex;
   const [currentPitcher, setCurrentPitcher] = useState("");
 
   const { data: liveGames } = useQuery<Game[]>({
