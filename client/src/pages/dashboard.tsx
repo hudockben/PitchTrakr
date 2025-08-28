@@ -108,8 +108,9 @@ export default function Dashboard() {
     const completedAtBats = gamePitches.filter((pitch: any) => {
       if (!pitch.atBat?.result) return false; // Only count completed at-bats
       
-      // Determine if this at-bat was by the team or opponent
-      const wasTeamAtBat = players?.some(p => p.playerName === pitch.atBat.batterName) || false;
+      // Determine if this at-bat was by the team or opponent based on batterId
+      // Team players have batterId (references team players), opponents have batterName but no batterId
+      const wasTeamAtBat = !!pitch.atBat.batterId; // Team players have IDs, opponents don't
       
       // Return at-bats that match the currently batting team
       return isTeamBatting ? wasTeamAtBat : !wasTeamAtBat;
