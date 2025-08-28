@@ -872,9 +872,7 @@ export class DatabaseStorage implements IStorage {
 
   // Practice At-Bat operations
   async createPracticeAtBat(practiceAtBat: InsertPracticeAtBat): Promise<PracticeAtBat> {
-    console.log('Storage: Creating practice at-bat with:', practiceAtBat);
     const [newPracticeAtBat] = await db.insert(practiceAtBats).values(practiceAtBat).returning();
-    console.log('Storage: Created practice at-bat result:', newPracticeAtBat);
     return newPracticeAtBat;
   }
 
