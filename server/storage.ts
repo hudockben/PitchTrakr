@@ -237,11 +237,53 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteTeam(id: string): Promise<void> {
-    // First delete all players from the team
+    // Delete all related data in the correct order due to foreign key constraints
+    
+    // 1. First delete all pitches for games in this team
+    const teamGames = await db
+      .select({ id: games.id })
+      .from(games)
+      .where(eq(games.teamId, id));
+    
+    for (const game of teamGames) {
+      await this.deleteGame(game.id);
+    }
+    
+    // 2. Delete all practice sessions and their related data
+    const teamPracticeSessions = await db
+      .select({ id: practiceSessions.id })
+      .from(practiceSessions)
+      .where(eq(practiceSessions.teamId, id));
+    
+    for (const session of teamPracticeSessions) {
+      // Get all practice at-bats for this session
+      const sessionAtBats = await db
+        .select({ id: practiceAtBats.id })
+        .from(practiceAtBats)
+        .where(eq(practiceAtBats.practiceSessionId, session.id));
+      
+      // Delete all practice pitches for each practice at-bat
+      for (const atBat of sessionAtBats) {
+        await db.delete(practicePitches).where(eq(practicePitches.practiceAtBatId, atBat.id));
+      }
+      
+      // Delete all practice at-bats for this session
+      await db.delete(practiceAtBats).where(eq(practiceAtBats.practiceSessionId, session.id));
+      
+      // Delete the practice session
+      await db.delete(practiceSessions).where(eq(practiceSessions.id, session.id));
+    }
+    
+    // 3. Delete all staff invitations for the team
+    await db.delete(staffInvitations).where(eq(staffInvitations.teamId, id));
+    
+    // 4. Delete all staff from the team
+    await db.delete(teamStaff).where(eq(teamStaff.teamId, id));
+    
+    // 5. Delete all players from the team
     await db.delete(teamPlayers).where(eq(teamPlayers.teamId, id));
-    // Then delete all games for the team
-    await db.delete(games).where(eq(games.teamId, id));
-    // Finally delete the team itself
+    
+    // 6. Finally delete the team itself
     await db.delete(teams).where(eq(teams.id, id));
   }
 
@@ -861,6 +903,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deletePracticeSession(id: string): Promise<void> {
+    // Delete all related data in the correct order due to foreign key constraints
+    
+    // Get all practice at-bats for this session
+    const sessionAtBats = await db
+      .select({ id: practiceAtBats.id })
+      .from(practiceAtBats)
+      .where(eq(practiceAtBats.practiceSessionId, id));
+    
+    // Delete all practice pitches for each practice at-bat
+    for (const atBat of sessionAtBats) {
+      await db.delete(practicePitches).where(eq(practicePitches.practiceAtBatId, atBat.id));
+    }
+    
+    // Delete all practice at-bats for this session
+    await db.delete(practiceAtBats).where(eq(practiceAtBats.practiceSessionId, id));
+    
+    // Finally delete the practice session
     await db.delete(practiceSessions).where(eq(practiceSessions.id, id));
   }
 
