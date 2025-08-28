@@ -56,15 +56,6 @@ export default function LiveGameTracker({
   const [teamBatterIndex, setTeamBatterIndex] = useState(0);
   const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
   
-  // Determine which team is currently batting
-  const isTeamBatting = () => {
-    if (!currentGame) return false;
-    return currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
-  };
-  
-  // Get current batter index based on which team is batting
-  const currentBatterIndex = isTeamBatting() ? teamBatterIndex : opponentBatterIndex;
-  
   // Reset pitcher if current selection is invalid (only for team pitchers)
   useEffect(() => {
     if (currentPitcher && players && currentGame?.halfInning) {
@@ -93,6 +84,9 @@ export default function LiveGameTracker({
       return currentGame.halfInning === "top";
     }
   };
+
+  // Get current batter index based on which team is batting
+  const currentBatterIndex = isTeamBatting() ? teamBatterIndex : opponentBatterIndex;
 
   // Get current batter name
   const getCurrentBatterName = () => {
