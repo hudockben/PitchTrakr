@@ -264,22 +264,14 @@ export default function InteractiveStrikeZone({
   };
 
   const getCurrentBatter = () => {
-    if (!allPitches || !game) return "Unknown";
+    if (!game) return "Unknown";
     
-    // Get the most recent at-bat to find current batter
-    const recentAtBats = allPitches.filter((pitch: any) => 
-      pitch.atBat?.inning === game.inning &&
-      pitch.atBat?.halfInning === game.halfInning &&
-      (!pitch.atBat?.result || pitch.atBat?.result === "")
-    );
-    
-    if (recentAtBats.length > 0) {
-      // Use the batter name from the most recent at-bat
-      const mostRecent = recentAtBats[recentAtBats.length - 1];
-      return mostRecent.atBat?.batterName || "Unknown";
+    // Check if anyone is on first base - that's the most recent batter
+    if (game.firstBase) {
+      return game.firstBase;
     }
     
-    // Fallback to lineup logic if no recent at-bats
+    // Fallback to lineup logic if no one on base
     const currentLineup = getCurrentBattingLineup();
     const batterIdOrName = currentLineup[currentBatterIndex];
     
