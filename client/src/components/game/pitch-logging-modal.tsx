@@ -511,14 +511,11 @@ export default function PitchLoggingModal({
             }
             
             if (autoResult === "error") {
-              // On errors, batter reaches first safely, runners may advance
+              // Error: Batter reaches first, runners advance one base
               newFirst = currentBatterName;
-              newSecond = currentFirst || currentSecond;
-              newThird = (currentFirst && currentSecond) ? currentSecond : currentThird;
-              // If bases were loaded, runner from third scores
-              if (currentFirst && currentSecond && currentThird) {
-                runsScored = 1;
-              }
+              newSecond = currentFirst;
+              newThird = currentSecond;
+              if (currentThird) runsScored = 1;
             }
             // For flyouts, groundouts, strikeouts, doubleplay: runners stay put (no changes needed)
           }
