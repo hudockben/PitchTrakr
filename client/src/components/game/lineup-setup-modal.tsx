@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { DragDropContext, Droppable, Draggable, DropResult } from "react-beautiful-dnd";
 import type { TeamPlayer } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -146,6 +147,17 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
     return player ? `${player.playerName} (${player.position || "N/A"})` : "";
   };
 
+  // Handle drag and drop for team batting order
+  const handleTeamDragEnd = (result: DropResult) => {
+    if (!result.destination) return;
+
+    const newOrder = Array.from(teamBattingOrder);
+    const [reorderedItem] = newOrder.splice(result.source.index, 1);
+    newOrder.splice(result.destination.index, 0, reorderedItem);
+
+    setTeamBattingOrder(newOrder);
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -164,43 +176,100 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                 <h3 className="text-xl font-bold mb-4 flex items-center">
                   <i className="fas fa-list-ol mr-2 text-baseball-green-600"></i>
                   Batting Order
+                  <span className="text-sm text-gray-500 ml-2 font-normal">(Drag to reorder)</span>
                 </h3>
-                <div className="space-y-3">
-                  {teamBattingOrder.map((playerId, index) => (
-                    <div key={index} className="flex items-center space-x-3">
-                      <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
-                        <span className="font-bold text-baseball-green-700">{index + 1}</span>
+                <DragDropContext onDragEnd={handleTeamDragEnd}>
+                  <Droppable droppableId="team-batting-order">
+                    {(provided) => (
+                      <div 
+                        {...provided.droppableProps} 
+                        ref={provided.innerRef}
+                        className="space-y-3"
+                      >
+                        {teamBattingOrder.map((playerId, index) => (
+                          <Draggable 
+                            key={`team-batter-${index}`} 
+                            draggableId={`team-batter-${index}`} 
+                            index={index}
+                            isDragDisabled={!playerId} // Only allow dragging if player is selected
+                          >
+                            {(provided, snapshot) => (
+                              <div
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                className={`flex items-center space-x-3 p-2 rounded-lg border transition-all ${
+                                  snapshot.isDragging 
+                                    ? 'bg-blue-50 border-blue-300 shadow-lg' 
+                                    : playerId 
+                                      ? 'bg-white border-gray-200 hover:bg-gray-50 cursor-move' 
+                                      : 'bg-gray-50 border-gray-200'
+                                }`}
+                              >
+                                <div 
+                                  {...provided.dragHandleProps}
+                                  className={`w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center ${
+                                    playerId ? 'cursor-grab active:cursor-grabbing' : ''
+                                  }`}
+                                >
+                                  {playerId ? (
+                                    <i className="fas fa-grip-vertical text-baseball-green-600 text-xs"></i>
+                                  ) : (
+                                    <span className="font-bold text-baseball-green-700">{index + 1}</span>
+                                  )}
+                                </div>
+                                {playerId && (
+                                  <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
+                                    <span className="font-bold text-baseball-green-700">{index + 1}</span>
+                                  </div>
+                                )}
+                                <div className="flex-1">
+                                  <Select
+                                    value={playerId}
+                                    onValueChange={(value) => updateTeamBattingOrder(index, value)}
+                                  >
+                                    <SelectTrigger data-testid={`select-team-batter-${index + 1}`}>
+                                      <SelectValue placeholder={`Select ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter`} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {getAvailableTeamPlayers(index).map((player) => (
+                                        <SelectItem key={player.id} value={player.id!}>
+                                          {player.playerName} ({player.position || "N/A"})
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                {playerId && (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => updateTeamBattingOrder(index, "")}
+                                    className="text-red-600 border-red-300 hover:bg-red-50"
+                                    data-testid={`button-remove-team-batter-${index + 1}`}
+                                  >
+                                    <i className="fas fa-times"></i>
+                                  </Button>
+                                )}
+                              </div>
+                            )}
+                          </Draggable>
+                        ))}
+                        {provided.placeholder}
                       </div>
-                      <div className="flex-1">
-                        <Select
-                          value={playerId}
-                          onValueChange={(value) => updateTeamBattingOrder(index, value)}
-                        >
-                          <SelectTrigger data-testid={`select-team-batter-${index + 1}`}>
-                            <SelectValue placeholder={`Select ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter`} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {getAvailableTeamPlayers(index).map((player) => (
-                              <SelectItem key={player.id} value={player.id!}>
-                                {player.playerName} ({player.position || "N/A"})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  ))}
-                  <Button 
-                    type="button"
-                    variant="outline" 
-                    onClick={addTeamBatter} 
-                    className="w-full mt-3 text-baseball-green-600 border-baseball-green-600 hover:bg-baseball-green-50"
-                    data-testid="button-add-team-batter"
-                  >
-                    <i className="fas fa-plus mr-2"></i>
-                    Add Batter
-                  </Button>
-                </div>
+                    )}
+                  </Droppable>
+                </DragDropContext>
+                <Button 
+                  type="button"
+                  variant="outline" 
+                  onClick={addTeamBatter} 
+                  className="w-full mt-3 text-baseball-green-600 border-baseball-green-600 hover:bg-baseball-green-50"
+                  data-testid="button-add-team-batter"
+                >
+                  <i className="fas fa-plus mr-2"></i>
+                  Add Batter
+                </Button>
               </CardContent>
             </Card>
 
