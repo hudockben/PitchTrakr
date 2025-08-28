@@ -58,11 +58,56 @@ export default function LiveGameTracker({
   const [teamBatterIndex, setTeamBatterIndex] = useState(0);
   const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
   
-  // Simplified batter detection - just start from beginning if not detected
+  // Auto-detect current batter from recent game activity
   const detectCurrentBatterIndex = () => {
-    // For now, just return 0 (first batter) to avoid the "Busch" issue
-    // The user can manually advance if needed
-    return 0;
+    if (!gamePitches || !gameLineup || gamePitches.length === 0) return 0;
+    
+    const teamBatting = isTeamBatting();
+    const currentLineup = teamBatting ? gameLineup.team?.battingOrder : gameLineup.opponent?.battingOrder;
+    
+    if (!currentLineup || currentLineup.length === 0) return 0;
+    
+    // Find the most recent at-bat for the current batting team
+    const recentAtBats = gamePitches
+      .filter(pitch => {
+        const atBat = pitch.atBat;
+        if (!atBat || !atBat.batterName) return false;
+        
+        // Check if batter is from current batting team
+        const batterName = atBat.batterName;
+        if (teamBatting) {
+          // Team batting: check if batter is a team player
+          const isTeamBatter = players?.some(p => p.playerName === batterName);
+          return isTeamBatter;
+        } else {
+          // Opponent batting: check if batter is NOT a team player (opponent)
+          const isTeamBatter = players?.some(p => p.playerName === batterName);
+          return !isTeamBatter;
+        }
+      })
+      .sort((a, b) => b.pitchNumber - a.pitchNumber);
+    
+    if (recentAtBats.length === 0) return 0;
+    
+    // Get the most recent batter name
+    const mostRecentBatterName = recentAtBats[0].atBat?.batterName;
+    if (!mostRecentBatterName) return 0;
+    
+    // Find this batter in the current lineup
+    let batterIndex = -1;
+    if (teamBatting) {
+      // For team batters, find by player name
+      batterIndex = currentLineup.findIndex((playerId: string) => {
+        const player = players?.find(p => p.id === playerId);
+        return player?.playerName === mostRecentBatterName;
+      });
+    } else {
+      // For opponent batters, find by name directly
+      batterIndex = currentLineup.findIndex((batterName: string) => batterName === mostRecentBatterName);
+    }
+    
+    // If found, return that batter's index. If not found, return 0 (first batter)
+    return batterIndex >= 0 ? batterIndex : 0;
   };
   
   // Auto-detect and set batter index on page load/refresh
