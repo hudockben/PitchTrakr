@@ -58,6 +58,73 @@ export default function LiveGameTracker({
   const [teamBatterIndex, setTeamBatterIndex] = useState(0);
   const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
   
+  // Auto-detect current batter from recent game activity
+  const detectCurrentBatterIndex = () => {
+    if (!gamePitches || !gameLineup || gamePitches.length === 0) return null;
+    
+    const teamBatting = isTeamBatting();
+    const currentLineup = teamBatting ? gameLineup.team?.battingOrder : gameLineup.opponent?.battingOrder;
+    
+    if (!currentLineup || currentLineup.length === 0) return null;
+    
+    // Find the most recent at-bat for the current batting team and inning
+    const recentAtBats = gamePitches
+      .filter(pitch => {
+        const atBat = pitch.atBat;
+        if (!atBat) return false;
+        
+        // Match current inning and half-inning
+        if (atBat.inning !== currentGame?.inning) return false;
+        if (atBat.halfInning !== currentGame?.halfInning) return false;
+        
+        // Check if batter is from current batting team
+        const batterName = atBat.batterName;
+        if (teamBatting) {
+          // Team batting: check if batter is a team player
+          const isTeamBatter = players?.some(p => p.playerName === batterName);
+          return isTeamBatter;
+        } else {
+          // Opponent batting: check if batter is NOT a team player (opponent)
+          const isTeamBatter = players?.some(p => p.playerName === batterName);
+          return !isTeamBatter;
+        }
+      })
+      .sort((a, b) => new Date(b.createdAt || '').getTime() - new Date(a.createdAt || '').getTime());
+    
+    if (recentAtBats.length === 0) return null;
+    
+    // Get the most recent batter name
+    const mostRecentBatterName = recentAtBats[0].atBat?.batterName;
+    if (!mostRecentBatterName) return null;
+    
+    // Find this batter in the current lineup
+    let batterIndex = -1;
+    if (teamBatting) {
+      // For team batters, find by player name
+      batterIndex = currentLineup.findIndex((playerId: string) => {
+        const player = players?.find(p => p.id === playerId);
+        return player?.playerName === mostRecentBatterName;
+      });
+    } else {
+      // For opponent batters, find by name directly
+      batterIndex = currentLineup.findIndex((batterName: string) => batterName === mostRecentBatterName);
+    }
+    
+    return batterIndex >= 0 ? batterIndex : null;
+  };
+  
+  // Auto-detect and set batter index on page load/refresh
+  useEffect(() => {
+    const detectedIndex = detectCurrentBatterIndex();
+    if (detectedIndex !== null) {
+      const teamBatting = isTeamBatting();
+      if (teamBatting) {
+        setTeamBatterIndex(detectedIndex);
+      } else {
+        setOpponentBatterIndex(detectedIndex);
+      }
+    }
+  }, [gamePitches, gameLineup, players, currentGame?.inning, currentGame?.halfInning]);
   
   // Reset pitcher if current selection is invalid (only for team pitchers)
   useEffect(() => {

@@ -176,9 +176,9 @@ export default function InteractiveStrikeZone({
 
   const currentCount = getCurrentCount();
 
-  // Generate heatmap data for zones - filtered by current pitching context
+  // Generate heatmap data for zones - filtered by current pitcher
   const generateHeatmapData = () => {
-    if (!allPitches || !game) {
+    if (!allPitches || !game || !currentPitcher) {
       return Array.from({ length: 9 }, (_, i) => ({
         zone: i + 1,
         count: 0,
@@ -186,30 +186,27 @@ export default function InteractiveStrikeZone({
       }));
     }
 
-    // Determine who's currently pitching based on batting context
+    // Determine who's currently pitching and get their name
     const teamBatting = isTeamBatting();
+    let currentPitcherName = "";
     
-    // Filter pitches based on pitching context:
-    // When team is batting (opponent pitching): show opponent pitcher data
-    // When opponent is batting (team pitching): show team pitcher data
-    const contextualPitches = allPitches.filter(pitch => {
-      if (!(pitch.atBat as any)?.pitcherName) return false;
-      
-      // Check if pitcher is from the team by seeing if they're in our players list
-      const isTeamPitcher = players?.some(p => p.playerName === (pitch.atBat as any)?.pitcherName);
-      
-      if (teamBatting) {
-        // Team is batting, show opponent pitcher data (non-team pitchers)
-        return !isTeamPitcher;
-      } else {
-        // Opponent is batting, show team pitcher data (team pitchers)
-        return isTeamPitcher;
-      }
+    if (teamBatting) {
+      // Team is batting, current pitcher is opponent
+      currentPitcherName = currentPitcher;
+    } else {
+      // Opponent is batting, current pitcher is from our team
+      const teamPitcher = players?.find(p => p.id === currentPitcher);
+      currentPitcherName = teamPitcher?.playerName || currentPitcher;
+    }
+    
+    // Filter pitches for the CURRENT SPECIFIC PITCHER only
+    const currentPitcherPitches = allPitches.filter(pitch => {
+      return (pitch.atBat as any)?.pitcherName === currentPitcherName;
     });
 
     // Count pitches by zone
     const zoneCounts: Record<string, number> = {};
-    contextualPitches.forEach(pitch => {
+    currentPitcherPitches.forEach(pitch => {
       if (pitch.location) {
         zoneCounts[pitch.location] = (zoneCounts[pitch.location] || 0) + 1;
       }
