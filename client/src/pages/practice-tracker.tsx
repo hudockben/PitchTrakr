@@ -55,9 +55,8 @@ export default function PracticeTracker() {
 
   // Create practice at-bat mutation
   const createPracticeAtBatMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await apiRequest('POST', `/api/practice-sessions/${practiceId}/at-bats`, data);
-      return response.json();
+    mutationFn: (data: any) => {
+      return apiRequest('POST', `/api/practice-sessions/${practiceId}/at-bats`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/at-bats`] });
@@ -67,9 +66,8 @@ export default function PracticeTracker() {
 
   // Create practice pitch mutation
   const createPracticePitchMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await apiRequest('POST', `/api/practice-at-bats/${data.practiceAtBatId}/pitches`, data);
-      return response.json();
+    mutationFn: (data: any) => {
+      return apiRequest('POST', `/api/practice-at-bats/${data.practiceAtBatId}/pitches`, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/at-bats`] });
@@ -82,31 +80,6 @@ export default function PracticeTracker() {
     },
   });
 
-  // End practice session mutation
-  const endPracticeSessionMutation = useMutation({
-    mutationFn: async () => {
-      return apiRequest("PATCH", `/api/practice-sessions/${practiceId}`, {
-        status: "completed",
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}`] });
-      toast({
-        title: "Practice Session Ended",
-        description: "Practice session has been completed successfully.",
-      });
-      // Navigate back to practice mode after ending session
-      setLocation('/practice');
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to end practice session",
-        variant: "destructive",
-      });
-    },
-  });
-
   const handlePitchSubmit = async () => {
     if (!currentBatter || !currentPitcher || !pitchType || !umpireCall) {
       alert('Please fill in all required fields');
@@ -114,23 +87,16 @@ export default function PracticeTracker() {
     }
 
     // First, create or get current at-bat
-    // Handle team players vs guest players
-    const selectedBatter = players?.find(p => p.id === currentBatter);
-    const selectedPitcher = players?.find(p => p.id === currentPitcher);
-    
     const atBatData = {
-      batterId: currentBatter.includes('guest-') ? null : selectedBatter?.playerId || null,
-      batterName: currentBatter.includes('guest-') ? currentBatter.replace('guest-', '') : selectedBatter?.playerName || null,
-      pitcherId: currentPitcher.includes('guest-') ? null : selectedPitcher?.playerId || null,
-      pitcherName: currentPitcher.includes('guest-') ? currentPitcher.replace('guest-', '') : selectedPitcher?.playerName || null,
+      batterId: currentBatter.includes('guest-') ? null : currentBatter,
+      batterName: currentBatter.includes('guest-') ? currentBatter.replace('guest-', '') : null,
+      pitcherId: currentPitcher.includes('guest-') ? null : currentPitcher,
+      pitcherName: currentPitcher.includes('guest-') ? currentPitcher.replace('guest-', '') : null,
       scenario: 'practice',
     };
-    
-    console.log('At-bat data:', atBatData);
 
     try {
       const atBat: any = await createPracticeAtBatMutation.mutateAsync(atBatData);
-      console.log('Created at-bat:', atBat);
 
       // Then create the pitch
       const pitchData = {
@@ -141,8 +107,6 @@ export default function PracticeTracker() {
         location: location_zone,
         umpireCall,
       };
-      
-      console.log('Pitch data:', pitchData);
 
       await createPracticePitchMutation.mutateAsync(pitchData);
       
@@ -236,22 +200,6 @@ export default function PracticeTracker() {
                   </Badge>
                 </div>
               </div>
-              
-              {/* Session Actions */}
-              {practiceSession.status === 'active' && (
-                <div className="flex gap-2">
-                  <Button 
-                    variant="outline"
-                    onClick={() => endPracticeSessionMutation.mutate()}
-                    disabled={endPracticeSessionMutation.isPending}
-                    className="text-red-600 border-red-200 hover:bg-red-50"
-                    data-testid="button-end-session"
-                  >
-                    <i className="fas fa-stop mr-2"></i>
-                    {endPracticeSessionMutation.isPending ? 'Ending...' : 'End Session'}
-                  </Button>
-                </div>
-              )}
             </div>
 
             {/* Pitch Tracking Interface */}
@@ -272,7 +220,7 @@ export default function PracticeTracker() {
                         <SelectContent>
                           {players?.map((player: any) => (
                             <SelectItem key={player.id} value={player.id}>
-                              {player.playerName || `${player.firstName || ''} ${player.lastName || ''}`.trim()}
+                              {player.firstName} {player.lastName}
                             </SelectItem>
                           ))}
                           <SelectItem value="guest-Guest Batter">Guest Batter</SelectItem>
@@ -288,7 +236,7 @@ export default function PracticeTracker() {
                         <SelectContent>
                           {players?.map((player: any) => (
                             <SelectItem key={player.id} value={player.id}>
-                              {player.playerName || `${player.firstName || ''} ${player.lastName || ''}`.trim()}
+                              {player.firstName} {player.lastName}
                             </SelectItem>
                           ))}
                           <SelectItem value="guest-Guest Pitcher">Guest Pitcher</SelectItem>

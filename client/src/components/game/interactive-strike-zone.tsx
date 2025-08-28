@@ -103,7 +103,6 @@ export default function InteractiveStrikeZone({
     queryKey: ["/api/games", gameId, "pitches"],
     enabled: !!gameId,
     retry: false,
-    refetchInterval: 2000, // Poll every 2 seconds for live updates
   });
 
   const lineup = (game as any)?.lineup;
@@ -176,9 +175,9 @@ export default function InteractiveStrikeZone({
 
   const currentCount = getCurrentCount();
 
-  // Generate heatmap data for zones - filtered by current pitcher
+  // Generate heatmap data for zones - filtered by current pitching context
   const generateHeatmapData = () => {
-    if (!allPitches || !game || !currentPitcher) {
+    if (!allPitches || !game) {
       return Array.from({ length: 9 }, (_, i) => ({
         zone: i + 1,
         count: 0,
@@ -186,27 +185,30 @@ export default function InteractiveStrikeZone({
       }));
     }
 
-    // Determine who's currently pitching and get their name
+    // Determine who's currently pitching based on batting context
     const teamBatting = isTeamBatting();
-    let currentPitcherName = "";
     
-    if (teamBatting) {
-      // Team is batting, current pitcher is opponent
-      currentPitcherName = currentPitcher;
-    } else {
-      // Opponent is batting, current pitcher is from our team
-      const teamPitcher = players?.find(p => p.id === currentPitcher);
-      currentPitcherName = teamPitcher?.playerName || currentPitcher;
-    }
-    
-    // Filter pitches for the CURRENT SPECIFIC PITCHER only
-    const currentPitcherPitches = allPitches.filter(pitch => {
-      return (pitch.atBat as any)?.pitcherName === currentPitcherName;
+    // Filter pitches based on pitching context:
+    // When team is batting (opponent pitching): show opponent pitcher data
+    // When opponent is batting (team pitching): show team pitcher data
+    const contextualPitches = allPitches.filter(pitch => {
+      if (!(pitch.atBat as any)?.pitcherName) return false;
+      
+      // Check if pitcher is from the team by seeing if they're in our players list
+      const isTeamPitcher = players?.some(p => p.playerName === (pitch.atBat as any)?.pitcherName);
+      
+      if (teamBatting) {
+        // Team is batting, show opponent pitcher data (non-team pitchers)
+        return !isTeamPitcher;
+      } else {
+        // Opponent is batting, show team pitcher data (team pitchers)
+        return isTeamPitcher;
+      }
     });
 
     // Count pitches by zone
     const zoneCounts: Record<string, number> = {};
-    currentPitcherPitches.forEach(pitch => {
+    contextualPitches.forEach(pitch => {
       if (pitch.location) {
         zoneCounts[pitch.location] = (zoneCounts[pitch.location] || 0) + 1;
       }
@@ -617,25 +619,23 @@ export default function InteractiveStrikeZone({
         await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
       }
     },
-    onSuccess: async () => {
-      // Force refresh all data immediately and wait for completion
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/games", gameId] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] }),
-        queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "stats"] }),
-      ]);
+    onSuccess: () => {
+      // Force refresh all data immediately
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "stats"] });
       
-      // Force immediate refetch of pitches data and wait for completion
-      await queryClient.refetchQueries({ queryKey: ["/api/games", gameId, "pitches"] });
+      // Force immediate refetch of pitches data
+      queryClient.refetchQueries({ queryKey: ["/api/games", gameId, "pitches"] });
       
       toast({
         title: "Success",
         description: "Pitch logged successfully",
       });
 
-      // Reset form only after data has been refreshed
+      // Reset form
       setSelectedZone("");
       setSelectedPitchType("");
       setSelectedCall("");

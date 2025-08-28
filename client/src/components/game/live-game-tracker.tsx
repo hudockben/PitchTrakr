@@ -17,16 +17,12 @@ interface LiveGameTrackerProps {
   teamId: string;
   externalPitcherState?: string;
   onPitcherStateChange?: (pitcher: string) => void;
-  onCurrentBatterChange?: (batterName: string) => void;
-  onCurrentPitcherChange?: (pitcher: string) => void;
 }
 
 export default function LiveGameTracker({ 
   teamId, 
   externalPitcherState,
-  onPitcherStateChange,
-  onCurrentBatterChange,
-  onCurrentPitcherChange
+  onPitcherStateChange
 }: LiveGameTrackerProps) {
   const { toast } = useToast();
   const [isPitchModalOpen, setIsPitchModalOpen] = useState(false);
@@ -60,70 +56,6 @@ export default function LiveGameTracker({
   const [teamBatterIndex, setTeamBatterIndex] = useState(0);
   const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
   
-  // Auto-detect current batter from recent game activity
-  const detectCurrentBatterIndex = () => {
-    if (!gamePitches || !gameLineup || gamePitches.length === 0) return 0;
-    
-    const teamBatting = isTeamBatting();
-    const currentLineup = teamBatting ? gameLineup.team?.battingOrder : gameLineup.opponent?.battingOrder;
-    
-    if (!currentLineup || currentLineup.length === 0) return 0;
-    
-    // Find the most recent at-bat for the current batting team
-    const recentAtBats = gamePitches
-      .filter(pitch => {
-        const atBat = pitch.atBat;
-        if (!atBat || !atBat.batterName) return false;
-        
-        // Check if batter is from current batting team
-        const batterName = atBat.batterName;
-        if (teamBatting) {
-          // Team batting: check if batter is a team player
-          const isTeamBatter = players?.some(p => p.playerName === batterName);
-          return isTeamBatter;
-        } else {
-          // Opponent batting: check if batter is NOT a team player (opponent)
-          const isTeamBatter = players?.some(p => p.playerName === batterName);
-          return !isTeamBatter;
-        }
-      })
-      .sort((a, b) => b.pitchNumber - a.pitchNumber);
-    
-    if (recentAtBats.length === 0) return 0;
-    
-    // Get the most recent batter name
-    const mostRecentBatterName = recentAtBats[0].atBat?.batterName;
-    if (!mostRecentBatterName) return 0;
-    
-    // Find this batter in the current lineup
-    let batterIndex = -1;
-    if (teamBatting) {
-      // For team batters, find by player name
-      batterIndex = currentLineup.findIndex((playerId: string) => {
-        const player = players?.find(p => p.id === playerId);
-        return player?.playerName === mostRecentBatterName;
-      });
-    } else {
-      // For opponent batters, find by name directly
-      batterIndex = currentLineup.findIndex((batterName: string) => batterName === mostRecentBatterName);
-    }
-    
-    // If found, return that batter's index. If not found, return 0 (first batter)
-    return batterIndex >= 0 ? batterIndex : 0;
-  };
-  
-  // Auto-detect and set batter index on page load/refresh
-  useEffect(() => {
-    const detectedIndex = detectCurrentBatterIndex();
-    if (detectedIndex !== null) {
-      const teamBatting = isTeamBatting();
-      if (teamBatting) {
-        setTeamBatterIndex(detectedIndex);
-      } else {
-        setOpponentBatterIndex(detectedIndex);
-      }
-    }
-  }, [gamePitches, gameLineup, players, currentGame?.inning, currentGame?.halfInning]);
   
   // Reset pitcher if current selection is invalid (only for team pitchers)
   useEffect(() => {
@@ -321,51 +253,30 @@ export default function LiveGameTracker({
   useEffect(() => {
     if (gameLineup && currentGame?.halfInning) {
       const teamBatting = isTeamBatting();
-      let newPitcher = "";
       
       if (teamBatting && gameLineup.opponent?.startingPitcher) {
         // Team is batting, opponent is pitching - use opponent's starting pitcher name
-        newPitcher = gameLineup.opponent.startingPitcher;
+        setCurrentPitcher(gameLineup.opponent.startingPitcher);
       } else if (!teamBatting && gameLineup.team?.startingPitcher && players) {
         // Opponent is batting, team is pitching - use team's starting pitcher ID
         const startingPitcherExists = players.some(p => p.id === gameLineup.team.startingPitcher);
         if (startingPitcherExists) {
-          newPitcher = gameLineup.team.startingPitcher;
-        }
-      }
-      
-      if (newPitcher && newPitcher !== currentPitcher) {
-        setCurrentPitcher(newPitcher);
-        // Notify parent dashboard about pitcher change
-        if (onCurrentPitcherChange) {
-          onCurrentPitcherChange(newPitcher);
+          setCurrentPitcher(gameLineup.team.startingPitcher);
         }
       }
     }
-  }, [gameLineup, players, currentGame?.halfInning, currentPitcher, onCurrentPitcherChange]);
+  }, [gameLineup, players, currentGame?.halfInning]); // Removed currentPitcher from dependencies
 
   // Sync external pitcher state changes
   useEffect(() => {
     if (externalPitcherState && externalPitcherState !== currentPitcher) {
       setCurrentPitcher(externalPitcherState);
-      // Notify parent dashboard about pitcher change
-      if (onCurrentPitcherChange) {
-        onCurrentPitcherChange(externalPitcherState);
-      }
       toast({
         title: "Pitcher Updated",
         description: `Opponent pitcher changed to ${externalPitcherState}`,
       });
     }
-  }, [externalPitcherState, currentPitcher, onCurrentPitcherChange, toast]);
-
-  // Update current batter name when it changes
-  useEffect(() => {
-    if (onCurrentBatterChange) {
-      const currentBatterName = getCurrentBatterName();
-      onCurrentBatterChange(currentBatterName);
-    }
-  }, [teamBatterIndex, opponentBatterIndex, currentGame?.halfInning, currentGame?.inning, onCurrentBatterChange, players, gameLineup]);
+  }, [externalPitcherState, currentPitcher, toast]);
 
   // Handle changing opponent pitcher name
   const handleOpponentPitcherChange = () => {
@@ -386,11 +297,6 @@ export default function LiveGameTracker({
     // Sync with external state
     if (onPitcherStateChange) {
       onPitcherStateChange(newPitcher);
-    }
-    
-    // Notify parent dashboard about pitcher change
-    if (onCurrentPitcherChange) {
-      onCurrentPitcherChange(newPitcher);
     }
     
     toast({
