@@ -125,8 +125,6 @@ export default function LiveGameTracker({
           
           // Sync the batter index based on the real current batter
           syncBatterIndex(batterName);
-          console.log("LiveGameTracker: Current batter from pitch data:", batterName, "teamBatterIndex:", teamBatterIndex, "opponentBatterIndex:", opponentBatterIndex);
-          
           return batterName;
         } else {
           // Use most recent pitch if no ongoing at-bats
@@ -164,14 +162,12 @@ export default function LiveGameTracker({
       });
       
       if (batterIndex >= 0 && batterIndex !== teamBatterIndex) {
-        console.log("LiveGameTracker: Syncing team batter index from", teamBatterIndex, "to", batterIndex, "for batter:", batterName);
         setTeamBatterIndex(batterIndex);
       }
     } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
       const batterIndex = gameLineup.opponent.battingOrder.findIndex((name: any) => name === batterName);
       
       if (batterIndex >= 0 && batterIndex !== opponentBatterIndex) {
-        console.log("LiveGameTracker: Syncing opponent batter index from", opponentBatterIndex, "to", batterIndex, "for batter:", batterName);
         setOpponentBatterIndex(batterIndex);
       }
     }

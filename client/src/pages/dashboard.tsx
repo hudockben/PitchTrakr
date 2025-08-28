@@ -194,10 +194,10 @@ export default function Dashboard() {
       balls: balls
     };
 
-    return { batter: currentBatter, pitcher: currentPitcher, batterStats };
+    return { batterStats };
   };
 
-  const { batter, pitcher, batterStats } = getCurrentMatchupAndStats();
+  const { batterStats } = getCurrentMatchupAndStats();
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -228,9 +228,6 @@ export default function Dashboard() {
                     </p>
                   </div>
                   <div className="text-center flex-1">
-                    <div className="text-sm font-semibold text-green-100">
-                      {batter} vs {pitcher}
-                    </div>
                     <div className="text-xs text-green-200 mt-1">
                       AB: {batterStats.atBats} | P: {batterStats.pitches} | S: {batterStats.strikes} | B: {batterStats.balls}
                     </div>
