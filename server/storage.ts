@@ -574,7 +574,7 @@ export class DatabaseStorage implements IStorage {
 
     const strikePercentage = await db
       .select({
-        strikes: count(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'foul', 'in_play') OR ${pitches.result} IN ('single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout') THEN 1 END`),
+        strikes: count(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul', 'in_play') OR ${pitches.result} IN ('single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout') THEN 1 END`),
         total: count(),
       })
       .from(pitches)
@@ -584,7 +584,7 @@ export class DatabaseStorage implements IStorage {
 
     const firstPitchStrikes = await db
       .select({
-        strikes: count(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'foul', 'in_play') OR ${pitches.result} IN ('single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout') THEN 1 END`),
+        strikes: count(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul', 'in_play') OR ${pitches.result} IN ('single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout') THEN 1 END`),
         total: count(),
       })
       .from(pitches)
@@ -645,7 +645,7 @@ export class DatabaseStorage implements IStorage {
 
     const strikePercentage = await db
       .select({
-        strikes: count(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'foul', 'in_play') OR ${pitches.result} IN ('single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout') THEN 1 END`),
+        strikes: count(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul', 'in_play') OR ${pitches.result} IN ('single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout') THEN 1 END`),
         total: count(),
       })
       .from(pitches)
@@ -654,7 +654,7 @@ export class DatabaseStorage implements IStorage {
 
     const firstPitchStrikes = await db
       .select({
-        strikes: count(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'foul', 'in_play') OR ${pitches.result} IN ('single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout') THEN 1 END`),
+        strikes: count(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul', 'in_play') OR ${pitches.result} IN ('single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout') THEN 1 END`),
         total: count(),
       })
       .from(pitches)
