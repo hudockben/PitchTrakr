@@ -88,8 +88,8 @@ export default function LiveGameTracker({
   // Get current batter index based on which team is batting
   const currentBatterIndex = isTeamBatting() ? teamBatterIndex : opponentBatterIndex;
 
-  // Get current batter name - use useMemo to ensure re-rendering when indices change
-  const getCurrentBatterName = useMemo(() => {
+  // Get current batter name
+  const getCurrentBatterName = () => {
     if (!currentGame || !gameLineup) return "Unknown";
     
     const teamBatting = isTeamBatting();
@@ -104,10 +104,10 @@ export default function LiveGameTracker({
     }
     
     return "Unknown";
-  }, [currentGame, gameLineup, teamBatterIndex, opponentBatterIndex, players]);
+  };
 
-  // Get next batter name - use useMemo to ensure re-rendering when indices change
-  const getNextBatterName = useMemo(() => {
+  // Get next batter name
+  const getNextBatterName = () => {
     if (!currentGame || !gameLineup) return "Unknown";
     
     const teamBatting = isTeamBatting();
@@ -124,7 +124,7 @@ export default function LiveGameTracker({
     }
     
     return "Unknown";
-  }, [currentGame, gameLineup, teamBatterIndex, opponentBatterIndex, players]);
+  };
 
   // Get all batters who have recorded at-bats
   const getBattersWithAtBats = () => {
@@ -164,7 +164,7 @@ export default function LiveGameTracker({
   const getBatterPitchSequences = (batterName?: string) => {
     if (!gamePitches) return [];
     
-    const targetBatterName = batterName || getCurrentBatterName;
+    const targetBatterName = batterName || getCurrentBatterName();
     
     const batterPitches = gamePitches.filter(pitch => pitch.atBat?.batterName === targetBatterName);
     
@@ -196,7 +196,7 @@ export default function LiveGameTracker({
     return sequences;
   };
 
-  const displayedBatterName = selectedBatterForSequences === "current" ? getCurrentBatterName : selectedBatterForSequences;
+  const displayedBatterName = selectedBatterForSequences === "current" ? getCurrentBatterName() : selectedBatterForSequences;
   const pitchSequences = getBatterPitchSequences(selectedBatterForSequences === "current" ? "" : selectedBatterForSequences);
   const battersWithAtBats = getBattersWithAtBats();
 
@@ -480,7 +480,7 @@ export default function LiveGameTracker({
                   <SelectValue placeholder="Current batter" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="current">Current Batter ({getCurrentBatterName})</SelectItem>
+                  <SelectItem value="current">Current Batter ({getCurrentBatterName()})</SelectItem>
                   {battersWithAtBats.map((batter) => (
                     <SelectItem key={batter.name} value={batter.name} data-testid={`batter-${batter.name}`}>
                       {batter.name} ({batter.atBatCount} AB)
