@@ -15,16 +15,12 @@ import InteractiveStrikeZone from "./interactive-strike-zone";
 
 interface LiveGameTrackerProps {
   teamId: string;
-  onBatterIndexChange?: (index: number) => void;
-  currentBatterIndex?: number;
   externalPitcherState?: string;
   onPitcherStateChange?: (pitcher: string) => void;
 }
 
 export default function LiveGameTracker({ 
   teamId, 
-  onBatterIndexChange,
-  currentBatterIndex: propCurrentBatterIndex,
   externalPitcherState,
   onPitcherStateChange
 }: LiveGameTrackerProps) {
@@ -33,8 +29,33 @@ export default function LiveGameTracker({
   const [isSubstitutionModalOpen, setIsSubstitutionModalOpen] = useState(false);
   const [isOpponentPitcherModalOpen, setIsOpponentPitcherModalOpen] = useState(false);
   const [newOpponentPitcherName, setNewOpponentPitcherName] = useState("");
-  const [localBatterIndex, setLocalBatterIndex] = useState(0);
-  const currentBatterIndex = propCurrentBatterIndex !== undefined ? propCurrentBatterIndex : localBatterIndex;
+  // Calculate current batter index directly from completed at-bats - simple and reliable
+  const getCurrentBatterIndex = () => {
+    if (!currentGame || !gamePitches || !gameLineup) return 0;
+    
+    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
+    
+    // Count completed at-bats for the currently batting team
+    const completedAtBats = gamePitches.filter((pitch: any) => {
+      if (!pitch.atBat?.result) return false; // Only completed at-bats
+      
+      // Team players have batterId, opponents have batterName only
+      const wasTeamAtBat = !!pitch.atBat.batterId;
+      return isTeamBatting ? wasTeamAtBat : !wasTeamAtBat;
+    });
+    
+    // Get unique at-bat count
+    const uniqueAtBats = new Set(completedAtBats.map((p: any) => p.atBatId)).size;
+    
+    // Get lineup length
+    const lineup = isTeamBatting ? gameLineup.team?.battingOrder : gameLineup.opponent?.battingOrder;
+    if (!lineup || lineup.length === 0) return 0;
+    
+    // Next batter is based on completed at-bats
+    return uniqueAtBats % lineup.length;
+  };
+  
+  const currentBatterIndex = getCurrentBatterIndex();
   const [currentPitcher, setCurrentPitcher] = useState("");
 
   const { data: liveGames } = useQuery<Game[]>({
@@ -197,10 +218,10 @@ export default function LiveGameTracker({
   const pitchSequences = getBatterPitchSequences(selectedBatterForSequences === "current" ? "" : selectedBatterForSequences);
   const battersWithAtBats = getBattersWithAtBats();
 
-  // Function to update batter index
+  // Simple batter advance function - just refetch data
   const updateBatterIndex = (index: number) => {
-    setLocalBatterIndex(index);
-    onBatterIndexChange?.(index);
+    // Refetch to recalculate from database
+    refetchPitches();
   };
 
   // Auto-advance batter when half-inning changes (new side batting)

@@ -5,12 +5,11 @@ import type { Game, TeamPlayer } from "@shared/schema";
 interface StrikeZoneHeatmapProps {
   teamId: string;
   gameId?: string;
-  currentBatterIndex?: number;
   onChangePitcher?: () => void;
   sharedPitcherState?: string;
 }
 
-export default function StrikeZoneHeatmap({ teamId, gameId, currentBatterIndex, onChangePitcher, sharedPitcherState }: StrikeZoneHeatmapProps) {
+export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sharedPitcherState }: StrikeZoneHeatmapProps) {
   const queryClient = useQueryClient();
   // Get live games to check if there's a current game
   const { data: liveGames } = useQuery<Game[]>({
