@@ -302,14 +302,14 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
 
     // Calculate statistics
     const strikes = contextualPitches.filter(p => 
-      p.umpireCall === 'strike' || p.umpireCall === 'called_strike' || p.umpireCall === 'foul'
+      p.umpireCall !== 'ball' && !(p as any).result !== 'hit_by_pitch'
     ).length;
     
     const strikePercentage = Math.round((strikes / contextualPitches.length) * 100);
     
     const firstPitches = contextualPitches.filter(p => p.pitchNumber === 1);
     const firstPitchStrikes = firstPitches.filter(p => 
-      p.umpireCall === 'strike' || p.umpireCall === 'called_strike' || p.umpireCall === 'foul'
+      p.umpireCall !== 'ball' && !(p as any).result !== 'hit_by_pitch'
     ).length;
     
     const firstPitchStrikePercentage = firstPitches.length > 0 
