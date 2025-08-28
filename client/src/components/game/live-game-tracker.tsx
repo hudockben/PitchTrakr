@@ -56,14 +56,6 @@ export default function LiveGameTracker({
   const [teamBatterIndex, setTeamBatterIndex] = useState(0);
   const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
   
-  // DEBUG: Log whenever batter indices change
-  useEffect(() => {
-    console.log("TEAM BATTER INDEX CHANGED:", teamBatterIndex);
-  }, [teamBatterIndex]);
-  
-  useEffect(() => {
-    console.log("OPPONENT BATTER INDEX CHANGED:", opponentBatterIndex);
-  }, [opponentBatterIndex]);
   
   // Reset pitcher if current selection is invalid (only for team pitchers)
   useEffect(() => {
@@ -211,13 +203,6 @@ export default function LiveGameTracker({
 
   // Update batter index for the currently batting team
   const updateBatterIndex = (index: number) => {
-    console.log("UPDATE BATTER INDEX CALLED:", { 
-      index, 
-      isTeamBatting: isTeamBatting(),
-      currentTeamIndex: teamBatterIndex,
-      currentOpponentIndex: opponentBatterIndex
-    });
-    
     if (isTeamBatting()) {
       setTeamBatterIndex(index);
     } else {
@@ -244,16 +229,6 @@ export default function LiveGameTracker({
         
         const teamBatting = isTeamBatting();
         
-        // DEBUG: Log what's happening
-        console.log("BATTER ADVANCEMENT:", {
-          gameKey,
-          lastGameUpdate,
-          teamBatting,
-          teamBatterIndex,
-          opponentBatterIndex,
-          inning: currentGame.inning,
-          halfInning: currentGame.halfInning
-        });
         
         // Advance to next batter for the team that's now batting
         // BUT: Don't increment if this is the start of bottom 1st (home team's first at-bats)
@@ -262,14 +237,10 @@ export default function LiveGameTracker({
         if (teamBatting && gameLineup.team?.battingOrder) {
           if (!isBottomFirstStart) {
             const nextIndex = (teamBatterIndex + 1) % gameLineup.team.battingOrder.length;
-            console.log("ADVANCING TEAM BATTER:", teamBatterIndex, "->", nextIndex);
             setTeamBatterIndex(nextIndex);
-          } else {
-            console.log("NOT ADVANCING TEAM BATTER - bottom of 1st start, keeping at:", teamBatterIndex);
           }
         } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
           const nextIndex = (opponentBatterIndex + 1) % gameLineup.opponent.battingOrder.length;
-          console.log("ADVANCING OPPONENT BATTER:", opponentBatterIndex, "->", nextIndex);
           setOpponentBatterIndex(nextIndex);
         }
       }
