@@ -228,12 +228,32 @@ export default function LiveGameTracker({
         
         const teamBatting = isTeamBatting();
         
+        // DEBUG: Log what's happening
+        console.log("BATTER ADVANCEMENT:", {
+          gameKey,
+          lastGameUpdate,
+          teamBatting,
+          teamBatterIndex,
+          opponentBatterIndex,
+          inning: currentGame.inning,
+          halfInning: currentGame.halfInning
+        });
+        
         // Advance to next batter for the team that's now batting
+        // BUT: Don't increment if this is the start of bottom 1st (home team's first at-bats)
+        const isBottomFirstStart = currentGame.inning === 1 && currentGame.halfInning === 'bottom';
+        
         if (teamBatting && gameLineup.team?.battingOrder) {
-          const nextIndex = (teamBatterIndex + 1) % gameLineup.team.battingOrder.length;
-          setTeamBatterIndex(nextIndex);
+          if (!isBottomFirstStart) {
+            const nextIndex = (teamBatterIndex + 1) % gameLineup.team.battingOrder.length;
+            console.log("ADVANCING TEAM BATTER:", teamBatterIndex, "->", nextIndex);
+            setTeamBatterIndex(nextIndex);
+          } else {
+            console.log("NOT ADVANCING TEAM BATTER - bottom of 1st start, keeping at:", teamBatterIndex);
+          }
         } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
           const nextIndex = (opponentBatterIndex + 1) % gameLineup.opponent.battingOrder.length;
+          console.log("ADVANCING OPPONENT BATTER:", opponentBatterIndex, "->", nextIndex);
           setOpponentBatterIndex(nextIndex);
         }
       }
