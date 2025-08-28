@@ -481,7 +481,9 @@ export default function PitchLoggingModal({
             if (currentSecond) runsScored++;
             if (currentThird) runsScored++;
           } else if (autoResult === "triple") {
-            // Triple: Batter to third, all runners score
+            // Triple: Batter to third, all runners score, bases clear except third
+            newFirst = null;
+            newSecond = null;
             newThird = currentBatterName;
             // All base runners score
             if (currentFirst) runsScored++;
