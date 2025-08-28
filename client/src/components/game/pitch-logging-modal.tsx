@@ -118,9 +118,9 @@ export default function PitchLoggingModal({
 
   const currentBatterId = getCurrentBatterId();
 
-  // Get current ball/strike count for display
+  // Simple count calculation from pitches in current at-bat
   const getCurrentCount = () => {
-    if (!allPitches || !game) return { balls: 0, strikes: 0 };
+    if (!Array.isArray(allPitches) || !game) return { balls: 0, strikes: 0 };
 
     const currentLineup = getCurrentBattingLineup();
     const batterIdOrName = currentLineup[currentBatterIndex];
@@ -129,30 +129,36 @@ export default function PitchLoggingModal({
       : batterIdOrName;
 
     const pitcherName = isTeamBatting() 
-      ? currentPitcher // Opponent pitcher name
-      : players?.find(p => p.id === currentPitcher)?.playerName; // Team pitcher name
+      ? currentPitcher
+      : players?.find(p => p.id === currentPitcher)?.playerName;
 
-    // Find the most recent at-bat for this batter/pitcher combo in current inning
-    const recentPitches = Array.isArray(allPitches) ? allPitches
-      .filter((pitch: any) => 
-        pitch.atBat?.batterName === batterName && 
-        pitch.atBat?.pitcherName === pitcherName &&
-        pitch.atBat?.inning === ((game as any)?.inning || 1) &&
-        pitch.atBat?.halfInning === ((game as any)?.halfInning || "top")
-      )
-      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()) : [];
+    // Find pitches for current batter in current inning without a result
+    const currentAtBatPitches = allPitches.filter((pitch: any) => {
+      const atBat = pitch.atBat;
+      return (
+        atBat?.batterName === batterName &&
+        atBat?.pitcherName === pitcherName &&
+        atBat?.inning === ((game as any)?.inning || 1) &&
+        atBat?.halfInning === ((game as any)?.halfInning || "top") &&
+        !atBat?.result // Only count pitches from ongoing at-bat
+      );
+    });
 
-    if (recentPitches.length > 0) {
-      const currentAtBat = recentPitches[0].atBat;
-      
-      // Ensure we have actual numbers, not null/undefined
-      const balls = typeof currentAtBat.balls === 'number' ? currentAtBat.balls : 0;
-      const strikes = typeof currentAtBat.strikes === 'number' ? currentAtBat.strikes : 0;
-      
-      return { balls, strikes };
-    }
+    // Count balls and strikes directly from the pitches
+    let balls = 0;
+    let strikes = 0;
+    
+    currentAtBatPitches.forEach((pitch: any) => {
+      if (pitch.umpireCall === "ball") {
+        balls++;
+      } else if (pitch.umpireCall === "strike" || pitch.umpireCall === "called_strike") {
+        strikes++;
+      } else if (pitch.umpireCall === "foul" && strikes < 2) {
+        strikes++; // Foul only counts as strike if less than 2 strikes
+      }
+    });
 
-    return { balls: 0, strikes: 0 };
+    return { balls, strikes };
   };
 
   const currentCount = getCurrentCount();
