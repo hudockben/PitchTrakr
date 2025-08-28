@@ -82,6 +82,31 @@ export default function PracticeTracker() {
     },
   });
 
+  // End practice session mutation
+  const endPracticeSessionMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest("PATCH", `/api/practice-sessions/${practiceId}`, {
+        status: "completed",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}`] });
+      toast({
+        title: "Practice Session Ended",
+        description: "Practice session has been completed successfully.",
+      });
+      // Navigate back to practice mode after ending session
+      setLocation('/practice');
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to end practice session",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handlePitchSubmit = async () => {
     if (!currentBatter || !currentPitcher || !pitchType || !umpireCall) {
       alert('Please fill in all required fields');
@@ -211,6 +236,22 @@ export default function PracticeTracker() {
                   </Badge>
                 </div>
               </div>
+              
+              {/* Session Actions */}
+              {practiceSession.status === 'active' && (
+                <div className="flex gap-2">
+                  <Button 
+                    variant="outline"
+                    onClick={() => endPracticeSessionMutation.mutate()}
+                    disabled={endPracticeSessionMutation.isPending}
+                    className="text-red-600 border-red-200 hover:bg-red-50"
+                    data-testid="button-end-session"
+                  >
+                    <i className="fas fa-stop mr-2"></i>
+                    {endPracticeSessionMutation.isPending ? 'Ending...' : 'End Session'}
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Pitch Tracking Interface */}
