@@ -89,10 +89,40 @@ export default function LiveGameTracker({
   // Get current batter index based on which team is batting
   const currentBatterIndex = isTeamBatting() ? teamBatterIndex : opponentBatterIndex;
 
-  // Get current batter name
+  // Get current batter name - use same logic as dashboard to ensure consistency
   const getCurrentBatterName = () => {
     if (!currentGame || !gameLineup) return "Unknown";
     
+    // First try to get actual current batter from pitch data
+    if (allPitches && allPitches.length > 0) {
+      const currentInningPitches = allPitches.filter((pitch: any) => 
+        pitch.atBat?.inning === currentGame.inning &&
+        pitch.atBat?.halfInning === currentGame.halfInning
+      );
+      
+      if (currentInningPitches.length > 0) {
+        const ongoingAtBats = currentInningPitches.filter((pitch: any) => 
+          !pitch.atBat?.result || pitch.atBat?.result === ""
+        );
+        
+        if (ongoingAtBats.length > 0) {
+          // Use batter from most recent ongoing at-bat
+          const currentAtBat = ongoingAtBats[ongoingAtBats.length - 1];
+          const batterName = currentAtBat.atBat?.batterName || "Unknown";
+          
+          // Sync the batter index based on the real current batter
+          syncBatterIndex(batterName);
+          
+          return batterName;
+        } else {
+          // Use most recent pitch if no ongoing at-bats
+          const mostRecentPitch = currentInningPitches[currentInningPitches.length - 1];
+          return mostRecentPitch.atBat?.batterName || "Unknown";
+        }
+      }
+    }
+    
+    // Fallback to lineup logic if no pitch data
     const teamBatting = isTeamBatting();
     const currentIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
     
@@ -105,6 +135,30 @@ export default function LiveGameTracker({
     }
     
     return "Unknown";
+  };
+
+  // Helper function to sync batter index based on actual current batter
+  const syncBatterIndex = (batterName: string) => {
+    if (!gameLineup || !batterName || batterName === "Unknown") return;
+    
+    const teamBatting = isTeamBatting();
+    
+    if (teamBatting && gameLineup.team?.battingOrder) {
+      const batterIndex = gameLineup.team.battingOrder.findIndex(batterIdOrName => {
+        const player = players?.find(p => p.id === batterIdOrName);
+        return (player?.playerName || batterIdOrName) === batterName;
+      });
+      
+      if (batterIndex >= 0 && batterIndex !== teamBatterIndex) {
+        setTeamBatterIndex(batterIndex);
+      }
+    } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
+      const batterIndex = gameLineup.opponent.battingOrder.findIndex(name => name === batterName);
+      
+      if (batterIndex >= 0 && batterIndex !== opponentBatterIndex) {
+        setOpponentBatterIndex(batterIndex);
+      }
+    }
   };
 
   // Get next batter name
