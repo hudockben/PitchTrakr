@@ -461,6 +461,9 @@ export default function InteractiveStrikeZone({
         atBatUpdates.result = autoResult;
       }
       
+      // Debug logging
+      console.log("Sending at-bat update:", atBatUpdates);
+      console.log("At-bat ID:", atBat.id);
       
       await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, atBatUpdates);
       
