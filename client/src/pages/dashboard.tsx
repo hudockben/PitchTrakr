@@ -17,7 +17,8 @@ export default function Dashboard() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
-  const [currentBatterIndex, setCurrentBatterIndex] = useState(0);
+  const [teamBatterIndex, setTeamBatterIndex] = useState(0);
+  const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
   const [sharedPitcherState, setSharedPitcherState] = useState<string>("");
 
   // Redirect to home if not authenticated
@@ -96,6 +97,28 @@ export default function Dashboard() {
 
   const stats = teamStats || { gamesPlayed: 0, totalPitches: 0, avgVelocity: 0, strikePercentage: 0 };
 
+  // Helper function to determine current batter index based on which team is batting
+  const getCurrentBatterIndex = () => {
+    const currentGame = liveGames?.[0];
+    if (!currentGame) return 0;
+    
+    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
+    return isTeamBatting ? teamBatterIndex : opponentBatterIndex;
+  };
+
+  // Handle batter index changes based on which team is batting
+  const handleBatterIndexChange = (newIndex: number) => {
+    const currentGame = liveGames?.[0];
+    if (!currentGame) return;
+    
+    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
+    if (isTeamBatting) {
+      setTeamBatterIndex(newIndex);
+    } else {
+      setOpponentBatterIndex(newIndex);
+    }
+  };
+
   // Get current matchup information and batter stats
   const getCurrentMatchupAndStats = () => {
     const currentGame = liveGames?.[0];
@@ -106,14 +129,14 @@ export default function Dashboard() {
 
     const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
     
-    // Get current batter using dynamic index
+    // Get current batter using separate team/opponent indices
     let currentBatter = "Unknown";
     if (isTeamBatting && lineup?.team?.battingOrder) {
-      const batterIdOrName = lineup.team.battingOrder[currentBatterIndex] || lineup.team.battingOrder[0];
+      const batterIdOrName = lineup.team.battingOrder[teamBatterIndex] || lineup.team.battingOrder[0];
       const player = players?.find(p => p.id === batterIdOrName);
       currentBatter = player?.playerName || batterIdOrName || "Unknown";
     } else if (!isTeamBatting && lineup?.opponent?.battingOrder) {
-      currentBatter = lineup.opponent.battingOrder[currentBatterIndex] || lineup.opponent.battingOrder[0] || "Unknown";
+      currentBatter = lineup.opponent.battingOrder[opponentBatterIndex] || lineup.opponent.battingOrder[0] || "Unknown";
     }
 
     // Get current pitcher - use shared pitcher state for opponent pitcher
@@ -208,8 +231,8 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
               <LiveGameTracker 
                 teamId={selectedTeam.id} 
-                onBatterIndexChange={setCurrentBatterIndex}
-                currentBatterIndex={currentBatterIndex}
+                onBatterIndexChange={handleBatterIndexChange}
+                currentBatterIndex={getCurrentBatterIndex()}
                 externalPitcherState={sharedPitcherState}
                 onPitcherStateChange={setSharedPitcherState}
               />
@@ -223,7 +246,7 @@ export default function Dashboard() {
                     <StrikeZoneHeatmap 
                       teamId={selectedTeam?.id || ""} 
                       gameId={liveGames[0].id}
-                      currentBatterIndex={currentBatterIndex}
+                      currentBatterIndex={getCurrentBatterIndex()}
                       sharedPitcherState={sharedPitcherState}
                       onChangePitcher={() => {
                         const newPitcher = prompt("Enter new opponent pitcher name:");
