@@ -161,23 +161,6 @@ export default function InteractiveStrikeZone({
     let balls = 0;
     let strikes = 0;
     
-    console.log("DEBUG Count Calc:", {
-      batterName,
-      pitcherName,
-      allPitchesCount: allPitches.length,
-      currentAtBatPitches: currentAtBatPitches.length,
-      gameInning: (game as any)?.inning,
-      gameHalfInning: (game as any)?.halfInning,
-      pitches: currentAtBatPitches.map(p => ({ 
-        call: p.umpireCall, 
-        result: p.atBat?.result,
-        batterName: p.atBat?.batterName,
-        pitcherName: p.atBat?.pitcherName,
-        inning: p.atBat?.inning,
-        halfInning: p.atBat?.halfInning
-      }))
-    });
-    
     currentAtBatPitches.forEach((pitch: any) => {
       if (pitch.umpireCall === "ball") {
         balls++;
@@ -187,8 +170,6 @@ export default function InteractiveStrikeZone({
         strikes++; // Foul only counts as strike if less than 2 strikes
       }
     });
-
-    console.log("DEBUG Final Count:", { balls, strikes });
     return { balls, strikes };
   };
 
