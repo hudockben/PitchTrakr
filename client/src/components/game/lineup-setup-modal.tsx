@@ -158,6 +158,17 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
     setTeamBattingOrder(newOrder);
   };
 
+  // Handle drag and drop for opponent batting order
+  const handleOpponentDragEnd = (result: DropResult) => {
+    if (!result.destination) return;
+
+    const newOrder = Array.from(opponentBattingOrder);
+    const [reorderedItem] = newOrder.splice(result.source.index, 1);
+    newOrder.splice(result.destination.index, 0, reorderedItem);
+
+    setOpponentBattingOrder(newOrder);
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -327,36 +338,106 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                 <h3 className="text-xl font-bold mb-4 flex items-center">
                   <i className="fas fa-list-ol mr-2 text-red-600"></i>
                   Batting Order
+                  <span className="text-sm text-gray-500 ml-2 font-normal">(Drag to reorder)</span>
                 </h3>
-                <div className="space-y-3">
-                  {opponentBattingOrder.map((playerName, index) => (
-                    <div key={index} className="flex items-center space-x-3">
-                      <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
-                        <span className="font-bold text-red-700">{index + 1}</span>
+                <DragDropContext onDragEnd={handleOpponentDragEnd}>
+                  <Droppable droppableId="opponent-batting-order">
+                    {(provided) => (
+                      <div 
+                        {...provided.droppableProps} 
+                        ref={provided.innerRef}
+                        className="space-y-3"
+                      >
+                        {opponentBattingOrder.map((playerName, index) => {
+                          // Only make draggable if a player name is entered
+                          if (!playerName.trim()) {
+                            // Regular non-draggable row for empty slots
+                            return (
+                              <div key={index} className="flex items-center space-x-3">
+                                <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                                  <span className="font-bold text-red-700">{index + 1}</span>
+                                </div>
+                                <div className="flex-1">
+                                  <input
+                                    type="text"
+                                    value={playerName}
+                                    onChange={(e) => updateOpponentBattingOrder(index, e.target.value)}
+                                    placeholder={`Enter ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter name`}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                                    data-testid={`input-opponent-batter-${index + 1}`}
+                                  />
+                                </div>
+                              </div>
+                            );
+                          }
+                          
+                          // Draggable row for players that have names entered
+                          return (
+                            <Draggable 
+                              key={`opponent-batter-${index}`} 
+                              draggableId={`opponent-batter-${index}`} 
+                              index={index}
+                            >
+                              {(provided, snapshot) => (
+                                <div
+                                  ref={provided.innerRef}
+                                  {...provided.draggableProps}
+                                  className={`flex items-center space-x-3 p-3 rounded-lg border-2 transition-all ${
+                                    snapshot.isDragging 
+                                      ? 'bg-blue-50 border-blue-400 shadow-lg transform rotate-2' 
+                                      : 'bg-white border-red-200 hover:border-red-300 hover:shadow-md'
+                                  }`}
+                                >
+                                  <div 
+                                    {...provided.dragHandleProps}
+                                    className="w-8 h-8 bg-red-500 text-white rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing hover:bg-red-600"
+                                    title="Drag to reorder"
+                                  >
+                                    <i className="fas fa-grip-vertical text-xs"></i>
+                                  </div>
+                                  <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                                    <span className="font-bold text-red-700">{index + 1}</span>
+                                  </div>
+                                  <div className="flex-1">
+                                    <input
+                                      type="text"
+                                      value={playerName}
+                                      onChange={(e) => updateOpponentBattingOrder(index, e.target.value)}
+                                      placeholder={`Enter ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter name`}
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                                      data-testid={`input-opponent-batter-${index + 1}`}
+                                    />
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => updateOpponentBattingOrder(index, "")}
+                                    className="text-red-600 border-red-300 hover:bg-red-50"
+                                    data-testid={`button-remove-opponent-batter-${index + 1}`}
+                                  >
+                                    <i className="fas fa-times"></i>
+                                  </Button>
+                                </div>
+                              )}
+                            </Draggable>
+                          );
+                        })}
+                        {provided.placeholder}
                       </div>
-                      <div className="flex-1">
-                        <input
-                          type="text"
-                          value={playerName}
-                          onChange={(e) => updateOpponentBattingOrder(index, e.target.value)}
-                          placeholder={`Enter ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter name`}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-                          data-testid={`input-opponent-batter-${index + 1}`}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                  <Button 
-                    type="button"
-                    variant="outline" 
-                    onClick={addOpponentBatter} 
-                    className="w-full mt-3 text-red-600 border-red-600 hover:bg-red-50"
-                    data-testid="button-add-opponent-batter"
-                  >
-                    <i className="fas fa-plus mr-2"></i>
-                    Add Batter
-                  </Button>
-                </div>
+                    )}
+                  </Droppable>
+                </DragDropContext>
+                <Button 
+                  type="button"
+                  variant="outline" 
+                  onClick={addOpponentBatter} 
+                  className="w-full mt-3 text-red-600 border-red-600 hover:bg-red-50"
+                  data-testid="button-add-opponent-batter"
+                >
+                  <i className="fas fa-plus mr-2"></i>
+                  Add Batter
+                </Button>
               </CardContent>
             </Card>
 
