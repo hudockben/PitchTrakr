@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { Game, TeamPlayer } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,33 +29,6 @@ export default function LiveGameTracker({
   const [isSubstitutionModalOpen, setIsSubstitutionModalOpen] = useState(false);
   const [isOpponentPitcherModalOpen, setIsOpponentPitcherModalOpen] = useState(false);
   const [newOpponentPitcherName, setNewOpponentPitcherName] = useState("");
-  // Calculate current batter index directly from completed at-bats - simple and reliable
-  const getCurrentBatterIndex = () => {
-    if (!currentGame || !gamePitches || !gameLineup) return 0;
-    
-    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
-    
-    // Count completed at-bats for the currently batting team
-    const completedAtBats = gamePitches.filter((pitch: any) => {
-      if (!pitch.atBat?.result) return false; // Only completed at-bats
-      
-      // Team players have batterId, opponents have batterName only
-      const wasTeamAtBat = !!pitch.atBat.batterId;
-      return isTeamBatting ? wasTeamAtBat : !wasTeamAtBat;
-    });
-    
-    // Get unique at-bat count
-    const uniqueAtBats = new Set(completedAtBats.map((p: any) => p.atBatId)).size;
-    
-    // Get lineup length
-    const lineup = isTeamBatting ? gameLineup.team?.battingOrder : gameLineup.opponent?.battingOrder;
-    if (!lineup || lineup.length === 0) return 0;
-    
-    // Next batter is based on completed at-bats
-    return uniqueAtBats % lineup.length;
-  };
-  
-  const currentBatterIndex = getCurrentBatterIndex();
   const [currentPitcher, setCurrentPitcher] = useState("");
 
   const { data: liveGames } = useQuery<Game[]>({
@@ -78,6 +51,46 @@ export default function LiveGameTracker({
     retry: false,
     refetchInterval: 2000, // Auto-refresh every 2 seconds for testing
   });
+
+  // Calculate current batter index using useMemo to ensure proper data dependencies
+  const currentBatterIndex = useMemo(() => {
+    if (!currentGame || !gamePitches || !gameLineup) {
+      console.log("Missing data for batter calculation:", { currentGame: !!currentGame, gamePitches: !!gamePitches, gameLineup: !!gameLineup });
+      return 0;
+    }
+    
+    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
+    console.log("Team batting:", isTeamBatting, "HalfInning:", currentGame.halfInning, "HomeTeam:", currentGame.homeTeam);
+    
+    // Count completed at-bats for the currently batting team
+    const completedAtBats = gamePitches.filter((pitch: any) => {
+      if (!pitch.atBat?.result) return false; // Only completed at-bats
+      
+      // Team players have batterId, opponents have batterName only
+      const wasTeamAtBat = !!pitch.atBat.batterId;
+      return isTeamBatting ? wasTeamAtBat : !wasTeamAtBat;
+    });
+    
+    console.log("Completed at-bats:", completedAtBats.length);
+    
+    // Get unique at-bat count
+    const uniqueAtBats = new Set(completedAtBats.map((p: any) => p.atBatId)).size;
+    console.log("Unique at-bats:", uniqueAtBats);
+    
+    // Get lineup length
+    const lineup = isTeamBatting ? gameLineup.team?.battingOrder : gameLineup.opponent?.battingOrder;
+    if (!lineup || lineup.length === 0) {
+      console.log("No lineup available");
+      return 0;
+    }
+    
+    console.log("Lineup length:", lineup.length);
+    
+    // Next batter is based on completed at-bats
+    const batterIndex = uniqueAtBats % lineup.length;
+    console.log("Calculated batter index:", batterIndex);
+    return batterIndex;
+  }, [currentGame, gamePitches, gameLineup]);
   
   // Reset pitcher if current selection is invalid (only for team pitchers)
   useEffect(() => {
