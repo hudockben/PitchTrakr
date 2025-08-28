@@ -161,6 +161,13 @@ export default function InteractiveStrikeZone({
     let balls = 0;
     let strikes = 0;
     
+    console.log("DEBUG Count Calc:", {
+      batterName,
+      pitcherName,
+      currentAtBatPitches: currentAtBatPitches.length,
+      pitches: currentAtBatPitches.map(p => ({ call: p.umpireCall, result: p.atBat?.result }))
+    });
+    
     currentAtBatPitches.forEach((pitch: any) => {
       if (pitch.umpireCall === "ball") {
         balls++;
@@ -171,6 +178,7 @@ export default function InteractiveStrikeZone({
       }
     });
 
+    console.log("DEBUG Final Count:", { balls, strikes });
     return { balls, strikes };
   };
 
