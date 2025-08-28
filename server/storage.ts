@@ -705,7 +705,7 @@ export class DatabaseStorage implements IStorage {
         pitcherName: atBats.pitcherName,
         result: atBats.result,
         totalPitches: count(pitches.id),
-        strikes: count(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'foul', 'in_play') OR ${pitches.result} IN ('single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout') THEN 1 END`),
+        strikes: count(sql`CASE WHEN ${pitches.umpireCall} = 'ball' THEN 0 WHEN ${atBats.result} = 'hit_by_pitch' THEN 0 ELSE 1 END`),
         balls: count(sql`CASE WHEN ${pitches.umpireCall} = 'ball' THEN 1 END`),
         fouls: count(sql`CASE WHEN ${pitches.umpireCall} = 'foul' THEN 1 END`),
       })
@@ -1149,7 +1149,7 @@ export class DatabaseStorage implements IStorage {
 
     const strikePercentage = await db
       .select({
-        strikes: count(sql`CASE WHEN ${practicePitches.umpireCall} IN ('strike', 'foul', 'in_play') OR ${practicePitches.result} IN ('single', 'double', 'triple', 'homerun', 'groundout', 'flyout', 'doubleplay', 'error', 'strikeout') THEN 1 END`),
+        strikes: count(sql`CASE WHEN ${practicePitches.umpireCall} = 'ball' THEN 0 WHEN ${practiceAtBats.result} = 'hit_by_pitch' THEN 0 ELSE 1 END`),
         total: count(),
       })
       .from(practicePitches)
