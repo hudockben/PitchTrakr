@@ -135,11 +135,23 @@ export default function InteractiveStrikeZone({
   const getCurrentCount = () => {
     if (!Array.isArray(allPitches) || !game) return { balls: 0, strikes: 0 };
 
-    const currentLineup = getCurrentBattingLineup();
-    const batterIdOrName = currentLineup[currentBatterIndex];
-    const batterName = isTeamBatting() 
-      ? players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName
-      : batterIdOrName;
+    // Use the same logic as getCurrentBatter to get the real current batter
+    const ongoingAtBat = allPitches
+      .filter((pitch: any) => 
+        pitch.atBat?.inning === game.inning &&
+        pitch.atBat?.halfInning === game.halfInning &&
+        (!pitch.atBat?.result || pitch.atBat?.result === "")
+      )
+      .pop();
+    
+    const batterName = ongoingAtBat?.atBat?.batterName || 
+      (() => {
+        const currentLineup = getCurrentBattingLineup();
+        const batterIdOrName = currentLineup[currentBatterIndex];
+        return isTeamBatting() 
+          ? players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName
+          : batterIdOrName;
+      })();
 
     const pitcherName = isTeamBatting() 
       ? currentPitcher
@@ -264,14 +276,22 @@ export default function InteractiveStrikeZone({
   };
 
   const getCurrentBatter = () => {
-    if (!game) return "Unknown";
+    if (!allPitches || !game) return "Unknown";
     
-    // Check if anyone is on first base - that's the most recent batter
-    if (game.firstBase) {
-      return game.firstBase;
+    // Find the most recent ongoing at-bat (no result and current inning/half)
+    const ongoingAtBat = allPitches
+      .filter((pitch: any) => 
+        pitch.atBat?.inning === game.inning &&
+        pitch.atBat?.halfInning === game.halfInning &&
+        (!pitch.atBat?.result || pitch.atBat?.result === "")
+      )
+      .pop(); // Get the most recent one
+    
+    if (ongoingAtBat?.atBat?.batterName) {
+      return ongoingAtBat.atBat.batterName;
     }
     
-    // Fallback to lineup logic if no one on base
+    // Fallback to lineup logic if no ongoing at-bat
     const currentLineup = getCurrentBattingLineup();
     const batterIdOrName = currentLineup[currentBatterIndex];
     
