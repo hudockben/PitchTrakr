@@ -246,10 +246,10 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                                 >
                                   <div 
                                     {...provided.dragHandleProps}
-                                    className="w-8 h-8 bg-green-500 text-white rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing hover:bg-green-600"
+                                    className="w-8 h-8 bg-amber-600 text-white rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing hover:bg-amber-700 transform hover:scale-105 transition-transform"
                                     title="Drag to reorder"
                                   >
-                                    <i className="fas fa-grip-vertical text-xs"></i>
+                                    <i className="fas fa-baseball-bat-ball text-xs rotate-45"></i>
                                   </div>
                                   <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
                                     <span className="font-bold text-baseball-green-700">{index + 1}</span>
@@ -276,10 +276,10 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                                     variant="outline"
                                     size="sm"
                                     onClick={() => updateTeamBattingOrder(index, "")}
-                                    className="text-red-600 border-red-300 hover:bg-red-50"
+                                    className="w-8 h-8 p-0 text-red-600 border-red-300 hover:bg-red-50 rounded-full flex items-center justify-center"
                                     data-testid={`button-remove-team-batter-${index + 1}`}
                                   >
-                                    <i className="fas fa-times"></i>
+                                    <i className="fas fa-times text-sm"></i>
                                   </Button>
                                 </div>
                               )}
@@ -390,10 +390,10 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                                 >
                                   <div 
                                     {...provided.dragHandleProps}
-                                    className="w-8 h-8 bg-red-500 text-white rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing hover:bg-red-600"
+                                    className="w-8 h-8 bg-amber-600 text-white rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing hover:bg-amber-700 transform hover:scale-105 transition-transform"
                                     title="Drag to reorder"
                                   >
-                                    <i className="fas fa-grip-vertical text-xs"></i>
+                                    <i className="fas fa-baseball-bat-ball text-xs rotate-45"></i>
                                   </div>
                                   <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
                                     <span className="font-bold text-red-700">{index + 1}</span>
@@ -413,10 +413,10 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                                     variant="outline"
                                     size="sm"
                                     onClick={() => updateOpponentBattingOrder(index, "")}
-                                    className="text-red-600 border-red-300 hover:bg-red-50"
+                                    className="w-8 h-8 p-0 text-red-600 border-red-300 hover:bg-red-50 rounded-full flex items-center justify-center"
                                     data-testid={`button-remove-opponent-batter-${index + 1}`}
                                   >
-                                    <i className="fas fa-times"></i>
+                                    <i className="fas fa-times text-sm"></i>
                                   </Button>
                                 </div>
                               )}
