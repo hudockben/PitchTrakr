@@ -145,6 +145,10 @@ export default function PitchLoggingModal({
     if (recentPitches.length > 0) {
       const currentAtBat = recentPitches[0].atBat;
       
+      // Debug logging
+      console.log("Current at-bat data:", currentAtBat);
+      console.log("Balls:", currentAtBat.balls, "Strikes:", currentAtBat.strikes);
+      
       // If this at-bat has a result (walk, strikeout, etc.), start fresh count
       if (currentAtBat.result) {
         return { balls: 0, strikes: 0 };
