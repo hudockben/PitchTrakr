@@ -442,6 +442,8 @@ export default function PitchLoggingModal({
           let newFirst = currentFirst, newSecond = currentSecond, newThird = currentThird; // Default: runners stay put
           let runsScored = 0;
           
+          console.log("BEFORE:", autoResult, "Current bases:", {first: currentFirst, second: currentSecond, third: currentThird});
+          
           const currentBatterName = isTeamBatting()
             ? players?.find(p => p.id === currentBatterId)?.playerName || "Unknown"
             : getCurrentBattingLineup()[currentBatterIndex] || "Unknown";
@@ -519,6 +521,8 @@ export default function PitchLoggingModal({
             }
             // For flyouts, groundouts, strikeouts, doubleplay: runners stay put (no changes needed)
           }
+          
+          console.log("AFTER:", autoResult, "New bases:", {first: newFirst, second: newSecond, third: newThird});
           
           // Add base updates to game updates
           gameUpdates.firstBase = newFirst;
