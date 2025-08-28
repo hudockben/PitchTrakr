@@ -221,15 +221,10 @@ export default function LiveGameTracker({
       // 1. This isn't the first game load (lastGameUpdate exists)
       // 2. The game state changed from previous 
       // 3. Outs reset to 0 (indicating inning change)
-      // 4. This isn't the very first inning for either team
-      const isFirstInningTop = currentGame.inning === 1 && currentGame.halfInning === 'top';
-      const isFirstInningBottom = currentGame.inning === 1 && currentGame.halfInning === 'bottom';
-      
+      // 4. This isn't the very first load of the game
       if (gameKey !== lastGameUpdate && 
           currentGame.outs === 0 && 
-          lastGameUpdate !== "" &&
-          !isFirstInningTop && 
-          !isFirstInningBottom) {
+          lastGameUpdate !== "") {
         
         const teamBatting = isTeamBatting();
         
