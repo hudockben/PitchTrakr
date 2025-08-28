@@ -103,6 +103,7 @@ export default function InteractiveStrikeZone({
     queryKey: ["/api/games", gameId, "pitches"],
     enabled: !!gameId,
     retry: false,
+    refetchInterval: 2000, // Poll every 2 seconds for live updates
   });
 
   const lineup = (game as any)?.lineup;
@@ -619,23 +620,25 @@ export default function InteractiveStrikeZone({
         await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
       }
     },
-    onSuccess: () => {
-      // Force refresh all data immediately
-      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/games", gameId] });
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "stats"] });
+    onSuccess: async () => {
+      // Force refresh all data immediately and wait for completion
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/games", gameId] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] }),
+        queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "stats"] }),
+      ]);
       
-      // Force immediate refetch of pitches data
-      queryClient.refetchQueries({ queryKey: ["/api/games", gameId, "pitches"] });
+      // Force immediate refetch of pitches data and wait for completion
+      await queryClient.refetchQueries({ queryKey: ["/api/games", gameId, "pitches"] });
       
       toast({
         title: "Success",
         description: "Pitch logged successfully",
       });
 
-      // Reset form
+      // Reset form only after data has been refreshed
       setSelectedZone("");
       setSelectedPitchType("");
       setSelectedCall("");
