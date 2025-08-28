@@ -108,14 +108,29 @@ export default function Dashboard() {
 
     const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
     
-    // Simple current batter lookup - just use first batter for display
+    // Get actual current batter from ongoing at-bats
     let currentBatter = "Unknown";
-    if (isTeamBatting && lineup?.team?.battingOrder && lineup.team.battingOrder.length > 0) {
-      const batterIdOrName = lineup.team.battingOrder[0];
-      const player = players?.find(p => p.id === batterIdOrName);
-      currentBatter = player?.playerName || batterIdOrName || "Unknown";
-    } else if (!isTeamBatting && lineup?.opponent?.battingOrder && lineup.opponent.battingOrder.length > 0) {
-      currentBatter = lineup.opponent.battingOrder[0] || "Unknown";
+    
+    // Find the most recent ongoing at-bat to get the real current batter
+    const ongoingAtBats = gamePitches?.filter((pitch: any) => 
+      pitch.atBat?.inning === currentGame.inning &&
+      pitch.atBat?.halfInning === currentGame.halfInning &&
+      (!pitch.atBat?.result || pitch.atBat?.result === "")
+    ) || [];
+    
+    if (ongoingAtBats.length > 0) {
+      // Use the batter name from the most recent ongoing at-bat
+      const recentAtBat = ongoingAtBats[ongoingAtBats.length - 1];
+      currentBatter = recentAtBat.atBat?.batterName || "Unknown";
+    } else {
+      // Fallback to lineup logic only if no ongoing at-bats
+      if (isTeamBatting && lineup?.team?.battingOrder && lineup.team.battingOrder.length > 0) {
+        const batterIdOrName = lineup.team.battingOrder[0];
+        const player = players?.find(p => p.id === batterIdOrName);
+        currentBatter = player?.playerName || batterIdOrName || "Unknown";
+      } else if (!isTeamBatting && lineup?.opponent?.battingOrder && lineup.opponent.battingOrder.length > 0) {
+        currentBatter = lineup.opponent.battingOrder[0] || "Unknown";
+      }
     }
 
     // Get current pitcher - use shared pitcher state for opponent pitcher
