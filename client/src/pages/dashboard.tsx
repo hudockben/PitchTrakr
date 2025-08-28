@@ -59,10 +59,11 @@ export default function Dashboard() {
   });
 
   // Get pitches for current game to calculate batter stats - must be called unconditionally
-  const { data: gamePitches } = useQuery<any[]>({
+  const { data: gamePitches, refetch: refetchPitches } = useQuery<any[]>({
     queryKey: ["/api/games", liveGames?.[0]?.id, "pitches"],
     enabled: !!liveGames?.[0]?.id,
     retry: false,
+    refetchInterval: 2000, // Refetch every 2 seconds to get latest data
   });
 
   if (isLoading) {
@@ -122,7 +123,9 @@ export default function Dashboard() {
       // Use the batter name from the most recent ongoing at-bat
       const recentAtBat = ongoingAtBats[ongoingAtBats.length - 1];
       currentBatter = recentAtBat.atBat?.batterName || "Unknown";
+      console.log("Dashboard: Found ongoing at-bat, batter:", currentBatter);
     } else {
+      console.log("Dashboard: No ongoing at-bats found, using fallback");
       // Fallback to lineup logic only if no ongoing at-bats
       if (isTeamBatting && lineup?.team?.battingOrder && lineup.team.battingOrder.length > 0) {
         const batterIdOrName = lineup.team.battingOrder[0];
