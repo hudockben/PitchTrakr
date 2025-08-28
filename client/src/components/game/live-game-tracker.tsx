@@ -67,15 +67,11 @@ export default function LiveGameTracker({
     
     if (!currentLineup || currentLineup.length === 0) return null;
     
-    // Find the most recent at-bat for the current batting team and inning
+    // Find the most recent completed at-bat (any at-bat with pitches, regardless of inning)
     const recentAtBats = gamePitches
       .filter(pitch => {
         const atBat = pitch.atBat;
-        if (!atBat) return false;
-        
-        // Match current inning and half-inning
-        if (atBat.inning !== currentGame?.inning) return false;
-        if (atBat.halfInning !== currentGame?.halfInning) return false;
+        if (!atBat || !atBat.batterName) return false;
         
         // Check if batter is from current batting team
         const batterName = atBat.batterName;
@@ -97,7 +93,7 @@ export default function LiveGameTracker({
     const mostRecentBatterName = recentAtBats[0].atBat?.batterName;
     if (!mostRecentBatterName) return null;
     
-    // Find this batter in the current lineup
+    // Find this batter in the current lineup and advance to next batter
     let batterIndex = -1;
     if (teamBatting) {
       // For team batters, find by player name
@@ -110,7 +106,13 @@ export default function LiveGameTracker({
       batterIndex = currentLineup.findIndex((batterName: string) => batterName === mostRecentBatterName);
     }
     
-    return batterIndex >= 0 ? batterIndex : null;
+    // If found, advance to next batter in lineup
+    if (batterIndex >= 0) {
+      const nextIndex = (batterIndex + 1) % currentLineup.length;
+      return nextIndex;
+    }
+    
+    return null;
   };
   
   // Auto-detect and set batter index on page load/refresh

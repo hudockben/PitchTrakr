@@ -126,15 +126,20 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
           return pitcherName === sharedPitcherState;
         }
         
-        // Otherwise, show non-team pitcher data
-        const isTeamPitcher = players?.some(p => 
-          p.playerName === pitcherName || 
-          p.id === pitcherName ||
-          p.id === (currentGame as any).currentPitcher ||
-          p.playerName === (currentGame as any).currentPitcher
-        ) || false;
+        // Otherwise, find the most recent opponent pitcher and show only their data
+        const recentOpponentPitches = allPitches
+          .filter(p => {
+            const pName = (p.atBat as any)?.pitcherName;
+            if (!pName) return false;
+            const isTeamPitcher = players?.some(player => 
+              player.playerName === pName || player.id === pName
+            ) || false;
+            return !isTeamPitcher; // Only opponent pitchers
+          })
+          .sort((a, b) => b.pitchNumber - a.pitchNumber);
         
-        return !isTeamPitcher;
+        const mostRecentOpponentPitcher = recentOpponentPitches[0] ? (recentOpponentPitches[0].atBat as any)?.pitcherName : null;
+        return mostRecentOpponentPitcher ? pitcherName === mostRecentOpponentPitcher : false;
       } else {
         // Opponent is batting, team is pitching - show team pitcher data
         const isTeamPitcher = players?.some(p => 
@@ -198,15 +203,20 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
           return pitcherName === sharedPitcherState;
         }
         
-        // Otherwise, show non-team pitcher data
-        const isTeamPitcher = players?.some(p => 
-          p.playerName === pitcherName || 
-          p.id === pitcherName ||
-          p.id === (currentGame as any).currentPitcher ||
-          p.playerName === (currentGame as any).currentPitcher
-        ) || false;
+        // Otherwise, find the most recent opponent pitcher and show only their data
+        const recentOpponentPitches = allPitches
+          .filter(p => {
+            const pName = (p.atBat as any)?.pitcherName;
+            if (!pName) return false;
+            const isTeamPitcher = players?.some(player => 
+              player.playerName === pName || player.id === pName
+            ) || false;
+            return !isTeamPitcher; // Only opponent pitchers
+          })
+          .sort((a, b) => b.pitchNumber - a.pitchNumber);
         
-        return !isTeamPitcher;
+        const mostRecentOpponentPitcher = recentOpponentPitches[0] ? (recentOpponentPitches[0].atBat as any)?.pitcherName : null;
+        return mostRecentOpponentPitcher ? pitcherName === mostRecentOpponentPitcher : false;
       } else {
         // Opponent is batting, team is pitching - show team pitcher data
         const isTeamPitcher = players?.some(p => 
