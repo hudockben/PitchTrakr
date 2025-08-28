@@ -52,45 +52,18 @@ export default function LiveGameTracker({
     refetchInterval: 2000, // Auto-refresh every 2 seconds for testing
   });
 
-  // Calculate current batter index using useMemo to ensure proper data dependencies
-  const currentBatterIndex = useMemo(() => {
-    if (!currentGame || !gamePitches || !gameLineup) {
-      console.log("Missing data for batter calculation:", { currentGame: !!currentGame, gamePitches: !!gamePitches, gameLineup: !!gameLineup });
-      return 0;
-    }
-    
-    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
-    console.log("Team batting:", isTeamBatting, "HalfInning:", currentGame.halfInning, "HomeTeam:", currentGame.homeTeam);
-    
-    // Count completed at-bats for the currently batting team
-    const completedAtBats = gamePitches.filter((pitch: any) => {
-      if (!pitch.atBat?.result) return false; // Only completed at-bats
-      
-      // Team players have batterId, opponents have batterName only
-      const wasTeamAtBat = !!pitch.atBat.batterId;
-      return isTeamBatting ? wasTeamAtBat : !wasTeamAtBat;
-    });
-    
-    console.log("Completed at-bats:", completedAtBats.length);
-    
-    // Get unique at-bat count
-    const uniqueAtBats = new Set(completedAtBats.map((p: any) => p.atBatId)).size;
-    console.log("Unique at-bats:", uniqueAtBats);
-    
-    // Get lineup length
-    const lineup = isTeamBatting ? gameLineup.team?.battingOrder : gameLineup.opponent?.battingOrder;
-    if (!lineup || lineup.length === 0) {
-      console.log("No lineup available");
-      return 0;
-    }
-    
-    console.log("Lineup length:", lineup.length);
-    
-    // Next batter is based on completed at-bats
-    const batterIndex = uniqueAtBats % lineup.length;
-    console.log("Calculated batter index:", batterIndex);
-    return batterIndex;
-  }, [currentGame, gamePitches, gameLineup]);
+  // Simple approach: Track batter indices for each team separately
+  const [teamBatterIndex, setTeamBatterIndex] = useState(0);
+  const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
+  
+  // Determine which team is currently batting
+  const isTeamBatting = () => {
+    if (!currentGame) return false;
+    return currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
+  };
+  
+  // Get current batter index based on which team is batting
+  const currentBatterIndex = isTeamBatting() ? teamBatterIndex : opponentBatterIndex;
   
   // Reset pitcher if current selection is invalid (only for team pitchers)
   useEffect(() => {
@@ -231,9 +204,13 @@ export default function LiveGameTracker({
   const pitchSequences = getBatterPitchSequences(selectedBatterForSequences === "current" ? "" : selectedBatterForSequences);
   const battersWithAtBats = getBattersWithAtBats();
 
-  // Simple batter advance function - just refetch data
+  // Update batter index for the currently batting team
   const updateBatterIndex = (index: number) => {
-    // Refetch to recalculate from database
+    if (isTeamBatting()) {
+      setTeamBatterIndex(index);
+    } else {
+      setOpponentBatterIndex(index);
+    }
     refetchPitches();
   };
 
