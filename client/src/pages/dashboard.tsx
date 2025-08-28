@@ -19,6 +19,7 @@ export default function Dashboard() {
   const { selectedTeam } = useTeam();
   // Remove complex batter index state - let components calculate directly from database
   const [sharedPitcherState, setSharedPitcherState] = useState<string>("");
+  const [currentBatterName, setCurrentBatterName] = useState<string>("Current Batter");
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -108,15 +109,8 @@ export default function Dashboard() {
 
     const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
     
-    // Simple current batter lookup - just use first batter for display
-    let currentBatter = "Unknown";
-    if (isTeamBatting && lineup?.team?.battingOrder && lineup.team.battingOrder.length > 0) {
-      const batterIdOrName = lineup.team.battingOrder[0];
-      const player = players?.find(p => p.id === batterIdOrName);
-      currentBatter = player?.playerName || batterIdOrName || "Unknown";
-    } else if (!isTeamBatting && lineup?.opponent?.battingOrder && lineup.opponent.battingOrder.length > 0) {
-      currentBatter = lineup.opponent.battingOrder[0] || "Unknown";
-    }
+    // Use the current batter name from LiveGameTracker
+    let currentBatter = currentBatterName;
 
     // Get current pitcher - use shared pitcher state for opponent pitcher
     let currentPitcher = "Unknown";
@@ -212,6 +206,7 @@ export default function Dashboard() {
                 teamId={selectedTeam.id} 
                 externalPitcherState={sharedPitcherState}
                 onPitcherStateChange={setSharedPitcherState}
+                onCurrentBatterChange={setCurrentBatterName}
               />
               
               <Card>

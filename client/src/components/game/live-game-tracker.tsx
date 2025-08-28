@@ -17,12 +17,14 @@ interface LiveGameTrackerProps {
   teamId: string;
   externalPitcherState?: string;
   onPitcherStateChange?: (pitcher: string) => void;
+  onCurrentBatterChange?: (batterName: string) => void;
 }
 
 export default function LiveGameTracker({ 
   teamId, 
   externalPitcherState,
-  onPitcherStateChange
+  onPitcherStateChange,
+  onCurrentBatterChange
 }: LiveGameTrackerProps) {
   const { toast } = useToast();
   const [isPitchModalOpen, setIsPitchModalOpen] = useState(false);
@@ -278,6 +280,14 @@ export default function LiveGameTracker({
     }
   }, [externalPitcherState, currentPitcher, toast]);
 
+  // Update current batter name when it changes
+  useEffect(() => {
+    if (onCurrentBatterChange) {
+      const currentBatterName = getCurrentBatterName();
+      onCurrentBatterChange(currentBatterName);
+    }
+  }, [teamBatterIndex, opponentBatterIndex, currentGame?.halfInning, currentGame?.inning, onCurrentBatterChange]);
+
   // Handle changing opponent pitcher name
   const handleOpponentPitcherChange = () => {
     if (!newOpponentPitcherName.trim()) {
@@ -358,22 +368,6 @@ export default function LiveGameTracker({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {/* Current Matchup Scorebug */}
-          <div className="bg-gradient-to-r from-blue-600 to-green-600 text-white rounded-lg p-4 mb-4">
-            <div className="text-center">
-              <div className="text-sm font-medium opacity-90 mb-1">NOW BATTING</div>
-              <div className="text-2xl font-bold mb-2" data-testid="scorebug-current-batter">
-                {getCurrentBatterName()}
-              </div>
-              <div className="text-xs opacity-75">
-                {currentGame.halfInning === 'top' ? 'TOP' : 'BOTTOM'} {currentGame.inning}
-                {(['st', 'nd', 'rd'][currentGame.inning - 1] || 'th')}
-                {' • '}
-                {isTeamBatting() ? 'Home Team Batting' : 'Visiting Team Batting'}
-              </div>
-            </div>
-          </div>
-
           {/* Interactive Strike Zone & Pitch Logging */}
           <InteractiveStrikeZone
             gameId={currentGame.id}
