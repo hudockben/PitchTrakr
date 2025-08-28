@@ -431,6 +431,7 @@ export default function PitchLoggingModal({
       }
       
       // **BASE RUNNER LOGIC** - Handle base running for all at-bat ending results
+      console.log("Base runner check:", autoResult, "included?", atBatEndingResults.includes(autoResult), "teamsSwitched?", teamsSwitched);
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         if (!teamsSwitched) {
           // Get current base state
