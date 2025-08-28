@@ -64,6 +64,19 @@ export default function Dashboard() {
     enabled: !!liveGames?.[0]?.id,
     retry: false,
     refetchInterval: 2000, // Refetch every 2 seconds to get latest data
+    queryFn: async () => {
+      // Add cache-busting parameter to force fresh data
+      const response = await fetch(`/api/games/${liveGames?.[0]?.id}/pitches?t=${Date.now()}`, {
+        headers: {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+        },
+      });
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+      return response.json();
+    },
   });
 
   if (isLoading) {
@@ -109,24 +122,35 @@ export default function Dashboard() {
 
     const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
     
-    // Get actual current batter from ongoing at-bats
+    // Get actual current batter - check all pitches from current inning/half for the latest batter
     let currentBatter = "Unknown";
     
-    // Find the most recent ongoing at-bat to get the real current batter
-    const ongoingAtBats = gamePitches?.filter((pitch: any) => 
-      pitch.atBat?.inning === currentGame.inning &&
-      pitch.atBat?.halfInning === currentGame.halfInning &&
-      (!pitch.atBat?.result || pitch.atBat?.result === "")
-    ) || [];
-    
-    if (ongoingAtBats.length > 0) {
-      // Use the batter name from the most recent ongoing at-bat
-      const recentAtBat = ongoingAtBats[ongoingAtBats.length - 1];
-      currentBatter = recentAtBat.atBat?.batterName || "Unknown";
-      console.log("Dashboard: Found ongoing at-bat, batter:", currentBatter);
+    if (gamePitches && gamePitches.length > 0) {
+      // Look for ANY pitch from the current inning/half-inning to get the current batter
+      const currentInningPitches = gamePitches.filter((pitch: any) => 
+        pitch.atBat?.inning === currentGame.inning &&
+        pitch.atBat?.halfInning === currentGame.halfInning
+      );
+      
+      if (currentInningPitches.length > 0) {
+        // Use the batter from the most recent pitch in this inning/half
+        const mostRecentPitch = currentInningPitches[currentInningPitches.length - 1];
+        currentBatter = mostRecentPitch.atBat?.batterName || "Unknown";
+        console.log("Dashboard: Found current inning pitch, batter:", currentBatter, "from", currentInningPitches.length, "pitches");
+      } else {
+        console.log("Dashboard: No pitches in current inning, using fallback");
+        // Fallback to lineup logic
+        if (isTeamBatting && lineup?.team?.battingOrder && lineup.team.battingOrder.length > 0) {
+          const batterIdOrName = lineup.team.battingOrder[0];
+          const player = players?.find(p => p.id === batterIdOrName);
+          currentBatter = player?.playerName || batterIdOrName || "Unknown";
+        } else if (!isTeamBatting && lineup?.opponent?.battingOrder && lineup.opponent.battingOrder.length > 0) {
+          currentBatter = lineup.opponent.battingOrder[0] || "Unknown";
+        }
+      }
     } else {
-      console.log("Dashboard: No ongoing at-bats found, using fallback");
-      // Fallback to lineup logic only if no ongoing at-bats
+      console.log("Dashboard: No gamePitches data available, using fallback");
+      // Fallback when no pitch data
       if (isTeamBatting && lineup?.team?.battingOrder && lineup.team.battingOrder.length > 0) {
         const batterIdOrName = lineup.team.battingOrder[0];
         const player = players?.find(p => p.id === batterIdOrName);
