@@ -237,12 +237,22 @@ export default function LiveGameTracker({
 
   // Auto-advance batter when half-inning changes (new side batting)
   useEffect(() => {
-    if (currentGame?.halfInning) {
-      // Don't reset batter index - lineup should continue from where it left off
-      // Each team maintains their position in the batting order between innings
-      // Don't reset pitcher here - let the pitcher effect handle it
+    if (currentGame?.halfInning && gameLineup) {
+      // When inning changes, advance to NEXT batter for the now-batting team
+      // Last batter got out, so advance to next in lineup
+      const teamBatting = isTeamBatting();
+      
+      if (teamBatting && gameLineup.team?.battingOrder) {
+        const nextIndex = (teamBatterIndex + 1) % gameLineup.team.battingOrder.length;
+        console.log("DEBUG: New inning - advancing team from", teamBatterIndex, "to", nextIndex);
+        setTeamBatterIndex(nextIndex);
+      } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
+        const nextIndex = (opponentBatterIndex + 1) % gameLineup.opponent.battingOrder.length;
+        console.log("DEBUG: New inning - advancing opponent from", opponentBatterIndex, "to", nextIndex);
+        setOpponentBatterIndex(nextIndex);
+      }
     }
-  }, [currentGame?.halfInning]);
+  }, [currentGame?.halfInning, gameLineup]);
 
   // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
