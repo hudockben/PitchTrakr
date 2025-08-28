@@ -217,8 +217,18 @@ export default function LiveGameTracker({
     if (currentGame && gameLineup) {
       const gameKey = `${currentGame.inning}-${currentGame.halfInning}-${currentGame.outs}`;
       
-      // If outs reset to 0 and inning/half changed, advance batter
-      if (gameKey !== lastGameUpdate && currentGame.outs === 0 && lastGameUpdate !== "") {
+      // Only advance batter if:
+      // 1. This isn't the first game load (lastGameUpdate exists)
+      // 2. The game state changed from previous 
+      // 3. Outs reset to 0 (indicating inning change)
+      // 4. This isn't the very first inning (inning > 1 OR halfInning !== 'top')
+      const isFirstInning = currentGame.inning === 1 && currentGame.halfInning === 'top';
+      
+      if (gameKey !== lastGameUpdate && 
+          currentGame.outs === 0 && 
+          lastGameUpdate !== "" &&
+          !isFirstInning) {
+        
         const teamBatting = isTeamBatting();
         
         // Advance to next batter for the team that's now batting
