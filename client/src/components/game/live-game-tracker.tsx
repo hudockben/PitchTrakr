@@ -94,8 +94,8 @@ export default function LiveGameTracker({
     if (!currentGame || !gameLineup) return "Unknown";
     
     // First try to get actual current batter from pitch data
-    if (allPitches && allPitches.length > 0) {
-      const currentInningPitches = allPitches.filter((pitch: any) => 
+    if (gamePitches && gamePitches.length > 0) {
+      const currentInningPitches = gamePitches.filter((pitch: any) => 
         pitch.atBat?.inning === currentGame.inning &&
         pitch.atBat?.halfInning === currentGame.halfInning
       );
@@ -144,7 +144,7 @@ export default function LiveGameTracker({
     const teamBatting = isTeamBatting();
     
     if (teamBatting && gameLineup.team?.battingOrder) {
-      const batterIndex = gameLineup.team.battingOrder.findIndex(batterIdOrName => {
+      const batterIndex = gameLineup.team.battingOrder.findIndex((batterIdOrName: any) => {
         const player = players?.find(p => p.id === batterIdOrName);
         return (player?.playerName || batterIdOrName) === batterName;
       });
@@ -153,7 +153,7 @@ export default function LiveGameTracker({
         setTeamBatterIndex(batterIndex);
       }
     } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
-      const batterIndex = gameLineup.opponent.battingOrder.findIndex(name => name === batterName);
+      const batterIndex = gameLineup.opponent.battingOrder.findIndex((name: any) => name === batterName);
       
       if (batterIndex >= 0 && batterIndex !== opponentBatterIndex) {
         setOpponentBatterIndex(batterIndex);

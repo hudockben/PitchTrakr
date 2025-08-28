@@ -142,15 +142,12 @@ export default function Dashboard() {
           // Use batter from most recent ongoing at-bat (current batter)
           const currentAtBat = ongoingAtBats[ongoingAtBats.length - 1];
           currentBatter = currentAtBat.atBat?.batterName || "Unknown";
-          console.log("Dashboard: Found ongoing at-bat, current batter:", currentBatter);
         } else {
           // Fallback to most recent pitch if no ongoing at-bats
           const mostRecentPitch = currentInningPitches[currentInningPitches.length - 1];
           currentBatter = mostRecentPitch.atBat?.batterName || "Unknown";
-          console.log("Dashboard: No ongoing at-bats, using most recent:", currentBatter);
         }
       } else {
-        console.log("Dashboard: No pitches in current inning, using fallback");
         // Fallback to lineup logic
         if (isTeamBatting && lineup?.team?.battingOrder && lineup.team.battingOrder.length > 0) {
           const batterIdOrName = lineup.team.battingOrder[0];
@@ -161,7 +158,6 @@ export default function Dashboard() {
         }
       }
     } else {
-      console.log("Dashboard: No gamePitches data available, using fallback");
       // Fallback when no pitch data
       if (isTeamBatting && lineup?.team?.battingOrder && lineup.team.battingOrder.length > 0) {
         const batterIdOrName = lineup.team.battingOrder[0];
