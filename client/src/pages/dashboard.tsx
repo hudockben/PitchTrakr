@@ -133,10 +133,22 @@ export default function Dashboard() {
       );
       
       if (currentInningPitches.length > 0) {
-        // Use the batter from the most recent pitch in this inning/half
-        const mostRecentPitch = currentInningPitches[currentInningPitches.length - 1];
-        currentBatter = mostRecentPitch.atBat?.batterName || "Unknown";
-        console.log("Dashboard: Found current inning pitch, batter:", currentBatter, "from", currentInningPitches.length, "pitches");
+        // Look for any ongoing (incomplete) at-bats first, then fall back to most recent
+        const ongoingAtBats = currentInningPitches.filter((pitch: any) => 
+          !pitch.atBat?.result || pitch.atBat?.result === ""
+        );
+        
+        if (ongoingAtBats.length > 0) {
+          // Use batter from most recent ongoing at-bat (current batter)
+          const currentAtBat = ongoingAtBats[ongoingAtBats.length - 1];
+          currentBatter = currentAtBat.atBat?.batterName || "Unknown";
+          console.log("Dashboard: Found ongoing at-bat, current batter:", currentBatter);
+        } else {
+          // Fallback to most recent pitch if no ongoing at-bats
+          const mostRecentPitch = currentInningPitches[currentInningPitches.length - 1];
+          currentBatter = mostRecentPitch.atBat?.batterName || "Unknown";
+          console.log("Dashboard: No ongoing at-bats, using most recent:", currentBatter);
+        }
       } else {
         console.log("Dashboard: No pitches in current inning, using fallback");
         // Fallback to lineup logic
