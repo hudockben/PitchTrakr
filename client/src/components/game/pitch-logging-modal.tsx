@@ -447,58 +447,59 @@ export default function PitchLoggingModal({
             : getCurrentBattingLineup()[currentBatterIndex] || "Unknown";
 
           if (autoResult === "walk" || autoResult === "hit_by_pitch") {
-            // Walk/HBP: Batter to first, force advance only forced runners
-            newFirst = currentBatterName;
-            if (currentFirst) {
-              // Runner on first is forced to advance to second
+            // Walk: Batter gets first, only forced advances happen
+            if (currentFirst && currentSecond && currentThird) {
+              // Bases loaded: everyone advances, runner from third scores
+              newFirst = currentBatterName;
               newSecond = currentFirst;
-              if (currentSecond) {
-                // Runner on second is forced to advance to third
-                newThird = currentSecond;
-                if (currentThird) {
-                  // Runner on third is forced home and scores
-                  runsScored = 1;
-                }
-              }
-              // If no runner on second, third base stays the same
+              newThird = currentSecond;
+              runsScored = 1; // Runner from third scores
+            } else if (currentFirst && currentSecond) {
+              // First and second occupied: force advance to second and third
+              newFirst = currentBatterName;
+              newSecond = currentFirst;
+              newThird = currentSecond;
+            } else if (currentFirst) {
+              // Only first occupied: force advance to second
+              newFirst = currentBatterName;
+              newSecond = currentFirst;
+              newThird = currentThird; // Third stays the same
             } else {
-              // No runner on first, so no forced advances - bases stay the same
+              // No one on first: batter takes first, no other movement
+              newFirst = currentBatterName;
               newSecond = currentSecond;
               newThird = currentThird;
             }
           } else if (autoResult === "single") {
-            // Single: Batter to first, advance all runners one base
+            // Single: Everyone advances one base
             newFirst = currentBatterName;
             newSecond = currentFirst;
             newThird = currentSecond;
-            // Runner from third scores
             if (currentThird) runsScored = 1;
           } else if (autoResult === "double") {
-            // Double: Batter to second, advance all runners two bases
+            // Double: Everyone advances two bases
+            newFirst = null;
             newSecond = currentBatterName;
             newThird = currentFirst;
-            // Runners from second and third score
             if (currentSecond) runsScored++;
             if (currentThird) runsScored++;
           } else if (autoResult === "triple") {
-            // Triple: Batter to third, all runners score, bases clear except third
+            // Triple: Everyone scores except batter who goes to third
             newFirst = null;
             newSecond = null;
             newThird = currentBatterName;
-            // All base runners score
             if (currentFirst) runsScored++;
             if (currentSecond) runsScored++;
             if (currentThird) runsScored++;
           } else if (autoResult === "homerun") {
-            // Home run: Batter and all runners score, bases empty
+            // Home run: Everyone scores, bases empty
+            newFirst = null;
+            newSecond = null;
+            newThird = null;
             runsScored = 1; // Batter scores
             if (currentFirst) runsScored++;
             if (currentSecond) runsScored++;
             if (currentThird) runsScored++;
-            // All bases clear
-            newFirst = null;
-            newSecond = null;
-            newThird = null;
           } else if (outResults.includes(autoResult)) {
             // Outs: Batter is out, runners generally stay put
             // For flyouts, groundouts, strikeouts - runners normally stay on base
