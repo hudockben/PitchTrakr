@@ -176,7 +176,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         practiceSessionId
       };
       
+      console.log('Creating practice at-bat with data:', practiceAtBatData);
       const practiceAtBat = await storage.createPracticeAtBat(practiceAtBatData);
+      console.log('Created practice at-bat:', practiceAtBat);
       res.json(practiceAtBat);
     } catch (error) {
       console.error("Error creating practice at-bat:", error);
