@@ -90,32 +90,17 @@ export default function LiveGameTracker({
 
   // Get current batter name - use useMemo to ensure re-rendering when indices change
   const getCurrentBatterName = useMemo(() => {
-    if (!currentGame || !gameLineup) {
-      console.log("DEBUG: Missing data for getCurrentBatterName", { currentGame: !!currentGame, gameLineup: !!gameLineup });
-      return "Unknown";
-    }
+    if (!currentGame || !gameLineup) return "Unknown";
     
     const teamBatting = isTeamBatting();
     const currentIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
     
-    console.log("DEBUG: getCurrentBatterName", {
-      teamBatting,
-      teamBatterIndex,
-      opponentBatterIndex,
-      currentIndex,
-      halfInning: currentGame.halfInning
-    });
-    
     if (teamBatting && gameLineup.team?.battingOrder) {
       const batterIdOrName = gameLineup.team.battingOrder[currentIndex];
       const player = players?.find(p => p.id === batterIdOrName);
-      const name = player?.playerName || batterIdOrName || "Unknown";
-      console.log("DEBUG: Team batter name:", name, "at index", currentIndex);
-      return name;
+      return player?.playerName || batterIdOrName || "Unknown";
     } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
-      const name = gameLineup.opponent.battingOrder[currentIndex] || "Unknown";
-      console.log("DEBUG: Opponent batter name:", name, "at index", currentIndex);
-      return name;
+      return gameLineup.opponent.battingOrder[currentIndex] || "Unknown";
     }
     
     return "Unknown";
@@ -217,52 +202,38 @@ export default function LiveGameTracker({
 
   // Update batter index for the currently batting team
   const updateBatterIndex = (index: number) => {
-    console.log("DEBUG: updateBatterIndex called", {
-      index,
-      teamBatting: isTeamBatting(),
-      currentTeamIndex: teamBatterIndex,
-      currentOpponentIndex: opponentBatterIndex,
-      halfInning: currentGame?.halfInning
-    });
-    
     if (isTeamBatting()) {
-      console.log("DEBUG: Setting team batter index to", index);
       setTeamBatterIndex(index);
     } else {
-      console.log("DEBUG: Setting opponent batter index to", index);
       setOpponentBatterIndex(index);
     }
     refetchPitches();
   };
 
-  // Track previous half inning to detect changes
-  const [prevHalfInning, setPrevHalfInning] = useState<string | null>(null);
+  // Track game changes to advance batter on inning switch
+  const [lastGameUpdate, setLastGameUpdate] = useState<string>("");
   
-  // Auto-advance batter when half-inning changes (new side batting)
   useEffect(() => {
-    if (currentGame?.halfInning && gameLineup && prevHalfInning !== null && prevHalfInning !== currentGame.halfInning) {
-      console.log("DEBUG: Half inning changed from", prevHalfInning, "to", currentGame.halfInning);
+    if (currentGame && gameLineup) {
+      const gameKey = `${currentGame.inning}-${currentGame.halfInning}-${currentGame.outs}`;
       
-      // When inning changes, advance to NEXT batter for the now-batting team
-      // Last batter got out, so advance to next in lineup
-      const teamBatting = isTeamBatting();
-      
-      if (teamBatting && gameLineup.team?.battingOrder) {
-        const nextIndex = (teamBatterIndex + 1) % gameLineup.team.battingOrder.length;
-        console.log("DEBUG: New inning - advancing team from", teamBatterIndex, "to", nextIndex);
-        setTeamBatterIndex(nextIndex);
-      } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
-        const nextIndex = (opponentBatterIndex + 1) % gameLineup.opponent.battingOrder.length;
-        console.log("DEBUG: New inning - advancing opponent from", opponentBatterIndex, "to", nextIndex);
-        setOpponentBatterIndex(nextIndex);
+      // If outs reset to 0 and inning/half changed, advance batter
+      if (gameKey !== lastGameUpdate && currentGame.outs === 0 && lastGameUpdate !== "") {
+        const teamBatting = isTeamBatting();
+        
+        // Advance to next batter for the team that's now batting
+        if (teamBatting && gameLineup.team?.battingOrder) {
+          const nextIndex = (teamBatterIndex + 1) % gameLineup.team.battingOrder.length;
+          setTeamBatterIndex(nextIndex);
+        } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
+          const nextIndex = (opponentBatterIndex + 1) % gameLineup.opponent.battingOrder.length;
+          setOpponentBatterIndex(nextIndex);
+        }
       }
+      
+      setLastGameUpdate(gameKey);
     }
-    
-    // Update previous half inning
-    if (currentGame?.halfInning) {
-      setPrevHalfInning(currentGame.halfInning);
-    }
-  }, [currentGame?.halfInning, gameLineup, teamBatterIndex, opponentBatterIndex]);
+  }, [currentGame?.inning, currentGame?.halfInning, currentGame?.outs, gameLineup]);
 
   // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
