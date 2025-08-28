@@ -90,17 +90,32 @@ export default function LiveGameTracker({
 
   // Get current batter name - use useMemo to ensure re-rendering when indices change
   const getCurrentBatterName = useMemo(() => {
-    if (!currentGame || !gameLineup) return "Unknown";
+    if (!currentGame || !gameLineup) {
+      console.log("DEBUG: Missing data for getCurrentBatterName", { currentGame: !!currentGame, gameLineup: !!gameLineup });
+      return "Unknown";
+    }
     
     const teamBatting = isTeamBatting();
     const currentIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
     
+    console.log("DEBUG: getCurrentBatterName", {
+      teamBatting,
+      teamBatterIndex,
+      opponentBatterIndex,
+      currentIndex,
+      halfInning: currentGame.halfInning
+    });
+    
     if (teamBatting && gameLineup.team?.battingOrder) {
       const batterIdOrName = gameLineup.team.battingOrder[currentIndex];
       const player = players?.find(p => p.id === batterIdOrName);
-      return player?.playerName || batterIdOrName || "Unknown";
+      const name = player?.playerName || batterIdOrName || "Unknown";
+      console.log("DEBUG: Team batter name:", name, "at index", currentIndex);
+      return name;
     } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
-      return gameLineup.opponent.battingOrder[currentIndex] || "Unknown";
+      const name = gameLineup.opponent.battingOrder[currentIndex] || "Unknown";
+      console.log("DEBUG: Opponent batter name:", name, "at index", currentIndex);
+      return name;
     }
     
     return "Unknown";
@@ -202,9 +217,19 @@ export default function LiveGameTracker({
 
   // Update batter index for the currently batting team
   const updateBatterIndex = (index: number) => {
+    console.log("DEBUG: updateBatterIndex called", {
+      index,
+      teamBatting: isTeamBatting(),
+      currentTeamIndex: teamBatterIndex,
+      currentOpponentIndex: opponentBatterIndex,
+      halfInning: currentGame?.halfInning
+    });
+    
     if (isTeamBatting()) {
+      console.log("DEBUG: Setting team batter index to", index);
       setTeamBatterIndex(index);
     } else {
+      console.log("DEBUG: Setting opponent batter index to", index);
       setOpponentBatterIndex(index);
     }
     refetchPitches();
