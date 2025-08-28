@@ -145,15 +145,8 @@ export default function PitchLoggingModal({
     if (recentPitches.length > 0) {
       const currentAtBat = recentPitches[0].atBat;
       
-      // Debug logging
-      console.log("Current at-bat data:", currentAtBat);
-      console.log("Balls:", currentAtBat.balls, "Strikes:", currentAtBat.strikes);
-      
-      // If this at-bat has a result (walk, strikeout, etc.), start fresh count
-      if (currentAtBat.result) {
-        return { balls: 0, strikes: 0 };
-      }
-      
+      // Always return the actual count from the at-bat record
+      // This will show the final count (e.g., 0-3 for strikeout) until batter advances
       return { 
         balls: currentAtBat.balls || 0, 
         strikes: currentAtBat.strikes || 0 

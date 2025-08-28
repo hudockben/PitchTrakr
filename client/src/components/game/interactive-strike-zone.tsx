@@ -158,11 +158,8 @@ export default function InteractiveStrikeZone({
     if (recentPitches.length > 0) {
       const currentAtBat = recentPitches[0].atBat as any;
       
-      // If this at-bat has a result (walk, strikeout, etc.), start fresh count
-      if (currentAtBat.result) {
-        return { balls: 0, strikes: 0 };
-      }
-      
+      // Always return the actual count from the at-bat record
+      // This will show the final count (e.g., 0-3 for strikeout) until batter advances
       return { 
         balls: currentAtBat.balls || 0, 
         strikes: currentAtBat.strikes || 0 
@@ -460,10 +457,6 @@ export default function InteractiveStrikeZone({
       if (autoResult && autoResult !== "") {
         atBatUpdates.result = autoResult;
       }
-      
-      // Debug logging
-      console.log("Sending at-bat update:", atBatUpdates);
-      console.log("At-bat ID:", atBat.id);
       
       await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, atBatUpdates);
       

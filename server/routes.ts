@@ -868,10 +868,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/at-bats/:id', isAuthenticated, async (req, res) => {
     try {
       const updates = req.body;
-      console.log("Received at-bat update for ID:", req.params.id);
-      console.log("Updates:", updates);
       const atBat = await storage.updateAtBat(req.params.id, updates);
-      console.log("Updated at-bat result:", atBat);
       res.json(atBat);
     } catch (error) {
       console.error("Error updating at-bat:", error);
