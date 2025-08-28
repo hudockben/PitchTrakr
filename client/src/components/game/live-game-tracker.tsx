@@ -56,6 +56,15 @@ export default function LiveGameTracker({
   const [teamBatterIndex, setTeamBatterIndex] = useState(0);
   const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
   
+  // DEBUG: Log whenever batter indices change
+  useEffect(() => {
+    console.log("TEAM BATTER INDEX CHANGED:", teamBatterIndex);
+  }, [teamBatterIndex]);
+  
+  useEffect(() => {
+    console.log("OPPONENT BATTER INDEX CHANGED:", opponentBatterIndex);
+  }, [opponentBatterIndex]);
+  
   // Reset pitcher if current selection is invalid (only for team pitchers)
   useEffect(() => {
     if (currentPitcher && players && currentGame?.halfInning) {
@@ -202,6 +211,13 @@ export default function LiveGameTracker({
 
   // Update batter index for the currently batting team
   const updateBatterIndex = (index: number) => {
+    console.log("UPDATE BATTER INDEX CALLED:", { 
+      index, 
+      isTeamBatting: isTeamBatting(),
+      currentTeamIndex: teamBatterIndex,
+      currentOpponentIndex: opponentBatterIndex
+    });
+    
     if (isTeamBatting()) {
       setTeamBatterIndex(index);
     } else {
