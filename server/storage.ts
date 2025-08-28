@@ -913,6 +913,12 @@ export class DatabaseStorage implements IStorage {
         quality: practicePitches.quality,
         notes: practicePitches.notes,
         createdAt: practicePitches.createdAt,
+        practiceAtBat: {
+          batterId: practiceAtBats.batterId,
+          batterName: practiceAtBats.batterName,
+          pitcherId: practiceAtBats.pitcherId,
+          pitcherName: practiceAtBats.pitcherName,
+        },
       })
       .from(practicePitches)
       .innerJoin(practiceAtBats, eq(practicePitches.practiceAtBatId, practiceAtBats.id))
