@@ -196,7 +196,7 @@ export default function LiveGameTracker({
     return sequences;
   };
 
-  const displayedBatterName = selectedBatterForSequences === "current" ? getCurrentBatterName() : selectedBatterForSequences;
+  const displayedBatterName = selectedBatterForSequences === "current" ? getCurrentBatterName : selectedBatterForSequences;
   const pitchSequences = getBatterPitchSequences(selectedBatterForSequences === "current" ? "" : selectedBatterForSequences);
   const battersWithAtBats = getBattersWithAtBats();
 
