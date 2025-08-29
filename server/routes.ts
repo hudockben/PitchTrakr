@@ -546,18 +546,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/teams/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/teams/:id', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims?.sub || req.user.id;
+      const teamId = req.params.id;
+      
       // Check if team exists first
-      const team = await storage.getTeam(req.params.id);
+      const team = await storage.getTeam(teamId);
       if (!team) {
         return res.status(404).json({ message: "Team not found" });
       }
 
-      console.log(`Attempting to delete team: ${req.params.id} (${team.name})`);
+      // Check if user has permission to delete this team
+      // User can delete if they are the coach or have admin staff role
+      const userTeams = await storage.getTeamsByUser(userId);
+      const userTeam = userTeams.find(t => t.id === teamId);
       
-      await storage.deleteTeam(req.params.id);
-      console.log(`Successfully deleted team: ${req.params.id}`);
+      if (!userTeam) {
+        return res.status(403).json({ 
+          message: "You don't have permission to delete this team" 
+        });
+      }
+      
+      // Additional check: verify if user is coach or has admin permissions
+      const isCoach = team.coachId === userId;
+      let hasAdminPermission = false;
+      
+      if (!isCoach) {
+        const teamStaffList = await storage.getTeamStaff(teamId);
+        const userStaffRole = teamStaffList.find(staff => staff.userId === userId);
+        hasAdminPermission = userStaffRole?.permissions === 'admin';
+      }
+      
+      if (!isCoach && !hasAdminPermission) {
+        return res.status(403).json({ 
+          message: "Only team coaches or admins can delete teams" 
+        });
+      }
+
+      console.log(`User ${userId} attempting to delete team: ${teamId} (${team.name})`);
+      console.log(`User permission: ${isCoach ? 'coach' : 'admin staff'}`);
+      
+      await storage.deleteTeam(teamId);
+      console.log(`Successfully deleted team: ${teamId}`);
       
       res.json({ message: "Team deleted successfully" });
     } catch (error: any) {

@@ -237,63 +237,86 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteTeam(id: string): Promise<void> {
-    // Delete in the correct order to handle foreign key constraints
-    
-    // First delete practice pitches (references practice at-bats)
-    const practiceAtBatsForTeam = await db.select({ id: practiceAtBats.id })
-      .from(practiceAtBats)
-      .innerJoin(practiceSessions, eq(practiceAtBats.practiceSessionId, practiceSessions.id))
-      .where(eq(practiceSessions.teamId, id));
-    
-    for (const practiceAtBat of practiceAtBatsForTeam) {
-      await db.delete(practicePitches).where(eq(practicePitches.practiceAtBatId, practiceAtBat.id));
+    try {
+      console.log(`Starting team deletion process for team ID: ${id}`);
+      
+      // Delete in the correct order to handle foreign key constraints
+      
+      // First delete practice pitches (references practice at-bats)
+      console.log(`Deleting practice pitches for team ${id}...`);
+      const practiceAtBatsForTeam = await db.select({ id: practiceAtBats.id })
+        .from(practiceAtBats)
+        .innerJoin(practiceSessions, eq(practiceAtBats.practiceSessionId, practiceSessions.id))
+        .where(eq(practiceSessions.teamId, id));
+      
+      for (const practiceAtBat of practiceAtBatsForTeam) {
+        await db.delete(practicePitches).where(eq(practicePitches.practiceAtBatId, practiceAtBat.id));
+      }
+      console.log(`Deleted practice pitches for ${practiceAtBatsForTeam.length} practice at-bats`);
+      
+      // Delete practice at-bats (references practice sessions)
+      console.log(`Deleting practice at-bats for team ${id}...`);
+      const practiceSessionsForTeam = await db.select({ id: practiceSessions.id })
+        .from(practiceSessions)
+        .where(eq(practiceSessions.teamId, id));
+      
+      for (const session of practiceSessionsForTeam) {
+        await db.delete(practiceAtBats).where(eq(practiceAtBats.practiceSessionId, session.id));
+      }
+      console.log(`Deleted practice at-bats for ${practiceSessionsForTeam.length} practice sessions`);
+      
+      // Delete practice sessions
+      console.log(`Deleting practice sessions for team ${id}...`);
+      await db.delete(practiceSessions).where(eq(practiceSessions.teamId, id));
+      
+      // Delete pitches (references at-bats)
+      console.log(`Deleting pitches for team ${id}...`);
+      const atBatsForTeam = await db.select({ id: atBats.id })
+        .from(atBats)
+        .innerJoin(games, eq(atBats.gameId, games.id))
+        .where(eq(games.teamId, id));
+      
+      for (const atBat of atBatsForTeam) {
+        await db.delete(pitches).where(eq(pitches.atBatId, atBat.id));
+      }
+      console.log(`Deleted pitches for ${atBatsForTeam.length} at-bats`);
+      
+      // Delete at-bats (references games)
+      console.log(`Deleting at-bats for team ${id}...`);
+      const gamesForTeam = await db.select({ id: games.id })
+        .from(games)
+        .where(eq(games.teamId, id));
+      
+      for (const game of gamesForTeam) {
+        await db.delete(atBats).where(eq(atBats.gameId, game.id));
+      }
+      console.log(`Deleted at-bats for ${gamesForTeam.length} games`);
+      
+      // Delete team staff
+      console.log(`Deleting team staff for team ${id}...`);
+      await db.delete(teamStaff).where(eq(teamStaff.teamId, id));
+      
+      // Delete staff invitations
+      console.log(`Deleting staff invitations for team ${id}...`);
+      await db.delete(staffInvitations).where(eq(staffInvitations.teamId, id));
+      
+      // Delete team players
+      console.log(`Deleting team players for team ${id}...`);
+      await db.delete(teamPlayers).where(eq(teamPlayers.teamId, id));
+      
+      // Delete games for the team
+      console.log(`Deleting games for team ${id}...`);
+      await db.delete(games).where(eq(games.teamId, id));
+      
+      // Finally delete the team itself
+      console.log(`Deleting team record for team ${id}...`);
+      await db.delete(teams).where(eq(teams.id, id));
+      
+      console.log(`Successfully completed team deletion for team ID: ${id}`);
+    } catch (error) {
+      console.error(`Error during team deletion for team ${id}:`, error);
+      throw error;
     }
-    
-    // Delete practice at-bats (references practice sessions)
-    const practiceSessionsForTeam = await db.select({ id: practiceSessions.id })
-      .from(practiceSessions)
-      .where(eq(practiceSessions.teamId, id));
-    
-    for (const session of practiceSessionsForTeam) {
-      await db.delete(practiceAtBats).where(eq(practiceAtBats.practiceSessionId, session.id));
-    }
-    
-    // Delete practice sessions
-    await db.delete(practiceSessions).where(eq(practiceSessions.teamId, id));
-    
-    // Delete pitches (references at-bats)
-    const atBatsForTeam = await db.select({ id: atBats.id })
-      .from(atBats)
-      .innerJoin(games, eq(atBats.gameId, games.id))
-      .where(eq(games.teamId, id));
-    
-    for (const atBat of atBatsForTeam) {
-      await db.delete(pitches).where(eq(pitches.atBatId, atBat.id));
-    }
-    
-    // Delete at-bats (references games)
-    const gamesForTeam = await db.select({ id: games.id })
-      .from(games)
-      .where(eq(games.teamId, id));
-    
-    for (const game of gamesForTeam) {
-      await db.delete(atBats).where(eq(atBats.gameId, game.id));
-    }
-    
-    // Delete team staff
-    await db.delete(teamStaff).where(eq(teamStaff.teamId, id));
-    
-    // Delete staff invitations
-    await db.delete(staffInvitations).where(eq(staffInvitations.teamId, id));
-    
-    // Delete team players
-    await db.delete(teamPlayers).where(eq(teamPlayers.teamId, id));
-    
-    // Delete games for the team
-    await db.delete(games).where(eq(games.teamId, id));
-    
-    // Finally delete the team itself
-    await db.delete(teams).where(eq(teams.id, id));
   }
 
   async addPlayerToTeam(teamPlayer: InsertTeamPlayer): Promise<TeamPlayer> {

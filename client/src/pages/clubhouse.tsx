@@ -223,7 +223,7 @@ export default function Clubhouse() {
         setSelectedTeam(null);
       }
     },
-    onError: (error) => {
+    onError: (error: any) => {
       if (isUnauthorizedError(error)) {
         toast({
           title: "Unauthorized",
@@ -235,9 +235,10 @@ export default function Clubhouse() {
         }, 500);
         return;
       }
+      console.error("Team deletion error:", error);
       toast({
         title: "Error",
-        description: "Failed to delete team",
+        description: error?.message || "Failed to delete team",
         variant: "destructive",
       });
     },
