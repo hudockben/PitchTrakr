@@ -31,6 +31,7 @@ export default function PracticeTracker() {
     enabled: !!practiceSession?.teamId,
   });
 
+
   // Get practice pitches for real-time log
   const { data: practicePitches } = useQuery<any[]>({
     queryKey: [`/api/practice-sessions/${practiceId}/pitches`],
@@ -220,7 +221,7 @@ export default function PracticeTracker() {
                         <SelectContent>
                           {players?.map((player: any) => (
                             <SelectItem key={player.id} value={player.id}>
-                              {player.firstName} {player.lastName}
+                              {player.playerName}
                             </SelectItem>
                           ))}
                           <SelectItem value="guest-Guest Batter">Guest Batter</SelectItem>
@@ -236,7 +237,7 @@ export default function PracticeTracker() {
                         <SelectContent>
                           {players?.map((player: any) => (
                             <SelectItem key={player.id} value={player.id}>
-                              {player.firstName} {player.lastName}
+                              {player.playerName}
                             </SelectItem>
                           ))}
                           <SelectItem value="guest-Guest Pitcher">Guest Pitcher</SelectItem>
