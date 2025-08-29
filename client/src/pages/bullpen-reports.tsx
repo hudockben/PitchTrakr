@@ -195,7 +195,7 @@ export default function BullpenReports() {
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold font-mono text-blue-600" data-testid="text-strike-percentage-bullpen">
-                          {statsLoading ? "..." : `${((stats?.strikePercentage || 0) * 100).toFixed(2)}%`}
+                          {statsLoading ? "..." : `${(stats?.strikePercentage || 0).toFixed(2)}%`}
                         </div>
                         <div className="text-xs text-gray-600">Strike %</div>
                       </div>
@@ -270,7 +270,7 @@ export default function BullpenReports() {
                                 <td className="text-center py-3">{pitcherData.pitches}</td>
                                 <td className="text-center py-3">{pitcherData.strikes}</td>
                                 <td className="text-center py-3">
-                                  {((pitcherData.strikes / pitcherData.pitches) * 100).toFixed(2)}%
+                                  {(pitcherData.strikePercentage || 0).toFixed(2)}%
                                 </td>
                                 <td className="text-center py-3">
                                   {pitcherData.avgVelocity ? `${pitcherData.avgVelocity.toFixed(2)} mph` : "N/A"}
