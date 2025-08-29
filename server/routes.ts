@@ -60,6 +60,11 @@ function broadcastToTeam(teamId: string, message: any) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Root health check endpoint for deployment
+  app.get('/', (req, res) => {
+    res.status(200).json({ status: 'ok', message: 'PitchTrak API is running' });
+  });
+
   // Auth middleware
   await setupAuth(app);
 
@@ -571,13 +576,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Diagnostic endpoint to check database connectivity
-  app.get('/api/debug/db-status', isAuthenticated, async (req, res) => {
+  app.get('/api/debug/db-status', isAuthenticated, async (req: any, res) => {
     try {
-      if (!req.user?.id) {
+      const userId = req.user.claims?.sub || req.user.id;
+      if (!userId) {
         return res.status(401).json({ status: "error", error: "User not authenticated" });
       }
       
-      const teams = await storage.getTeamsByUser(req.user.id);
+      const teams = await storage.getTeamsByUser(userId);
       res.json({ 
         status: "connected",
         teamCount: teams.length,
