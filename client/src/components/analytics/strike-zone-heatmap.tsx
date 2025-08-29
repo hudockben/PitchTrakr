@@ -111,21 +111,18 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
     // Determine who's currently pitching based on batting context
     const teamBatting = isTeamBatting();
     
-    // Use a more permissive filtering logic - include all pitches if pitcher filtering fails
-    let contextualPitches = allPitches;
+    // Default to empty array to ensure we only show correct pitcher data
+    let contextualPitches: any[] = [];
     
     // Only filter if we have specific pitcher context
     if (sharedPitcherState && teamBatting) {
       // If we have a specific opponent pitcher set, filter for that
-      const filteredPitches = allPitches.filter(pitch => 
+      contextualPitches = allPitches.filter(pitch => 
         (pitch.atBat as any)?.pitcherName === sharedPitcherState
       );
-      if (filteredPitches.length > 0) {
-        contextualPitches = filteredPitches;
-      }
     } else if (players) {
-      // Only filter by team/opponent if we have pitcher names
-      const filteredPitches = allPitches.filter(pitch => {
+      // Filter by team/opponent if we have pitcher names
+      contextualPitches = allPitches.filter(pitch => {
         const pitcherName = (pitch.atBat as any)?.pitcherName;
         if (!pitcherName) return false;
         
@@ -137,10 +134,6 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
         // Show team pitchers when opponent is batting, opponent pitchers when team is batting
         return teamBatting ? !isTeamPitcher : isTeamPitcher;
       });
-      
-      if (filteredPitches.length > 0) {
-        contextualPitches = filteredPitches;
-      }
     }
 
     // Count pitches by zone

@@ -117,24 +117,24 @@ export default function LiveGameTracker({
 
   // DISABLED: Complex sync logic that was causing lineup confusion
 
-  // Get next batter name
+  // Get next batter name - ALWAYS show YOUR TEAM's next batter
   const getNextBatterName = () => {
-    if (!currentGame || !gameLineup) return "Unknown";
+    if (!currentGame || !gameLineup || !gameLineup.team?.battingOrder) return "Unknown";
     
     const teamBatting = isTeamBatting(currentGame, teamId);
-    const currentIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
     
-    if (teamBatting && gameLineup.team?.battingOrder) {
-      const nextIndex = (currentIndex + 1) % gameLineup.team.battingOrder.length;
+    if (teamBatting) {
+      // Your team is batting - show next batter in your lineup
+      const nextIndex = (teamBatterIndex + 1) % gameLineup.team.battingOrder.length;
       const batterIdOrName = gameLineup.team.battingOrder[nextIndex];
       const player = players?.find(p => p.id === batterIdOrName);
       return player?.playerName || batterIdOrName || "Unknown";
-    } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
-      const nextIndex = (currentIndex + 1) % gameLineup.opponent.battingOrder.length;
-      return gameLineup.opponent.battingOrder[nextIndex] || "Unknown";
+    } else {
+      // Opponent is batting - show current batter in your lineup (who's up next when your team bats)
+      const batterIdOrName = gameLineup.team.battingOrder[teamBatterIndex];
+      const player = players?.find(p => p.id === batterIdOrName);
+      return player?.playerName || batterIdOrName || "Unknown";
     }
-    
-    return "Unknown";
   };
 
   // Get all batters who have recorded at-bats
