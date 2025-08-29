@@ -118,6 +118,28 @@ export default function Practice() {
     },
   });
 
+  // Delete practice session mutation
+  const deletePracticeSessionMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      return apiRequest("DELETE", `/api/practice-sessions/${sessionId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "practice-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "practice-sessions", "active"] });
+      toast({
+        title: "Practice Session Deleted",
+        description: "Practice session has been deleted successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete practice session",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleCreateSession = () => {
     if (!selectedTeam?.id) return;
 
@@ -154,6 +176,12 @@ export default function Practice() {
 
   const handleEndSession = (sessionId: string) => {
     endPracticeSessionMutation.mutate(sessionId);
+  };
+
+  const handleDeleteSession = (sessionId: string) => {
+    if (confirm("Are you sure you want to delete this practice session? This action cannot be undone.")) {
+      deletePracticeSessionMutation.mutate(sessionId);
+    }
   };
 
   if (isLoading) {
@@ -355,6 +383,17 @@ export default function Practice() {
                             <i className="fas fa-stop mr-2"></i>
                             End
                           </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => handleDeleteSession(session.id)}
+                            disabled={deletePracticeSessionMutation.isPending}
+                            data-testid={`button-delete-session-${session.id}`}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <i className="fas fa-trash mr-2"></i>
+                            Delete
+                          </Button>
                         </div>
                       </CardContent>
                     </Card>
@@ -448,6 +487,17 @@ export default function Practice() {
                             <Button size="sm" variant="outline" data-testid={`button-view-details-${session.id}`}>
                               <i className="fas fa-eye mr-2"></i>
                               Details
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="outline"
+                              onClick={() => handleDeleteSession(session.id)}
+                              disabled={deletePracticeSessionMutation.isPending}
+                              data-testid={`button-delete-completed-session-${session.id}`}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <i className="fas fa-trash mr-2"></i>
+                              Delete
                             </Button>
                           </div>
                         </div>

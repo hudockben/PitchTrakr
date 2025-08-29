@@ -1275,7 +1275,7 @@ export class DatabaseStorage implements IStorage {
       const strikeCount = Number(pitcher.strikes);
       const strikePercentage = pitchCount > 0 ? (strikeCount / pitchCount) * 100 : 0;
       
-      acc[pitcher.pitcher] = {
+      acc[pitcher.pitcher || 'Unknown'] = {
         pitches: pitchCount,
         strikes: strikeCount,
         strikePercentage: strikePercentage,
