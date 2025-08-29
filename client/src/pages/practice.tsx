@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { useTeam } from "@/contexts/TeamContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import Sidebar from "@/components/layout/sidebar";
 export default function Practice() {
   const { selectedTeam } = useTeam();
   const { toast } = useToast();
+  const [location, setLocation] = useLocation();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<any>(null);
@@ -328,7 +330,7 @@ export default function Practice() {
                           <Button 
                             size="sm" 
                             className="flex-1" 
-                            onClick={() => window.location.href = `/practice/${session.id}/track`}
+                            onClick={() => setLocation(`/practice/${session.id}/track`)}
                             data-testid={`button-track-pitches-${session.id}`}
                           >
                             <i className="fas fa-crosshairs mr-2"></i>
