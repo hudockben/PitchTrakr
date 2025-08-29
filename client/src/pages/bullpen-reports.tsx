@@ -180,91 +180,59 @@ export default function BullpenReports() {
               {/* Practice Session Analytics */}
               {selectedSession && (
                 <>
-                {/* Overview Stats */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <Card>
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Total Pitches</p>
-                          <p className="text-2xl font-bold text-gray-900">
-                            {statsLoading ? "..." : stats?.totalPitches || 0}
-                          </p>
-                        </div>
-                        <i className="fas fa-baseball-ball text-blue-600 text-xl"></i>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card>
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Strike %</p>
-                          <p className="text-2xl font-bold text-gray-900">
-                            {statsLoading ? "..." : `${Math.round((stats?.strikePercentage || 0) * 100)}%`}
-                          </p>
-                        </div>
-                        <i className="fas fa-bullseye text-green-600 text-xl"></i>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card>
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Avg Velocity</p>
-                          <p className="text-2xl font-bold text-gray-900">
-                            {statsLoading ? "..." : stats?.avgVelocity ? `${Math.round(stats.avgVelocity)} mph` : "N/A"}
-                          </p>
-                        </div>
-                        <i className="fas fa-tachometer-alt text-orange-600 text-xl"></i>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  <Card>
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-gray-600">Pitchers</p>
-                          <p className="text-2xl font-bold text-gray-900">
-                            {statsLoading ? "..." : Object.keys(stats?.pitcherStats || {}).length}
-                          </p>
-                        </div>
-                        <i className="fas fa-users text-purple-600 text-xl"></i>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
-
-                {/* Pitch Type Breakdown */}
+                {/* Practice Session Summary */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <i className="fas fa-chart-pie text-blue-600"></i>
-                      Pitch Type Breakdown
-                    </CardTitle>
+                    <CardTitle>Practice Session Summary</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    {statsLoading ? (
-                      <div className="flex items-center justify-center py-8">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="text-center">
+                        <div className="text-2xl font-bold font-mono text-baseball-green-600" data-testid="text-total-pitches-bullpen">
+                          {statsLoading ? "..." : stats?.totalPitches || 0}
+                        </div>
+                        <div className="text-xs text-gray-600">Total Pitches</div>
                       </div>
-                    ) : (
-                      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                        {Object.entries(stats?.pitchTypeBreakdown || {}).map(([type, count]) => (
-                          <div key={type} className="text-center">
-                            <Badge variant="outline" className="mb-2">
-                              {formatPitchType(type)}
-                            </Badge>
-                            <p className="text-lg font-semibold">{count}</p>
-                            <p className="text-sm text-gray-600">
-                              {Math.round((count / (stats?.totalPitches || 1)) * 100)}%
-                            </p>
-                          </div>
-                        ))}
+                      <div className="text-center">
+                        <div className="text-2xl font-bold font-mono text-blue-600" data-testid="text-strike-percentage-bullpen">
+                          {statsLoading ? "..." : `${((stats?.strikePercentage || 0) * 100).toFixed(2)}%`}
+                        </div>
+                        <div className="text-xs text-gray-600">Strike %</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold font-mono text-orange-600" data-testid="text-avg-velocity-bullpen">
+                          {statsLoading ? "..." : stats?.avgVelocity ? stats.avgVelocity.toFixed(2) : "N/A"}
+                        </div>
+                        <div className="text-xs text-gray-600">Avg Velocity (mph)</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold font-mono text-purple-600" data-testid="text-pitchers-count-bullpen">
+                          {statsLoading ? "..." : Object.keys(stats?.pitcherStats || {}).length}
+                        </div>
+                        <div className="text-xs text-gray-600">Pitchers</div>
+                      </div>
+                    </div>
+                    {stats?.pitchTypeBreakdown && Object.keys(stats.pitchTypeBreakdown).length > 0 && (
+                      <div className="mt-6">
+                        <h4 className="font-semibold text-gray-900 mb-3">Pitch Mix</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                          {Object.entries(stats.pitchTypeBreakdown)
+                            .filter(([, count]) => count > 0)
+                            .map(([pitchType, count]) => {
+                              const percentage = ((count / (stats?.totalPitches || 1)) * 100).toFixed(2);
+                              return (
+                                <div key={pitchType} className="bg-white border rounded-lg p-3 shadow-sm">
+                                  <div className="text-center">
+                                    <div className="font-bold text-lg text-baseball-green-600">{percentage}%</div>
+                                    <div className="text-sm font-medium text-gray-900 mb-2">
+                                      {pitchType.charAt(0).toUpperCase() + pitchType.slice(1)}
+                                    </div>
+                                    <div className="text-xs text-gray-600">{count} pitches</div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                        </div>
                       </div>
                     )}
                   </CardContent>
@@ -302,10 +270,10 @@ export default function BullpenReports() {
                                 <td className="text-center py-3">{pitcherData.pitches}</td>
                                 <td className="text-center py-3">{pitcherData.strikes}</td>
                                 <td className="text-center py-3">
-                                  {Math.round((pitcherData.strikes / pitcherData.pitches) * 100)}%
+                                  {((pitcherData.strikes / pitcherData.pitches) * 100).toFixed(2)}%
                                 </td>
                                 <td className="text-center py-3">
-                                  {pitcherData.avgVelocity ? `${Math.round(pitcherData.avgVelocity)} mph` : "N/A"}
+                                  {pitcherData.avgVelocity ? `${pitcherData.avgVelocity.toFixed(2)} mph` : "N/A"}
                                 </td>
                               </tr>
                             ))}
