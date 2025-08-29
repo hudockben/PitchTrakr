@@ -69,6 +69,7 @@ export default function LiveGameTracker({
   // Simple approach: Track batter indices for each team separately
   const [teamBatterIndex, setTeamBatterIndex] = useState(0);
   const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
+  const [gameInitialized, setGameInitialized] = useState(false);
   
   
   // Reset pitcher if current selection is invalid (only for team pitchers)
@@ -270,6 +271,21 @@ export default function LiveGameTracker({
 
   // DISABLED: Automatic batter advancement on inning changes - let pitch logging handle it
   // const [lastGameUpdate, setLastGameUpdate] = useState<string>("");
+
+  // Ensure home team starts with leadoff batter when game begins
+  useEffect(() => {
+    if (currentGame && gameLineup && !gameInitialized) {
+      // Reset home team to leadoff batter if this is the bottom of the 1st with no pitches
+      if (currentGame.inning === 1 && 
+          currentGame.halfInning === "bottom" && 
+          (!gamePitches || gamePitches.length === 0)) {
+        if (isTeamBatting(currentGame, teamId)) {
+          setTeamBatterIndex(0); // Start home team with leadoff batter
+        }
+      }
+      setGameInitialized(true);
+    }
+  }, [currentGame?.inning, currentGame?.halfInning, gamePitches, gameLineup, teamId]);
 
   // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
