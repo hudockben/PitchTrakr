@@ -297,18 +297,17 @@ export default function LiveGameTracker({
         
         
         // Advance to next batter for the team that's now batting
-        // BUT: Don't increment if this is the start of top 1st or bottom 1st (leadoff hitters)
-        const isFirstInningStart = currentGame.inning === 1 && 
-          (currentGame.halfInning === 'top' || currentGame.halfInning === 'bottom');
+        // BUT: Don't increment if this is the start of bottom 1st (home team's first at-bats)
+        const isBottomFirstStart = currentGame.inning === 1 && currentGame.halfInning === 'bottom';
         
-        if (!isFirstInningStart) {
-          if (teamBatting && gameLineup.team?.battingOrder) {
+        if (teamBatting && gameLineup.team?.battingOrder) {
+          if (!isBottomFirstStart) {
             const nextIndex = (teamBatterIndex + 1) % gameLineup.team.battingOrder.length;
             setTeamBatterIndex(nextIndex);
-          } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
-            const nextIndex = (opponentBatterIndex + 1) % gameLineup.opponent.battingOrder.length;
-            setOpponentBatterIndex(nextIndex);
           }
+        } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
+          const nextIndex = (opponentBatterIndex + 1) % gameLineup.opponent.battingOrder.length;
+          setOpponentBatterIndex(nextIndex);
         }
       }
       
