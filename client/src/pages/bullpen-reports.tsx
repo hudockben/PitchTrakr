@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
@@ -83,8 +84,18 @@ export default function BullpenReports() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
+  const [location] = useLocation();
   const [selectedSessionId, setSelectedSessionId] = useState<string>("");
   const [viewMode, setViewMode] = useState<"team" | "opponent">("team");
+
+  // Check for session parameter in URL
+  useEffect(() => {
+    const urlParams = new URLSearchParams(location.split('?')[1] || '');
+    const sessionParam = urlParams.get('session');
+    if (sessionParam) {
+      setSelectedSessionId(sessionParam);
+    }
+  }, [location]);
 
   // Redirect to home if not authenticated
   useEffect(() => {

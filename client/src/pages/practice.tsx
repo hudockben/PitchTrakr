@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { useTeam } from "@/contexts/TeamContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +18,7 @@ import Sidebar from "@/components/layout/sidebar";
 export default function Practice() {
   const { selectedTeam } = useTeam();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<any>(null);
@@ -439,7 +441,13 @@ export default function Practice() {
                             </div>
                           </div>
                           <div className="flex gap-2">
-                            <Button size="sm" variant="outline" className="flex-1" data-testid={`button-view-stats-${session.id}`}>
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              className="flex-1" 
+                              onClick={() => setLocation(`/bullpen-reports?session=${session.id}`)}
+                              data-testid={`button-view-stats-${session.id}`}
+                            >
                               <i className="fas fa-chart-bar mr-2"></i>
                               View Report
                             </Button>
