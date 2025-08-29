@@ -573,7 +573,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Diagnostic endpoint to check database connectivity
   app.get('/api/debug/db-status', isAuthenticated, async (req, res) => {
     try {
-      const teams = await storage.getAllTeamsForUser(req.user.id);
+      if (!req.user?.id) {
+        return res.status(401).json({ status: "error", error: "User not authenticated" });
+      }
+      
+      const teams = await storage.getTeamsByUser(req.user.id);
       res.json({ 
         status: "connected",
         teamCount: teams.length,
