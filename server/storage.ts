@@ -766,6 +766,79 @@ export class DatabaseStorage implements IStorage {
     return Object.values(grouped);
   }
 
+  async getHistoricalPitchSequences(teamId: string): Promise<any> {
+    const atBatsWithPitches = await db
+      .select({
+        atBatId: atBats.id,
+        batterId: atBats.batterId,
+        batterName: atBats.batterName,
+        pitcherId: atBats.pitcherId,
+        pitcherName: atBats.pitcherName,
+        inning: atBats.inning,
+        halfInning: atBats.halfInning,
+        result: atBats.result,
+        pitchNumber: pitches.pitchNumber,
+        pitchType: pitches.pitchType,
+        velocity: pitches.velocity,
+        location: pitches.location,
+        umpireCall: pitches.umpireCall,
+        pitchResult: pitches.result,
+        gameDate: games.gameDate,
+        opponent: games.opponent,
+      })
+      .from(atBats)
+      .leftJoin(pitches, eq(pitches.atBatId, atBats.id))
+      .innerJoin(games, eq(atBats.gameId, games.id))
+      .where(and(eq(games.teamId, teamId), eq(games.status, "completed")))
+      .orderBy(games.gameDate, atBats.createdAt, pitches.pitchNumber);
+
+    // Group by at-bat
+    const atBatGroups = atBatsWithPitches.reduce((acc, row) => {
+      if (!acc[row.atBatId]) {
+        acc[row.atBatId] = {
+          atBatId: row.atBatId,
+          batter: row.batterName || `Batter ${row.batterId}`,
+          pitcher: row.pitcherName || `Pitcher ${row.pitcherId}`,
+          inning: row.inning,
+          halfInning: row.halfInning,
+          result: row.result,
+          opponent: row.opponent,
+          gameDate: row.gameDate,
+          pitches: [],
+        };
+      }
+      
+      if (row.pitchNumber) {
+        acc[row.atBatId].pitches.push({
+          pitchNumber: row.pitchNumber,
+          pitchType: row.pitchType,
+          velocity: row.velocity ? Number(row.velocity) : null,
+          location: row.location,
+          umpireCall: row.umpireCall,
+          result: row.pitchResult,
+        });
+      }
+      
+      return acc;
+    }, {} as Record<string, any>);
+
+    const sequences = Object.values(atBatGroups);
+    
+    // Separate into team hitters vs opponent pitchers and team pitchers vs opponent hitters
+    const teamHitterSequences = sequences.filter(seq => 
+      seq.halfInning === 'bottom' // Team batting
+    );
+    
+    const teamPitcherSequences = sequences.filter(seq => 
+      seq.halfInning === 'top' // Team pitching
+    );
+
+    return {
+      teamHitters: teamHitterSequences,
+      teamPitchers: teamPitcherSequences,
+    };
+  }
+
   async getPitchSequences(gameId: string): Promise<any> {
     const atBatsWithPitches = await db
       .select({
