@@ -58,13 +58,13 @@ export default function Practice() {
       });
       toast({
         title: "Practice Session Created",
-        description: "New practice session has been started successfully.",
+        description: "New bullpen session has been started successfully.",
       });
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to create practice session",
+        description: error.message || "Failed to create bullpen session",
         variant: "destructive",
       });
     },
@@ -82,13 +82,13 @@ export default function Practice() {
       setEditingSession(null);
       toast({
         title: "Practice Session Updated",
-        description: "Practice session has been updated successfully.",
+        description: "Bullpen session has been updated successfully.",
       });
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to update practice session",
+        description: error.message || "Failed to update bullpen session",
         variant: "destructive",
       });
     },
@@ -106,13 +106,13 @@ export default function Practice() {
       queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "practice-sessions", "active"] });
       toast({
         title: "Practice Session Ended",
-        description: "Practice session has been completed successfully.",
+        description: "Bullpen session has been completed successfully.",
       });
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to end practice session",
+        description: error.message || "Failed to end bullpen session",
         variant: "destructive",
       });
     },
@@ -166,7 +166,7 @@ export default function Practice() {
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="text-center">
                 <i className="fas fa-dumbbell animate-pulse text-4xl text-orange-600 mb-4"></i>
-                <p className="text-gray-600">Loading practice sessions...</p>
+                <p className="text-gray-600">Loading bullpen sessions...</p>
               </div>
             </div>
           </main>
@@ -187,22 +187,22 @@ export default function Practice() {
               <div>
                 <h1 className="text-3xl font-bold text-gray-900">
                   <i className="fas fa-dumbbell text-orange-600 mr-3"></i>
-                  Practice Mode
+                  Bullpen Mode
                 </h1>
                 <p className="text-gray-600 mt-2">
-                  Track pitches and player development during practice sessions and bullpen work
+                  Track pitches and player development during bullpen sessions and practice work
                 </p>
               </div>
               <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                 <DialogTrigger asChild>
                   <Button className="bg-orange-600 hover:bg-orange-700">
                     <i className="fas fa-plus mr-2"></i>
-                    New Practice Session
+                    New Bullpen Session
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Create Practice Session</DialogTitle>
+                    <DialogTitle>Create Bullpen Session</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
@@ -218,7 +218,7 @@ export default function Practice() {
                       <Label htmlFor="description">Description (Optional)</Label>
                       <Textarea
                         id="description"
-                        placeholder="Practice focus, goals, notes..."
+                        placeholder="Bullpen focus, goals, notes..."
                         value={newSessionData.description}
                         onChange={(e) => setNewSessionData({ ...newSessionData, description: e.target.value })}
                       />
@@ -241,7 +241,7 @@ export default function Practice() {
                         disabled={!newSessionData.title || createPracticeSessionMutation.isPending}
                         className="bg-orange-600 hover:bg-orange-700"
                       >
-                        {createPracticeSessionMutation.isPending ? "Creating..." : "Start Session"}
+                        {createPracticeSessionMutation.isPending ? "Creating..." : "Start Bullpen"}
                       </Button>
                     </div>
                   </div>
@@ -252,7 +252,7 @@ export default function Practice() {
               <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Edit Practice Session</DialogTitle>
+                    <DialogTitle>Edit Bullpen Session</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
@@ -268,7 +268,7 @@ export default function Practice() {
                       <Label htmlFor="edit-description">Description (Optional)</Label>
                       <Textarea
                         id="edit-description"
-                        placeholder="Practice focus, goals, notes..."
+                        placeholder="Bullpen focus, goals, notes..."
                         value={editingSession?.description || ""}
                         onChange={(e) => setEditingSession({ ...editingSession, description: e.target.value })}
                       />
@@ -388,9 +388,9 @@ export default function Practice() {
                 <Card>
                   <CardContent className="text-center py-12">
                     <i className="fas fa-dumbbell text-4xl text-gray-300 mb-4"></i>
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Practice Sessions Yet</h3>
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Bullpen Sessions Yet</h3>
                     <p className="text-gray-600 mb-4">
-                      Start tracking your team's practice sessions to analyze development and progress.
+                      Start tracking your team's bullpen sessions to analyze development and progress.
                     </p>
                     <Button 
                       onClick={() => setIsCreateDialogOpen(true)}
@@ -398,7 +398,7 @@ export default function Practice() {
                       data-testid="button-create-first-session"
                     >
                       <i className="fas fa-plus mr-2"></i>
-                      Create Your First Practice Session
+                      Create Your First Bullpen Session
                     </Button>
                   </CardContent>
                 </Card>

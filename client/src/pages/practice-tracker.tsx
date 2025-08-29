@@ -136,7 +136,7 @@ export default function PracticeTracker() {
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="text-center">
                 <i className="fas fa-crosshairs animate-pulse text-4xl text-orange-600 mb-4"></i>
-                <p className="text-gray-600">Loading practice session...</p>
+                <p className="text-gray-600">Loading bullpen session...</p>
               </div>
             </div>
           </main>
@@ -153,9 +153,9 @@ export default function PracticeTracker() {
           <Sidebar />
           <main className="flex-1 p-6">
             <div className="text-center py-12">
-              <h1 className="text-2xl font-bold text-gray-900 mb-4">Practice Session Not Found</h1>
+              <h1 className="text-2xl font-bold text-gray-900 mb-4">Bullpen Session Not Found</h1>
               <Button onClick={() => setLocation('/practice')}>
-                Back to Practice Mode
+                Back to Bullpen Mode
               </Button>
             </div>
           </main>
@@ -182,7 +182,7 @@ export default function PracticeTracker() {
                     className="text-gray-600 hover:text-gray-900"
                   >
                     <i className="fas fa-arrow-left mr-2"></i>
-                    Back to Practice
+                    Back to Bullpen
                   </Button>
                 </div>
                 <h1 className="text-3xl font-bold text-gray-900">
@@ -207,7 +207,7 @@ export default function PracticeTracker() {
               {/* Pitch Input Form */}
               <Card>
                 <CardHeader>
-                  <CardTitle>Record Practice Pitch</CardTitle>
+                  <CardTitle>Record Bullpen Pitch</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid gap-4 md:grid-cols-2">
@@ -336,7 +336,7 @@ export default function PracticeTracker() {
                   )}
                   <div>
                     <Label>Session Type</Label>
-                    <p className="text-sm text-gray-600 mt-1">Practice Session</p>
+                    <p className="text-sm text-gray-600 mt-1">Bullpen Session</p>
                   </div>
                   <div>
                     <Label>Status</Label>

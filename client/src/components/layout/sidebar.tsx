@@ -58,7 +58,7 @@ export default function Sidebar() {
   const navigation = [
     { name: "Dugout", href: "/", icon: "fas fa-chart-line" },
     { name: "Schedule", href: "/games", icon: "fas fa-gamepad" },
-    { name: "Practice Mode", href: "/practice", icon: "fas fa-dumbbell" },
+    { name: "Bullpen Mode", href: "/practice", icon: "fas fa-dumbbell" },
     { name: "Clubhouse", href: "/clubhouse", icon: "fas fa-home" },
   ];
 
