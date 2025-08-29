@@ -531,6 +531,15 @@ export default function InteractiveStrikeZone({
         };
       }
 
+      // DEBUG: Log every pitch to see what's happening
+      console.log("🏀 PITCH LOGGED:", {
+        autoResult,
+        currentBatterIndex,
+        pitchType: selectedPitchType,
+        call: selectedCall,
+        result: selectedResult
+      });
+
       // Advance to next batter for at-bat ending results
       const lineup = getCurrentBattingLineup();
       const nextIndex = getNextBatterIndex(autoResult, currentBatterIndex, lineup);
