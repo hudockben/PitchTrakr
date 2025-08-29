@@ -543,7 +543,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/teams/:id', isAuthenticated, async (req, res) => {
     try {
+      // Check if team exists first
+      const team = await storage.getTeam(req.params.id);
+      if (!team) {
+        return res.status(404).json({ message: "Team not found" });
+      }
+
+      console.log(`Attempting to delete team: ${req.params.id} (${team.name})`);
+      
       await storage.deleteTeam(req.params.id);
+      console.log(`Successfully deleted team: ${req.params.id}`);
+      
       res.json({ message: "Team deleted successfully" });
     } catch (error: any) {
       console.error("Error deleting team:", error);
@@ -555,7 +565,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       res.status(500).json({ 
         message: "Failed to delete team",
-        error: process.env.NODE_ENV === 'development' ? error?.message : undefined
+        error: error?.message || "Unknown error"
+      });
+    }
+  });
+
+  // Diagnostic endpoint to check database connectivity
+  app.get('/api/debug/db-status', isAuthenticated, async (req, res) => {
+    try {
+      const teams = await storage.getAllTeamsForUser(req.user.id);
+      res.json({ 
+        status: "connected",
+        teamCount: teams.length,
+        environment: process.env.NODE_ENV || "unknown",
+        dbUrl: process.env.DATABASE_URL ? "configured" : "missing"
+      });
+    } catch (error: any) {
+      console.error("Database status check failed:", error);
+      res.status(500).json({ 
+        status: "error",
+        error: error?.message
       });
     }
   });
