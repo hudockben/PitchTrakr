@@ -532,12 +532,17 @@ export default function InteractiveStrikeZone({
       }
 
       // Simple batter advancement: advance on any result that ends an at-bat
+      // BUT only if teams didn't switch (if it's not the 3rd out of the inning)
       if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "hit_by_pitch"].includes(autoResult)) {
-        const currentLineup = getCurrentBattingLineup();
-        if (currentLineup.length > 0) {
-          const nextIndex = (currentBatterIndex + 1) % currentLineup.length;
-          onBatterAdvance(nextIndex);
+        if (!teamsSwitched) {
+          // Teams didn't switch, so advance to next batter for the same team
+          const currentLineup = getCurrentBattingLineup();
+          if (currentLineup.length > 0) {
+            const nextIndex = (currentBatterIndex + 1) % currentLineup.length;
+            onBatterAdvance(nextIndex);
+          }
         }
+        // If teams switched, don't advance - let the other team continue from their current batter
       }
 
       // Update game state if needed
