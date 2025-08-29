@@ -88,11 +88,15 @@ export default function PracticeTracker() {
     }
 
     // First, create or get current at-bat
+    // For team players, use their names since they don't have user accounts
+    const selectedBatter = players?.find(p => p.id === currentBatter);
+    const selectedPitcher = players?.find(p => p.id === currentPitcher);
+    
     const atBatData = {
-      batterId: currentBatter.includes('guest-') ? null : currentBatter,
-      batterName: currentBatter.includes('guest-') ? currentBatter.replace('guest-', '') : null,
-      pitcherId: currentPitcher.includes('guest-') ? null : currentPitcher,
-      pitcherName: currentPitcher.includes('guest-') ? currentPitcher.replace('guest-', '') : null,
+      batterId: null, // Team players don't have user accounts, only guest users would
+      batterName: currentBatter.includes('guest-') ? currentBatter.replace('guest-', '') : selectedBatter?.playerName,
+      pitcherId: null, // Team players don't have user accounts, only guest users would
+      pitcherName: currentPitcher.includes('guest-') ? currentPitcher.replace('guest-', '') : selectedPitcher?.playerName,
       scenario: 'practice',
     };
 
