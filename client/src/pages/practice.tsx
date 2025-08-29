@@ -451,7 +451,12 @@ export default function Practice() {
                               <i className="fas fa-chart-bar mr-2"></i>
                               View Report
                             </Button>
-                            <Button size="sm" variant="outline" data-testid={`button-view-details-${session.id}`}>
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              onClick={() => setLocation(`/bullpen-reports?session=${session.id}`)}
+                              data-testid={`button-view-details-${session.id}`}
+                            >
                               <i className="fas fa-eye mr-2"></i>
                               Details
                             </Button>
