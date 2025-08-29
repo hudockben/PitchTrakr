@@ -534,6 +534,13 @@ export default function InteractiveStrikeZone({
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         const batterAdvanceLineup = getCurrentBattingLineup();
         const nextBatterIndex = (currentBatterIndex + 1) % batterAdvanceLineup.length;
+        console.log("🔄 BATTER ADVANCE:", {
+          autoResult,
+          currentBatterIndex,
+          batterAdvanceLineup,
+          nextBatterIndex,
+          teamBatting: isTeamBatting()
+        });
         onBatterAdvance(nextBatterIndex);
       }
 
