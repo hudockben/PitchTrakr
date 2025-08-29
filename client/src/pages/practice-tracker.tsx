@@ -220,7 +220,7 @@ export default function PracticeTracker() {
                         <SelectContent>
                           {players?.map((player: any) => (
                             <SelectItem key={player.id} value={player.id}>
-                              {player.firstName} {player.lastName}
+                              {player.playerName || `${player.firstName || ''} ${player.lastName || ''}`.trim() || 'Unnamed Player'}
                             </SelectItem>
                           ))}
                           <SelectItem value="guest-Guest Batter">Guest Batter</SelectItem>
@@ -236,7 +236,7 @@ export default function PracticeTracker() {
                         <SelectContent>
                           {players?.map((player: any) => (
                             <SelectItem key={player.id} value={player.id}>
-                              {player.firstName} {player.lastName}
+                              {player.playerName || `${player.firstName || ''} ${player.lastName || ''}`.trim() || 'Unnamed Player'}
                             </SelectItem>
                           ))}
                           <SelectItem value="guest-Guest Pitcher">Guest Pitcher</SelectItem>
