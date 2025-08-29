@@ -300,16 +300,16 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                                 ))}
                               </SelectContent>
                             </Select>
-                            {playerId && (
+                            {playerId && playerId.trim() !== "" && (
                               <Button
                                 type="button"
-                                variant="ghost"
+                                variant="outline"
                                 size="sm"
                                 onClick={() => updateTeamBattingOrder(index, "")}
-                                className="h-8 w-8 p-0 text-gray-500 hover:text-red-500 hover:bg-red-50"
+                                className="h-8 w-8 p-0 text-red-500 border-red-300 hover:text-white hover:bg-red-500 flex-shrink-0"
                                 data-testid={`button-clear-team-batter-${index + 1}`}
                               >
-                                <i className="fas fa-times text-sm"></i>
+                                <i className="fas fa-times text-xs"></i>
                               </Button>
                             )}
                           </div>
@@ -352,16 +352,16 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                       ))}
                     </SelectContent>
                   </Select>
-                  {teamStartingPitcher && (
+                  {teamStartingPitcher && teamStartingPitcher.trim() !== "" && (
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       onClick={() => setTeamStartingPitcher("")}
-                      className="h-8 w-8 p-0 text-gray-500 hover:text-red-500 hover:bg-red-50"
+                      className="h-8 w-8 p-0 text-red-500 border-red-300 hover:text-white hover:bg-red-500 flex-shrink-0"
                       data-testid="button-clear-team-starting-pitcher"
                     >
-                      <i className="fas fa-times text-sm"></i>
+                      <i className="fas fa-times text-xs"></i>
                     </Button>
                   )}
                 </div>
@@ -408,13 +408,13 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                             {playerName.trim() && (
                               <Button
                                 type="button"
-                                variant="ghost"
+                                variant="outline"
                                 size="sm"
                                 onClick={() => updateOpponentBattingOrder(index, "")}
-                                className="h-8 w-8 p-0 text-gray-500 hover:text-red-500 hover:bg-red-50"
+                                className="h-8 w-8 p-0 text-red-500 border-red-300 hover:text-white hover:bg-red-500 flex-shrink-0"
                                 data-testid={`button-clear-opponent-batter-${index + 1}`}
                               >
-                                <i className="fas fa-times text-sm"></i>
+                                <i className="fas fa-times text-xs"></i>
                               </Button>
                             )}
                           </div>
@@ -456,13 +456,13 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                   {opponentStartingPitcher.trim() && (
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       onClick={() => setOpponentStartingPitcher("")}
-                      className="h-8 w-8 p-0 text-gray-500 hover:text-red-500 hover:bg-red-50"
+                      className="h-8 w-8 p-0 text-red-500 border-red-300 hover:text-white hover:bg-red-500 flex-shrink-0"
                       data-testid="button-clear-opponent-starting-pitcher"
                     >
-                      <i className="fas fa-times text-sm"></i>
+                      <i className="fas fa-times text-xs"></i>
                     </Button>
                   )}
                 </div>
