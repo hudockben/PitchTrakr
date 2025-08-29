@@ -530,13 +530,19 @@ export default function InteractiveStrikeZone({
         };
       }
 
-      // Advance to next batter for at-bat ending results
+      // Store batter advancement decision for after data refresh
+      let shouldAdvanceBatter = false;
+      let nextBatterIndex = -1;
+      
       if (autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched) {
+        shouldAdvanceBatter = true;
         // Get fresh lineup data when advancing batter
         const batterAdvanceLineup = getCurrentBattingLineup();
-        const nextBatterIndex = (currentBatterIndex + 1) % batterAdvanceLineup.length;
-        onBatterAdvance(nextBatterIndex);
+        nextBatterIndex = (currentBatterIndex + 1) % batterAdvanceLineup.length;
       }
+      
+      // Store in mutation context for use in onSuccess
+      (logPitchMutation as any).batterAdvanceInfo = { shouldAdvanceBatter, nextBatterIndex };
 
       // Update game state if needed
       if (Object.keys(gameUpdates).length > 0) {
@@ -553,6 +559,12 @@ export default function InteractiveStrikeZone({
       
       // Force immediate refetch of pitches data
       queryClient.refetchQueries({ queryKey: ["/api/games", gameId, "pitches"] });
+      
+      // Execute batter advancement after data refresh
+      const advanceInfo = (logPitchMutation as any).batterAdvanceInfo;
+      if (advanceInfo?.shouldAdvanceBatter && advanceInfo.nextBatterIndex >= 0) {
+        onBatterAdvance(advanceInfo.nextBatterIndex);
+      }
       
       toast({
         title: "Success",
