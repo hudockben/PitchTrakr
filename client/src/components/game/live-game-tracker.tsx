@@ -224,20 +224,58 @@ export default function LiveGameTracker({
   // DISABLED: Automatic batter advancement on inning changes - let pitch logging handle it
   // const [lastGameUpdate, setLastGameUpdate] = useState<string>("");
 
-  // Ensure home team starts with leadoff batter when game begins
+  // Sync batter index with actual game data when teams switch
   useEffect(() => {
-    if (currentGame && gameLineup && !gameInitialized) {
-      // Reset home team to leadoff batter if this is the bottom of the 1st with no pitches
-      if (currentGame.inning === 1 && 
-          currentGame.halfInning === "bottom" && 
-          (!gamePitches || gamePitches.length === 0)) {
-        if (isTeamBatting(currentGame, teamId)) {
-          setTeamBatterIndex(0); // Start home team with leadoff batter
+    if (currentGame && gameLineup && gamePitches) {
+      const teamBatting = isTeamBatting(currentGame, teamId);
+      
+      // Find the last completed at-bat for the team that's currently batting
+      const teamAtBats = gamePitches.filter((pitch: any) => {
+        if (!pitch.atBat) return false;
+        
+        // Check if this at-bat was for the team currently batting
+        const pitchTeamBatting = pitch.atBat.halfInning === "top" ? 
+          (currentGame.homeTeam !== teamId) : // Away team bats in top
+          (currentGame.homeTeam === teamId);  // Home team bats in bottom
+          
+        return (teamBatting === pitchTeamBatting) && 
+               pitch.atBat.result && 
+               pitch.atBat.result !== "";
+      });
+
+      if (teamAtBats.length > 0) {
+        // Get the most recent completed at-bat for this team
+        const lastAtBat = teamAtBats[teamAtBats.length - 1].atBat;
+        const lastBatterName = lastAtBat.batterName;
+        
+        // Find this batter in the current lineup and set next batter
+        const currentLineup = teamBatting ? gameLineup.team?.battingOrder : gameLineup.opponent?.battingOrder;
+        if (currentLineup) {
+          let lastBatterIndex = -1;
+          
+          if (teamBatting && gameLineup.team?.battingOrder) {
+            // For team batting, find by player name
+            lastBatterIndex = gameLineup.team.battingOrder.findIndex((batterIdOrName: any) => {
+              const player = players?.find(p => p.id === batterIdOrName);
+              return (player?.playerName || batterIdOrName) === lastBatterName;
+            });
+          } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
+            // For opponent batting, find by name directly
+            lastBatterIndex = gameLineup.opponent.battingOrder.findIndex((name: any) => name === lastBatterName);
+          }
+          
+          if (lastBatterIndex >= 0) {
+            const nextBatterIndex = (lastBatterIndex + 1) % currentLineup.length;
+            if (teamBatting) {
+              setTeamBatterIndex(nextBatterIndex);
+            } else {
+              setOpponentBatterIndex(nextBatterIndex);
+            }
+          }
         }
       }
-      setGameInitialized(true);
     }
-  }, [currentGame?.inning, currentGame?.halfInning, gamePitches, gameLineup, teamId]);
+  }, [currentGame?.halfInning, currentGame?.inning, gamePitches, gameLineup, teamId, players]);
 
   // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
