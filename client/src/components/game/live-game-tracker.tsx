@@ -12,6 +12,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import PitchLoggingModal from "./pitch-logging-modal";
 import PlayerSubstitutionModal from "./player-substitution-modal";
 import InteractiveStrikeZone from "./interactive-strike-zone";
+import { isTeamBatting } from "@/utils/gameLogic";
 
 interface LiveGameTrackerProps {
   teamId: string;
@@ -73,7 +74,7 @@ export default function LiveGameTracker({
   // Reset pitcher if current selection is invalid (only for team pitchers)
   useEffect(() => {
     if (currentPitcher && players && currentGame?.halfInning) {
-      const teamBatting = isTeamBatting();
+      const teamBatting = isTeamBatting(currentGame, teamId);
       
       // Only validate team pitchers (when opponent is batting)
       if (!teamBatting) {
@@ -86,21 +87,11 @@ export default function LiveGameTracker({
     }
   }, [currentPitcher, players, currentGame?.halfInning]);
 
-  // Determine which team is batting based on home/away and inning half
-  const isTeamBatting = () => {
-    if (!currentGame) return true;
-    
-    // If home team: bat in bottom half
-    // If away team: bat in top half
-    if (currentGame.homeTeam) {
-      return currentGame.halfInning === "bottom";
-    } else {
-      return currentGame.halfInning === "top";
-    }
-  };
+  // Use shared helper function for team batting check
 
   // Get current batter index based on which team is batting
-  const currentBatterIndex = isTeamBatting() ? teamBatterIndex : opponentBatterIndex;
+  const teamBatting = isTeamBatting(currentGame, teamId);
+  const currentBatterIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
 
   // Get current batter name - use same logic as dashboard to ensure consistency
   const getCurrentBatterName = () => {
@@ -135,7 +126,7 @@ export default function LiveGameTracker({
     }
     
     // Fallback to lineup logic if no pitch data
-    const teamBatting = isTeamBatting();
+    const teamBatting = isTeamBatting(currentGame, teamId);
     const currentIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
     
     if (teamBatting && gameLineup.team?.battingOrder) {
@@ -153,7 +144,7 @@ export default function LiveGameTracker({
   const syncBatterIndex = (batterName: string) => {
     if (!gameLineup || !batterName || batterName === "Unknown") return;
     
-    const teamBatting = isTeamBatting();
+    const teamBatting = isTeamBatting(currentGame, teamId);
     
     if (teamBatting && gameLineup.team?.battingOrder) {
       const batterIndex = gameLineup.team.battingOrder.findIndex((batterIdOrName: any) => {
@@ -177,7 +168,7 @@ export default function LiveGameTracker({
   const getNextBatterName = () => {
     if (!currentGame || !gameLineup) return "Unknown";
     
-    const teamBatting = isTeamBatting();
+    const teamBatting = isTeamBatting(currentGame, teamId);
     const currentIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
     
     if (teamBatting && gameLineup.team?.battingOrder) {
@@ -269,7 +260,7 @@ export default function LiveGameTracker({
 
   // Update batter index for the currently batting team
   const updateBatterIndex = (index: number) => {
-    if (isTeamBatting()) {
+    if (isTeamBatting(currentGame, teamId)) {
       setTeamBatterIndex(index);
     } else {
       setOpponentBatterIndex(index);
@@ -293,7 +284,7 @@ export default function LiveGameTracker({
           currentGame.outs === 0 && 
           lastGameUpdate !== "") {
         
-        const teamBatting = isTeamBatting();
+        const teamBatting = isTeamBatting(currentGame, teamId);
         
         
         // Advance to next batter for the team that's now batting
@@ -318,7 +309,7 @@ export default function LiveGameTracker({
   // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
     if (gameLineup && currentGame?.halfInning) {
-      const teamBatting = isTeamBatting();
+      const teamBatting = isTeamBatting(currentGame, teamId);
       
       if (teamBatting && gameLineup.opponent?.startingPitcher) {
         // Team is batting, opponent is pitching - use opponent's starting pitcher name
@@ -373,7 +364,7 @@ export default function LiveGameTracker({
 
   // Get current batting lineup based on who's batting
   const getCurrentBattingLineup = () => {
-    if (isTeamBatting()) {
+    if (isTeamBatting(currentGame, teamId)) {
       return gameLineup?.team?.battingOrder || [];
     } else {
       return gameLineup?.opponent?.battingOrder || [];

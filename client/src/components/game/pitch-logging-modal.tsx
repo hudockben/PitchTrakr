@@ -10,6 +10,7 @@ import type { TeamPlayer } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { getNextBatterIndex } from "@/utils/gameLogic";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -441,11 +442,12 @@ export default function PitchLoggingModal({
       
       // At-bat is already updated above with counts and result
       
-      // For any at-bat ending result, advance the batter - SIMPLE APPROACH
-      if (autoResult && atBatEndingResults.includes(autoResult)) {
-        const currentLineup = getCurrentBattingLineup();
-        const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
-        onBatterAdvance(nextBatterIndex);
+      // For any at-bat ending result, advance the batter
+      const currentLineup = getCurrentBattingLineup();
+      const nextIndex = getNextBatterIndex(autoResult || null, currentBatterIndex, currentLineup);
+
+      if (nextIndex !== null) {
+        onBatterAdvance(nextIndex);
       }
       
       // Update game state if there are changes

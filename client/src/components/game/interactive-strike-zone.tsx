@@ -7,6 +7,7 @@ import type { TeamPlayer, Game } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { getNextBatterIndex } from "@/utils/gameLogic";
 
 interface InteractiveStrikeZoneProps {
   gameId: string;
@@ -530,18 +531,12 @@ export default function InteractiveStrikeZone({
         };
       }
 
-      // Advance to next batter for at-bat ending results - SIMPLE APPROACH
-      if (autoResult && atBatEndingResults.includes(autoResult)) {
-        const batterAdvanceLineup = getCurrentBattingLineup();
-        const nextBatterIndex = (currentBatterIndex + 1) % batterAdvanceLineup.length;
-        console.log("🔄 BATTER ADVANCE:", {
-          autoResult,
-          currentBatterIndex,
-          batterAdvanceLineup,
-          nextBatterIndex,
-          teamBatting: isTeamBatting()
-        });
-        onBatterAdvance(nextBatterIndex);
+      // Advance to next batter for at-bat ending results
+      const lineup = getCurrentBattingLineup();
+      const nextIndex = getNextBatterIndex(autoResult, currentBatterIndex, lineup);
+
+      if (nextIndex !== null) {
+        onBatterAdvance(nextIndex);
       }
 
       // Update game state if needed
