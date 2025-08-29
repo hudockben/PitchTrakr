@@ -591,46 +591,80 @@ export default function InteractiveStrikeZone({
 
   return (
     <div className="space-y-4">
-      {/* Interactive Strike Zone - Same size as right side */}
-      <div className="space-y-6">
-        <div>
-          <h4 className="font-semibold text-gray-900 mb-4">Tap Zone to Log Pitch</h4>
-          <div className="bg-gradient-to-br from-blue-50 to-green-50 rounded-lg p-4">
-            <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
-              {batterHeatmapData.map((zone) => (
-                <button
-                  key={`batter-${zone.zone}`}
-                  onClick={() => {
-                    setSelectedZone(zone.zone.toString());
-                    setShowPitchModal(true);
-                  }}
-                  className={`
-                    w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold
-                    transition-all duration-200 active:scale-95 hover:border-blue-500
-                    ${getZoneColor(zone.intensity, false)}
-                  `}
-                  data-testid={`batter-zone-${zone.zone}`}
-                  title={`Zone ${zone.zone}: ${zone.count} pitches to ${getCurrentBatter()}`}
-                >
-                  {zone.count}
-                </button>
-              ))}
-            </div>
-            <p className="text-center text-xs text-gray-600 mt-2">
-              Pitches to {getCurrentBatter()} this game
-            </p>
-            {/* Next Batter Feature */}
-            {getNextBatter && (
-              <div className="text-center mt-2 pt-2 border-t border-gray-200">
-                <p className="text-xs text-gray-500">Next Up:</p>
-                <p className="text-sm font-medium text-blue-600" data-testid="text-next-batter">
-                  {getNextBatter()}
-                </p>
+      {/* Two-Grid Layout: Batter Analytics (Left) and Pitcher Analytics (Right) */}
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* LEFT SIDE - Batter Analytics */}
+        <div className="space-y-4">
+          <div>
+            <h4 className="font-semibold text-gray-900 mb-4">Tap Zone to Log Pitch</h4>
+            <div className="bg-gradient-to-br from-blue-50 to-green-50 rounded-lg p-4">
+              <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
+                {batterHeatmapData.map((zone) => (
+                  <button
+                    key={`batter-${zone.zone}`}
+                    onClick={() => {
+                      setSelectedZone(zone.zone.toString());
+                      setShowPitchModal(true);
+                    }}
+                    className={`
+                      w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold
+                      transition-all duration-200 active:scale-95 hover:border-blue-500
+                      ${getZoneColor(zone.intensity, false)}
+                    `}
+                    data-testid={`batter-zone-${zone.zone}`}
+                    title={`Zone ${zone.zone}: ${zone.count} pitches to ${getCurrentBatter()}`}
+                  >
+                    {zone.count}
+                  </button>
+                ))}
               </div>
-            )}
+              <p className="text-center text-xs text-gray-600 mt-2">
+                Pitches to {getCurrentBatter()} this game
+              </p>
+              {/* Next Batter Feature */}
+              {getNextBatter && (
+                <div className="text-center mt-2 pt-2 border-t border-gray-200">
+                  <p className="text-xs text-gray-500">Next Up:</p>
+                  <p className="text-sm font-medium text-blue-600" data-testid="text-next-batter">
+                    {getNextBatter()}
+                  </p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
+        {/* RIGHT SIDE - Pitcher Analytics */}
+        <div className="space-y-4">
+          <div>
+            <h4 className="font-semibold text-gray-900 mb-4">Pitcher Zone Data</h4>
+            <div className="bg-gradient-to-br from-green-50 to-blue-50 rounded-lg p-4">
+              <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
+                {gameHeatmapData.map((zone) => (
+                  <div
+                    key={`pitcher-${zone.zone}`}
+                    className={`
+                      w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold
+                      ${getZoneColor(zone.intensity, false)}
+                    `}
+                    data-testid={`pitcher-zone-${zone.zone}`}
+                    title={`Zone ${zone.zone}: ${zone.count} pitches from ${getCurrentPitcherName()}`}
+                  >
+                    {zone.count}
+                  </div>
+                ))}
+              </div>
+              <p className="text-center text-xs text-gray-600 mt-2">
+                {getCurrentPitcherName()} location data
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Row Below Both Grids */}
+      <div className="grid md:grid-cols-2 gap-6">
+        {/* LEFT SIDE - Batter Stats */}
         <div>
           <h4 className="font-semibold text-gray-900 mb-4">
             Key Stats ({getCurrentBatter()})
@@ -724,6 +758,92 @@ export default function InteractiveStrikeZone({
           </div>
         </div>
 
+        {/* RIGHT SIDE - Pitcher Stats */}
+        <div>
+          <h4 className="font-semibold text-gray-900 mb-4">
+            Pitcher Stats ({getCurrentPitcherName()})
+          </h4>
+          <div className="grid grid-cols-2 gap-4">
+            {(() => {
+              // Calculate pitcher-specific pitches for analytics
+              const pitcherPitches = allPitches?.filter((pitch: any) => {
+                const teamBatting = isTeamBatting();
+                const pitcherName = (pitch.atBat as any)?.pitcherName;
+                
+                if (teamBatting) {
+                  // Team is batting, show opponent pitcher data
+                  return pitcherName && !players?.some(p => p.playerName === pitcherName);
+                } else {
+                  // Opponent is batting, show team pitcher data
+                  return pitcherName && players?.some(p => p.playerName === pitcherName);
+                }
+              }) || [];
+
+              return (
+                <>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold font-mono text-baseball-green-600">
+                      {pitcherPitches.length > 0 
+                        ? Math.round((pitcherPitches.filter((p: any) => 
+                            p.umpireCall === 'strike' || 
+                            p.umpireCall === 'called_strike' || 
+                            p.umpireCall === 'foul'
+                          ).length / pitcherPitches.length) * 100)
+                        : 0
+                      }%
+                    </div>
+                    <div className="text-xs text-gray-600">Strike %</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-xs font-bold font-mono text-blue-600">
+                      {pitcherPitches.length > 0 ? (
+                        (() => {
+                          const pitchTypes = pitcherPitches.reduce((acc: Record<string, number>, pitch: any) => {
+                            acc[pitch.pitchType] = (acc[pitch.pitchType] || 0) + 1;
+                            return acc;
+                          }, {} as Record<string, number>);
+                          
+                          const total = pitcherPitches.length;
+                          return Object.entries(pitchTypes)
+                            .filter(([_, count]) => (count as number) > 0)
+                            .map(([type, count]) => (
+                              <div key={type} className="leading-tight">
+                                {Math.round(((count as number) / total) * 100)}% {type.charAt(0).toUpperCase() + type.slice(1)}
+                              </div>
+                            ));
+                        })()
+                      ) : (
+                        <div className="text-gray-400">No Data</div>
+                      )}
+                    </div>
+                    <div className="text-xs text-gray-600">Pitch Mix</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold font-mono text-warning-amber">
+                      {(() => {
+                        const firstPitches = pitcherPitches.filter((p: any) => p.pitchNumber === 1);
+                        return firstPitches.length > 0 
+                          ? Math.round((firstPitches.filter((p: any) => 
+                              p.umpireCall === 'strike' || 
+                              p.umpireCall === 'called_strike' || 
+                              p.umpireCall === 'foul'
+                            ).length / firstPitches.length) * 100)
+                          : 0;
+                      })()}%
+                    </div>
+                    <div className="text-xs text-gray-600">First Pitch Strike %</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-2xl font-bold font-mono text-purple-600">
+                      {pitcherPitches.length}
+                    </div>
+                    <div className="text-xs text-gray-600">Total Pitches</div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        </div>
       </div>
 
 
