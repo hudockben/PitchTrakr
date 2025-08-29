@@ -138,52 +138,41 @@ export default function BullpenReports() {
     totalPitches: number;
     pitchTypeBreakdown: Record<string, number>;
     strikePercentage: number;
-    firstPitchStrikePercentage: number;
-    strikeZoneData?: Array<{ zone: string; count: number }>;
-    hitterVsPitcherStats?: Array<{
-      batter: string;
-      pitcher: string;
-      atBats: number;
-      hits: number;
-      strikeouts: number;
-      walks: number;
-      totalPitches: number;
-      strikes: number;
-      balls: number;
-      fouls: number;
-    }>;
-    pitchSequences?: {
-      teamHitters: Array<{
-        atBatId: string;
-        batter: string;
-        pitcher: string;
-        result: string;
-        pitches: Array<{
-          pitchNumber: number;
-          pitchType: string;
-          velocity: number | null;
-          location: string;
-          umpireCall: string;
-          result: string | null;
-        }>;
-      }>;
-      teamPitchers: Array<{
-        atBatId: string;
-        batter: string;
-        pitcher: string;
-        result: string;
-        pitches: Array<{
-          pitchNumber: number;
-          pitchType: string;
-          velocity: number | null;
-          location: string;
-          umpireCall: string;
-          result: string | null;
-        }>;
-      }>;
-    };
+    qualityBreakdown?: Record<string, number>;
   }>({
     queryKey: ["/api/practice-sessions", selectedSessionId, "stats"],
+    enabled: !!selectedSessionId,
+    retry: false,
+  });
+
+  // Get practice pitches for detailed analysis
+  const { data: practicePitches } = useQuery<Array<{
+    id: string;
+    practiceAtBatId: string;
+    pitchType: string;
+    velocity: number | null;
+    location: string;
+    umpireCall: string;
+    quality: string | null;
+    createdAt: string;
+  }>>({
+    queryKey: ["/api/practice-sessions", selectedSessionId, "pitches"],
+    enabled: !!selectedSessionId,
+    retry: false,
+  });
+
+  // Get practice at-bats for pitcher/batter context
+  const { data: practiceAtBats } = useQuery<Array<{
+    id: string;
+    practiceSessionId: string;
+    batterId: string | null;
+    batterName: string | null;
+    pitcherId: string | null;
+    pitcherName: string | null;
+    result: string | null;
+    createdAt: string;
+  }>>({
+    queryKey: ["/api/practice-sessions", selectedSessionId, "at-bats"],
     enabled: !!selectedSessionId,
     retry: false,
   });
@@ -583,7 +572,7 @@ export default function BullpenReports() {
                   )}
 
                   {/* Individual Pitcher Breakdowns */}
-                  {sessionStats.pitchSequences?.teamPitchers && (() => {
+                  {practicePitches && practiceAtBats && practicePitches.length > 0 && (() => {
                     // Group pitchers and calculate individual stats
                     const pitcherStats: Record<string, {
                       totalPitches: number;
@@ -601,8 +590,28 @@ export default function BullpenReports() {
                       }>;
                     }> = {};
 
-                    sessionStats.pitchSequences.teamPitchers.forEach(atBat => {
-                      const pitcherName = getPlayerName(atBat.pitcher);
+                    // Create a map of at-bats for quick lookup
+                    const atBatMap: Record<string, any> = {};
+                    practiceAtBats.forEach(atBat => {
+                      atBatMap[atBat.id] = atBat;
+                    });
+
+                    // Group pitches by at-bat and then by pitcher
+                    const pitchesByAtBat: Record<string, any[]> = {};
+                    practicePitches.forEach(pitch => {
+                      if (!pitchesByAtBat[pitch.practiceAtBatId]) {
+                        pitchesByAtBat[pitch.practiceAtBatId] = [];
+                      }
+                      pitchesByAtBat[pitch.practiceAtBatId].push(pitch);
+                    });
+
+                    // Calculate stats for each pitcher
+                    Object.entries(pitchesByAtBat).forEach(([atBatId, pitches]) => {
+                      const atBat = atBatMap[atBatId];
+                      if (!atBat) return;
+
+                      const pitcherName = atBat.pitcherName || getPlayerName(atBat.pitcherId) || 'Unknown Pitcher';
+                      const batterName = atBat.batterName || getPlayerName(atBat.batterId) || 'Unknown Batter';
                       
                       if (!pitcherStats[pitcherName]) {
                         pitcherStats[pitcherName] = {
@@ -621,13 +630,13 @@ export default function BullpenReports() {
                       const stats = pitcherStats[pitcherName];
                       stats.totalAtBats++;
                       stats.atBats.push({
-                        batter: getPlayerName(atBat.batter),
-                        result: atBat.result,
-                        pitches: atBat.pitches
+                        batter: batterName,
+                        result: atBat.result || 'In Progress',
+                        pitches: pitches
                       });
 
                       // Analyze each pitch
-                      atBat.pitches.forEach((pitch, index) => {
+                      pitches.forEach((pitch, index) => {
                         stats.totalPitches++;
                         
                         // Count pitch types

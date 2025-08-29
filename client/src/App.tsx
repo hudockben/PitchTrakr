@@ -14,7 +14,7 @@ import Games from "@/pages/games";
 import Players from "@/pages/players";
 import Clubhouse from "@/pages/clubhouse";
 import Reports from "@/pages/reports";
-import BullpenReports from "@/pages/bullpen-reports";
+import BullpenReports from "@/pages/bullpen-reports-simple";
 import Practice from "@/pages/practice";
 import PracticeTracker from "@/pages/practice-tracker";
 
