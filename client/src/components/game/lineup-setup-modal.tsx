@@ -8,6 +8,25 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from '@dnd-kit/sortable';
+import {
+  CSS,
+} from '@dnd-kit/utilities';
 
 interface LineupSetupModalProps {
   isOpen: boolean;
@@ -27,12 +46,66 @@ interface LineupData {
   };
 }
 
+// Draggable Sortable Item Component
+interface SortableItemProps {
+  id: string;
+  index: number;
+  children: React.ReactNode;
+  isDragOverlay?: boolean;
+}
+
+function SortableItem({ id, index, children, isDragOverlay = false }: SortableItemProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className={`
+        flex items-center space-x-3 p-2 border rounded-md cursor-grab active:cursor-grabbing
+        ${isDragging ? 'z-50 shadow-lg' : 'hover:bg-gray-50'}
+        ${isDragOverlay ? 'shadow-xl bg-white border-2 border-blue-300' : ''}
+      `}
+    >
+      <div className="flex items-center space-x-3 w-full">
+        <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0">
+          <i className="fas fa-grip-vertical text-gray-500"></i>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: LineupSetupModalProps) {
   const { toast } = useToast();
   const [teamBattingOrder, setTeamBattingOrder] = useState<string[]>(Array(9).fill(""));
   const [teamStartingPitcher, setTeamStartingPitcher] = useState<string>("");
   const [opponentBattingOrder, setOpponentBattingOrder] = useState<string[]>(Array(9).fill(""));
   const [opponentStartingPitcher, setOpponentStartingPitcher] = useState<string>("");
+
+  // Drag and drop sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   const { data: players } = useQuery<TeamPlayer[]>({
     queryKey: ["/api/teams", teamId, "players"],
@@ -146,6 +219,34 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
     return player ? `${player.playerName} (${player.position || "N/A"})` : "";
   };
 
+  // Handle drag end for team lineup
+  const handleTeamDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      const oldIndex = teamBattingOrder.indexOf(active.id as string);
+      const newIndex = teamBattingOrder.indexOf(over.id as string);
+
+      setTeamBattingOrder((items) => {
+        return arrayMove(items, oldIndex, newIndex);
+      });
+    }
+  };
+
+  // Handle drag end for opponent lineup  
+  const handleOpponentDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      const oldIndex = parseInt(active.id as string);
+      const newIndex = parseInt(over.id as string);
+
+      setOpponentBattingOrder((items) => {
+        return arrayMove(items, oldIndex, newIndex);
+      });
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -164,43 +265,55 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                 <h3 className="text-xl font-bold mb-4 flex items-center">
                   <i className="fas fa-list-ol mr-2 text-baseball-green-600"></i>
                   Batting Order
+                  <span className="text-sm font-normal text-gray-500 ml-2">(Drag to reorder)</span>
                 </h3>
-                <div className="space-y-3">
-                  {teamBattingOrder.map((playerId, index) => (
-                    <div key={index} className="flex items-center space-x-3">
-                      <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
-                        <span className="font-bold text-baseball-green-700">{index + 1}</span>
-                      </div>
-                      <div className="flex-1">
-                        <Select
-                          value={playerId}
-                          onValueChange={(value) => updateTeamBattingOrder(index, value)}
-                        >
-                          <SelectTrigger data-testid={`select-team-batter-${index + 1}`}>
-                            <SelectValue placeholder={`Select ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter`} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {getAvailableTeamPlayers(index).map((player) => (
-                              <SelectItem key={player.id} value={player.id!}>
-                                {player.playerName} ({player.position || "N/A"})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  ))}
-                  <Button 
-                    type="button"
-                    variant="outline" 
-                    onClick={addTeamBatter} 
-                    className="w-full mt-3 text-baseball-green-600 border-baseball-green-600 hover:bg-baseball-green-50"
-                    data-testid="button-add-team-batter"
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleTeamDragEnd}
+                >
+                  <SortableContext
+                    items={teamBattingOrder}
+                    strategy={verticalListSortingStrategy}
                   >
-                    <i className="fas fa-plus mr-2"></i>
-                    Add Batter
-                  </Button>
-                </div>
+                    <div className="space-y-2">
+                      {teamBattingOrder.map((playerId, index) => (
+                        <SortableItem key={playerId || `team-${index}`} id={playerId || `team-${index}`} index={index}>
+                          <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
+                            <span className="font-bold text-baseball-green-700">{index + 1}</span>
+                          </div>
+                          <div className="flex-1">
+                            <Select
+                              value={playerId}
+                              onValueChange={(value) => updateTeamBattingOrder(index, value)}
+                            >
+                              <SelectTrigger data-testid={`select-team-batter-${index + 1}`}>
+                                <SelectValue placeholder={`Select ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter`} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {getAvailableTeamPlayers(index).map((player) => (
+                                  <SelectItem key={player.id} value={player.id!}>
+                                    {player.playerName} ({player.position || "N/A"})
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </SortableItem>
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+                <Button 
+                  type="button"
+                  variant="outline" 
+                  onClick={addTeamBatter} 
+                  className="w-full mt-3 text-baseball-green-600 border-baseball-green-600 hover:bg-baseball-green-50"
+                  data-testid="button-add-team-batter"
+                >
+                  <i className="fas fa-plus mr-2"></i>
+                  Add Batter
+                </Button>
               </CardContent>
             </Card>
 
@@ -238,36 +351,48 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                 <h3 className="text-xl font-bold mb-4 flex items-center">
                   <i className="fas fa-list-ol mr-2 text-red-600"></i>
                   Batting Order
+                  <span className="text-sm font-normal text-gray-500 ml-2">(Drag to reorder)</span>
                 </h3>
-                <div className="space-y-3">
-                  {opponentBattingOrder.map((playerName, index) => (
-                    <div key={index} className="flex items-center space-x-3">
-                      <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
-                        <span className="font-bold text-red-700">{index + 1}</span>
-                      </div>
-                      <div className="flex-1">
-                        <input
-                          type="text"
-                          value={playerName}
-                          onChange={(e) => updateOpponentBattingOrder(index, e.target.value)}
-                          placeholder={`Enter ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter name`}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
-                          data-testid={`input-opponent-batter-${index + 1}`}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                  <Button 
-                    type="button"
-                    variant="outline" 
-                    onClick={addOpponentBatter} 
-                    className="w-full mt-3 text-red-600 border-red-600 hover:bg-red-50"
-                    data-testid="button-add-opponent-batter"
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleOpponentDragEnd}
+                >
+                  <SortableContext
+                    items={opponentBattingOrder.map((_, index) => index.toString())}
+                    strategy={verticalListSortingStrategy}
                   >
-                    <i className="fas fa-plus mr-2"></i>
-                    Add Batter
-                  </Button>
-                </div>
+                    <div className="space-y-2">
+                      {opponentBattingOrder.map((playerName, index) => (
+                        <SortableItem key={index} id={index.toString()} index={index}>
+                          <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
+                            <span className="font-bold text-red-700">{index + 1}</span>
+                          </div>
+                          <div className="flex-1">
+                            <input
+                              type="text"
+                              value={playerName}
+                              onChange={(e) => updateOpponentBattingOrder(index, e.target.value)}
+                              placeholder={`Enter ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter name`}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                              data-testid={`input-opponent-batter-${index + 1}`}
+                            />
+                          </div>
+                        </SortableItem>
+                      ))}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+                <Button 
+                  type="button"
+                  variant="outline" 
+                  onClick={addOpponentBatter} 
+                  className="w-full mt-3 text-red-600 border-red-600 hover:bg-red-50"
+                  data-testid="button-add-opponent-batter"
+                >
+                  <i className="fas fa-plus mr-2"></i>
+                  Add Batter
+                </Button>
               </CardContent>
             </Card>
 
