@@ -120,57 +120,66 @@ export default function BullpenReports() {
       <Header />
       <div className="flex">
         <Sidebar />
-        <main className="flex-1 p-6">
-          <div className="max-w-7xl mx-auto">
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">Bullpen Reports</h1>
-              <p className="text-gray-600">
-                Analyze practice session data and pitcher performance from bullpen sessions.
-              </p>
+        <main className="flex-1 overflow-auto">
+          <div className="p-6 max-w-7xl mx-auto">
+            <div className="flex justify-between items-center mb-8">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-bullpen-reports-title">Bullpen Reports</h1>
+                <p className="text-gray-600">Analyze practice session data and pitcher performance from bullpen sessions</p>
+              </div>
             </div>
 
-            {/* Session Selection */}
-            <Card className="mb-6">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <i className="fas fa-calendar-alt text-blue-600"></i>
-                  Select Practice Session
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Select value={selectedSession} onValueChange={setSelectedSession}>
-                  <SelectTrigger className="w-full max-w-md">
-                    <SelectValue placeholder="Choose a completed practice session..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {completedSessions.map((session) => (
-                      <SelectItem key={session.id} value={session.id}>
-                        {session.title} - {formatDate(session.sessionDate)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                {sessionsLoading && (
-                  <div className="flex items-center gap-2 mt-4 text-gray-600">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                    Loading practice sessions...
+            <div className="grid gap-6">
+              {/* Session Selection */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Select Practice Session for Analysis</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex gap-4 items-end">
+                    <div className="flex-1">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Completed Practice Sessions
+                      </label>
+                      <Select value={selectedSession} onValueChange={setSelectedSession}>
+                        <SelectTrigger data-testid="select-practice-session">
+                          <SelectValue placeholder="Choose a completed practice session" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {completedSessions.length === 0 ? (
+                            <SelectItem value="no-sessions" disabled>No completed practice sessions available</SelectItem>
+                          ) : (
+                            completedSessions.map((session) => (
+                              <SelectItem key={session.id} value={session.id}>
+                                {session.title} - {formatDate(session.sessionDate)}
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
-                )}
 
-                {completedSessions.length === 0 && !sessionsLoading && (
-                  <div className="mt-4 text-center py-8 text-gray-500">
-                    <i className="fas fa-dumbbell text-3xl mb-2"></i>
-                    <p>No completed practice sessions found.</p>
-                    <p className="text-sm">Complete a practice session to view analytics here.</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                  {sessionsLoading && (
+                    <div className="flex items-center gap-2 mt-4 text-gray-600">
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                      Loading practice sessions...
+                    </div>
+                  )}
 
-            {/* Practice Session Analytics */}
-            {selectedSession && (
-              <div className="space-y-6">
+                  {completedSessions.length === 0 && !sessionsLoading && (
+                    <div className="mt-4 text-center py-8 text-gray-500">
+                      <i className="fas fa-dumbbell text-3xl mb-2"></i>
+                      <p>No completed practice sessions found.</p>
+                      <p className="text-sm">Complete a practice session to view analytics here.</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Practice Session Analytics */}
+              {selectedSession && (
+                <>
                 {/* Overview Stats */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <Card>
@@ -306,8 +315,9 @@ export default function BullpenReports() {
                     )}
                   </CardContent>
                 </Card>
-              </div>
-            )}
+                </>
+              )}
+            </div>
           </div>
         </main>
       </div>
