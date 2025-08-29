@@ -442,12 +442,13 @@ export default function PitchLoggingModal({
       
       // At-bat is already updated above with counts and result
       
-      // For any at-bat ending result, advance the batter
-      const currentLineup = getCurrentBattingLineup();
-      const nextIndex = getNextBatterIndex(autoResult || null, currentBatterIndex, currentLineup);
-
-      if (nextIndex !== null) {
-        onBatterAdvance(nextIndex);
+      // Simple batter advancement: advance on any result that ends an at-bat  
+      if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "hit_by_pitch"].includes(autoResult)) {
+        const currentLineup = getCurrentBattingLineup();
+        if (currentLineup.length > 0) {
+          const nextIndex = (currentBatterIndex + 1) % currentLineup.length;
+          onBatterAdvance(nextIndex);
+        }
       }
       
       // Update game state if there are changes
