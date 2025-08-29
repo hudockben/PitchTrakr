@@ -441,9 +441,8 @@ export default function PitchLoggingModal({
       
       // At-bat is already updated above with counts and result
       
-      // For any at-bat ending result, advance the batter (only if same team still batting)
-      if (autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched) {
-        // Only advance within the same inning - inning changes are handled by useEffect
+      // For any at-bat ending result, advance the batter - SIMPLE APPROACH
+      if (autoResult && atBatEndingResults.includes(autoResult)) {
         const currentLineup = getCurrentBattingLineup();
         const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
         onBatterAdvance(nextBatterIndex);
