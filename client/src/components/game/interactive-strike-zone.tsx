@@ -640,13 +640,6 @@ export default function InteractiveStrikeZone({
                   <p className="text-sm font-medium text-blue-600" data-testid="text-next-batter">
                     {getNextBatter()}
                   </p>
-                  <button
-                    onClick={() => onBatterAdvance && onBatterAdvance()}
-                    className="mt-2 px-3 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 transition-colors"
-                    data-testid="button-advance-batter"
-                  >
-                    Advance Batter
-                  </button>
                 </div>
               )}
             </div>
