@@ -1249,12 +1249,40 @@ export class DatabaseStorage implements IStorage {
       ))
       .groupBy(practicePitches.quality);
 
+    // Get pitcher stats
+    const pitcherStats = await db
+      .select({
+        pitcher: practiceAtBats.pitcherName,
+        pitches: count(),
+        strikes: count(sql`CASE WHEN ${practicePitches.umpireCall} = 'ball' THEN 0 WHEN ${practiceAtBats.result} = 'hit_by_pitch' THEN 0 ELSE 1 END`),
+        avgVelocity: avg(practicePitches.velocity),
+      })
+      .from(practicePitches)
+      .innerJoin(practiceAtBats, eq(practicePitches.practiceAtBatId, practiceAtBats.id))
+      .where(eq(practiceAtBats.practiceSessionId, practiceSessionId))
+      .groupBy(practiceAtBats.pitcherName);
+
     const totalPitchCount = Number(totalPitches[0]?.count || 0);
     const pitchTypePercentages = pitchTypeBreakdown.reduce((acc, item) => {
       const percentage = totalPitchCount > 0 ? (Number(item.count) / totalPitchCount) * 100 : 0;
-      acc[item.pitchType] = Math.round(percentage);
+      acc[item.pitchType] = Number(item.count);
       return acc;
     }, {} as Record<string, number>);
+
+    // Process pitcher stats
+    const processedPitcherStats = pitcherStats.reduce((acc, pitcher) => {
+      const pitchCount = Number(pitcher.pitches);
+      const strikeCount = Number(pitcher.strikes);
+      const strikePercentage = pitchCount > 0 ? (strikeCount / pitchCount) * 100 : 0;
+      
+      acc[pitcher.pitcher] = {
+        pitches: pitchCount,
+        strikes: strikeCount,
+        strikePercentage: strikePercentage,
+        avgVelocity: pitcher.avgVelocity ? Number(pitcher.avgVelocity) : null,
+      };
+      return acc;
+    }, {} as Record<string, any>);
 
     return {
       totalPitches: totalPitchCount,
@@ -1262,6 +1290,9 @@ export class DatabaseStorage implements IStorage {
       strikePercentage: strikePercentage[0]
         ? (Number(strikePercentage[0].strikes) / Number(strikePercentage[0].total)) * 100
         : 0,
+      avgVelocity: pitcherStats.length > 0 ? 
+        pitcherStats.reduce((sum, p) => sum + (Number(p.avgVelocity) || 0), 0) / pitcherStats.filter(p => p.avgVelocity).length : null,
+      pitcherStats: processedPitcherStats,
       qualityBreakdown: qualityBreakdown.reduce((acc, item) => {
         acc[item.quality || 'unrated'] = Number(item.count);
         return acc;
