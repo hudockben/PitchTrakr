@@ -111,42 +111,37 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
     // Determine who's currently pitching based on batting context
     const teamBatting = isTeamBatting();
     
-    // Filter pitches based on pitching context:
-    // When team is batting (opponent pitching): show opponent pitcher data
-    // When opponent is batting (team pitching): show team pitcher data
-    const contextualPitches = allPitches.filter(pitch => {
-      if (!(pitch.atBat as any)?.pitcherName) return false;
-      
-      const pitcherName = (pitch.atBat as any)?.pitcherName;
-      
-      if (teamBatting) {
-        // Team is batting, opponent is pitching
-        // If we have a shared pitcher state (new pitcher), only show pitches for that specific pitcher
-        if (sharedPitcherState) {
-          return pitcherName === sharedPitcherState;
-        }
-        
-        // Otherwise, show non-team pitcher data
-        const isTeamPitcher = players?.some(p => 
-          p.playerName === pitcherName || 
-          p.id === pitcherName ||
-          p.id === (currentGame as any).currentPitcher ||
-          p.playerName === (currentGame as any).currentPitcher
-        ) || false;
-        
-        return !isTeamPitcher;
-      } else {
-        // Opponent is batting, team is pitching - show team pitcher data
-        const isTeamPitcher = players?.some(p => 
-          p.playerName === pitcherName || 
-          p.id === pitcherName ||
-          p.id === (currentGame as any).currentPitcher ||
-          p.playerName === (currentGame as any).currentPitcher
-        ) || false;
-        
-        return isTeamPitcher;
+    // Use a more permissive filtering logic - include all pitches if pitcher filtering fails
+    let contextualPitches = allPitches;
+    
+    // Only filter if we have specific pitcher context
+    if (sharedPitcherState && teamBatting) {
+      // If we have a specific opponent pitcher set, filter for that
+      const filteredPitches = allPitches.filter(pitch => 
+        (pitch.atBat as any)?.pitcherName === sharedPitcherState
+      );
+      if (filteredPitches.length > 0) {
+        contextualPitches = filteredPitches;
       }
-    });
+    } else if (players) {
+      // Only filter by team/opponent if we have pitcher names
+      const filteredPitches = allPitches.filter(pitch => {
+        const pitcherName = (pitch.atBat as any)?.pitcherName;
+        if (!pitcherName) return false;
+        
+        const isTeamPitcher = players.some(p => 
+          p.playerName === pitcherName || 
+          p.id === pitcherName
+        );
+        
+        // Show team pitchers when opponent is batting, opponent pitchers when team is batting
+        return teamBatting ? !isTeamPitcher : isTeamPitcher;
+      });
+      
+      if (filteredPitches.length > 0) {
+        contextualPitches = filteredPitches;
+      }
+    }
 
     // Count pitches by zone
     const zoneCounts: Record<string, number> = {};
@@ -183,42 +178,36 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
       return {};
     }
 
-    // Get the same contextual pitches used for heatmap
+    // Get the same contextual pitches used for heatmap with permissive filtering
     const teamBatting = isTeamBatting();
     
-    const contextualPitches = allPitches.filter(pitch => {
-      if (!(pitch.atBat as any)?.pitcherName) return false;
-      
-      const pitcherName = (pitch.atBat as any)?.pitcherName;
-      
-      if (teamBatting) {
-        // Team is batting, opponent is pitching
-        // If we have a shared pitcher state (new pitcher), only show pitches for that specific pitcher
-        if (sharedPitcherState) {
-          return pitcherName === sharedPitcherState;
-        }
-        
-        // Otherwise, show non-team pitcher data
-        const isTeamPitcher = players?.some(p => 
-          p.playerName === pitcherName || 
-          p.id === pitcherName ||
-          p.id === (currentGame as any).currentPitcher ||
-          p.playerName === (currentGame as any).currentPitcher
-        ) || false;
-        
-        return !isTeamPitcher;
-      } else {
-        // Opponent is batting, team is pitching - show team pitcher data
-        const isTeamPitcher = players?.some(p => 
-          p.playerName === pitcherName || 
-          p.id === pitcherName ||
-          p.id === (currentGame as any).currentPitcher ||
-          p.playerName === (currentGame as any).currentPitcher
-        ) || false;
-        
-        return isTeamPitcher;
+    let contextualPitches = allPitches;
+    
+    // Only filter if we have specific pitcher context
+    if (sharedPitcherState && teamBatting) {
+      const filteredPitches = allPitches.filter(pitch => 
+        (pitch.atBat as any)?.pitcherName === sharedPitcherState
+      );
+      if (filteredPitches.length > 0) {
+        contextualPitches = filteredPitches;
       }
-    });
+    } else if (players) {
+      const filteredPitches = allPitches.filter(pitch => {
+        const pitcherName = (pitch.atBat as any)?.pitcherName;
+        if (!pitcherName) return false;
+        
+        const isTeamPitcher = players.some(p => 
+          p.playerName === pitcherName || 
+          p.id === pitcherName
+        );
+        
+        return teamBatting ? !isTeamPitcher : isTeamPitcher;
+      });
+      
+      if (filteredPitches.length > 0) {
+        contextualPitches = filteredPitches;
+      }
+    }
 
     // Filter for only first pitches (pitchNumber === 1)
     const firstPitches = contextualPitches.filter(pitch => pitch.pitchNumber === 1);
@@ -258,37 +247,37 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
 
     const teamBatting = isTeamBatting();
     
-    // Use the same filtering logic as the heatmap
-    const contextualPitches = allPitches.filter(pitch => {
-      if (!(pitch.atBat as any)?.pitcherName) return false;
-      
-      const pitcherName = (pitch.atBat as any)?.pitcherName;
-      
-      if (teamBatting) {
-        // Team is batting, opponent is pitching
-        if (sharedPitcherState) {
-          return pitcherName === sharedPitcherState;
-        }
-        
-        const isTeamPitcher = players?.some(p => 
-          p.playerName === pitcherName || 
-          p.id === pitcherName ||
-          p.id === (currentGame as any).currentPitcher ||
-          p.playerName === (currentGame as any).currentPitcher
-        ) || false;
-        
-        return !isTeamPitcher;
-      } else {
-        const isTeamPitcher = players?.some(p => 
-          p.playerName === pitcherName || 
-          p.id === pitcherName ||
-          p.id === (currentGame as any).currentPitcher ||
-          p.playerName === (currentGame as any).currentPitcher
-        ) || false;
-        
-        return isTeamPitcher;
+    // Use a more permissive filtering logic - include all pitches if pitcher filtering fails
+    let contextualPitches = allPitches;
+    
+    // Only filter if we have specific pitcher context
+    if (sharedPitcherState && teamBatting) {
+      // If we have a specific opponent pitcher set, filter for that
+      const filteredPitches = allPitches.filter(pitch => 
+        (pitch.atBat as any)?.pitcherName === sharedPitcherState
+      );
+      if (filteredPitches.length > 0) {
+        contextualPitches = filteredPitches;
       }
-    });
+    } else if (players) {
+      // Only filter by team/opponent if we have pitcher names
+      const filteredPitches = allPitches.filter(pitch => {
+        const pitcherName = (pitch.atBat as any)?.pitcherName;
+        if (!pitcherName) return false;
+        
+        const isTeamPitcher = players.some(p => 
+          p.playerName === pitcherName || 
+          p.id === pitcherName
+        );
+        
+        // Show team pitchers when opponent is batting, opponent pitchers when team is batting
+        return teamBatting ? !isTeamPitcher : isTeamPitcher;
+      });
+      
+      if (filteredPitches.length > 0) {
+        contextualPitches = filteredPitches;
+      }
+    }
 
     if (contextualPitches.length === 0) {
       return {
