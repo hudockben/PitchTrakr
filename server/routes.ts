@@ -545,9 +545,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       await storage.deleteTeam(req.params.id);
       res.json({ message: "Team deleted successfully" });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting team:", error);
-      res.status(500).json({ message: "Failed to delete team" });
+      console.error("Error details:", {
+        message: error?.message,
+        code: error?.code,
+        detail: error?.detail,
+        stack: error?.stack
+      });
+      res.status(500).json({ 
+        message: "Failed to delete team",
+        error: process.env.NODE_ENV === 'development' ? error?.message : undefined
+      });
     }
   });
 
