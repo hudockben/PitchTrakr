@@ -495,16 +495,56 @@ export default function InteractiveStrikeZone({
       
       // **END AUTOMATIC LOGIC**
 
-      // **SIMPLE BATTER ADVANCEMENT ONLY** - Test just the lineup rotation first
-      // DISABLED all automatic game state changes temporarily to test batter advancement
-      
-      // Simple batter advancement: always advance on any result that ends an at-bat
-      if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "hit_by_pitch"].includes(autoResult)) {
-        const currentLineup = getCurrentBattingLineup();
-        if (currentLineup.length > 0) {
-          const nextIndex = (currentBatterIndex + 1) % currentLineup.length;
-          onBatterAdvance(nextIndex);
+      // **GAME STATE AUTOMATION** - Handle outs, inning changes, and batter advancement
+      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
+      const hitResults = ["single", "double", "triple", "homerun"];
+
+      let gameUpdates: any = {};
+      let teamsSwitched = false;
+
+      // Handle automatic outs from strikeouts and other out results
+      if (autoResult && outResults.includes(autoResult)) {
+        const outsToAdd = autoResult === "doubleplay" ? 2 : 1;
+        let newOuts = (game.outs || 0) + outsToAdd;
+        let newHalfInning = game.halfInning || "top";
+        let newInning = game.inning || 1;
+
+        // Check if side should change (3 outs)
+        if (newOuts >= 3) {
+          newOuts = 0;
+          teamsSwitched = true;
+          if (newHalfInning === "top") {
+            newHalfInning = "bottom";
+          } else {
+            newHalfInning = "top";
+            newInning += 1;
+          }
         }
+
+        gameUpdates = {
+          outs: newOuts,
+          halfInning: newHalfInning,
+          inning: newInning
+        };
+      }
+
+      // Simple batter advancement: always advance on any result that ends an at-bat
+      // BUT only if teams didn't switch (to avoid wrong team advancing)
+      if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "hit_by_pitch"].includes(autoResult)) {
+        if (!teamsSwitched) {
+          // Teams didn't switch, advance batter for current team
+          const currentLineup = getCurrentBattingLineup();
+          if (currentLineup.length > 0) {
+            const nextIndex = (currentBatterIndex + 1) % currentLineup.length;
+            onBatterAdvance(nextIndex);
+          }
+        }
+        // If teams switched, the other team continues from their current batter
+      }
+
+      // Update game state if needed
+      if (Object.keys(gameUpdates).length > 0) {
+        await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
       }
     },
     onSuccess: () => {
