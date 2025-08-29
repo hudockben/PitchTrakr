@@ -60,8 +60,16 @@ function broadcastToTeam(teamId: string, message: any) {
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Health check endpoint for deployment (more specific path)
+  // Health check endpoints for deployment
   app.get('/api/health', (req, res) => {
+    res.status(200).json({ status: 'ok', message: 'PitchTrak API is running' });
+  });
+  
+  app.get('/health', (req, res) => {
+    res.status(200).json({ status: 'ok', message: 'PitchTrak API is running' });
+  });
+  
+  app.get('/healthz', (req, res) => {
     res.status(200).json({ status: 'ok', message: 'PitchTrak API is running' });
   });
 

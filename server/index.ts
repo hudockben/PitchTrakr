@@ -36,6 +36,15 @@ app.use((req, res, next) => {
   next();
 });
 
+// Add health check BEFORE registerRoutes to ensure it works
+app.get('/health', (req, res) => {
+  res.status(200).send('OK');
+});
+
+app.get('/healthz', (req, res) => {
+  res.status(200).send('OK');
+});
+
 (async () => {
   const server = await registerRoutes(app);
 
