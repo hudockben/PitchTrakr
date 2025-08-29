@@ -536,7 +536,20 @@ export default function InteractiveStrikeZone({
       const nextIndex = getNextBatterIndex(autoResult, currentBatterIndex, lineup);
 
       if (nextIndex !== null) {
+        console.log("🔄 BATTER ADVANCE (strike zone):", {
+          autoResult,
+          currentBatterIndex,
+          nextIndex,
+          lineup
+        });
         onBatterAdvance(nextIndex);
+      } else {
+        console.log("❌ NO BATTER ADVANCE:", {
+          autoResult,
+          currentBatterIndex,
+          lineup,
+          reason: "nextIndex is null"
+        });
       }
 
       // Update game state if needed
