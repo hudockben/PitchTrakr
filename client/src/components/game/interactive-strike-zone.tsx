@@ -331,9 +331,12 @@ export default function InteractiveStrikeZone({
       currentBatterName = batterIdOrName;
     }
 
-    // Filter pitches for current batter
+    // Filter pitches for current batter in ongoing at-bat only (no completed results)
     const batterPitches = allPitches.filter(pitch => 
-      pitch.atBat?.batterName === currentBatterName
+      pitch.atBat?.batterName === currentBatterName &&
+      pitch.atBat?.inning === game.inning &&
+      pitch.atBat?.halfInning === game.halfInning &&
+      (!pitch.atBat?.result || pitch.atBat?.result === "") // Only ongoing at-bats
     );
 
     // Count pitches by zone
