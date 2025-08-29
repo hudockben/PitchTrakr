@@ -504,13 +504,10 @@ export default function InteractiveStrikeZone({
 
       // Handle automatic outs from strikeouts and other out results
       if (autoResult && outResults.includes(autoResult)) {
-        console.log("OUT DETECTED:", autoResult, "Current outs:", game.outs);
         const outsToAdd = autoResult === "doubleplay" ? 2 : 1;
         let newOuts = (game.outs || 0) + outsToAdd;
         let newHalfInning = game.halfInning || "top";
         let newInning = game.inning || 1;
-
-        console.log("New outs will be:", newOuts);
 
         // Check if side should change (3 outs)
         if (newOuts >= 3) {
@@ -522,7 +519,6 @@ export default function InteractiveStrikeZone({
             newHalfInning = "top";
             newInning += 1;
           }
-          console.log("TEAMS SWITCHING - new inning:", newInning, "half:", newHalfInning);
         }
 
         gameUpdates = {
@@ -530,7 +526,6 @@ export default function InteractiveStrikeZone({
           halfInning: newHalfInning,
           inning: newInning
         };
-        console.log("Game updates to be sent:", gameUpdates);
       }
 
       // Simple batter advancement: always advance on any result that ends an at-bat
