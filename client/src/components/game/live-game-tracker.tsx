@@ -268,43 +268,8 @@ export default function LiveGameTracker({
     refetchPitches();
   };
 
-  // Track game changes to advance batter on inning switch
-  const [lastGameUpdate, setLastGameUpdate] = useState<string>("");
-  
-  useEffect(() => {
-    if (currentGame && gameLineup) {
-      const gameKey = `${currentGame.inning}-${currentGame.halfInning}-${currentGame.outs}`;
-      
-      // Only advance batter if:
-      // 1. This isn't the first game load (lastGameUpdate exists)
-      // 2. The game state changed from previous 
-      // 3. Outs reset to 0 (indicating inning change)
-      // 4. This isn't the very first load of the game
-      if (gameKey !== lastGameUpdate && 
-          currentGame.outs === 0 && 
-          lastGameUpdate !== "") {
-        
-        const teamBatting = isTeamBatting(currentGame, teamId);
-        
-        
-        // Advance to next batter for the team that's now batting
-        // BUT: Don't increment if this is the start of bottom 1st (home team's first at-bats)
-        const isBottomFirstStart = currentGame.inning === 1 && currentGame.halfInning === 'bottom';
-        
-        if (teamBatting && gameLineup.team?.battingOrder) {
-          if (!isBottomFirstStart) {
-            const nextIndex = (teamBatterIndex + 1) % gameLineup.team.battingOrder.length;
-            setTeamBatterIndex(nextIndex);
-          }
-        } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
-          const nextIndex = (opponentBatterIndex + 1) % gameLineup.opponent.battingOrder.length;
-          setOpponentBatterIndex(nextIndex);
-        }
-      }
-      
-      setLastGameUpdate(gameKey);
-    }
-  }, [currentGame?.inning, currentGame?.halfInning, currentGame?.outs, gameLineup]);
+  // DISABLED: Automatic batter advancement on inning changes - let pitch logging handle it
+  // const [lastGameUpdate, setLastGameUpdate] = useState<string>("");
 
   // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
