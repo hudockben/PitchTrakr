@@ -124,31 +124,14 @@ export default function LiveGameTracker({
     const teamBatting = isTeamBatting(currentGame, teamId);
     const currentIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
     
-    // Debug: Log the values to understand what's happening
-    console.log("getNextBatterName Debug:", {
-      teamBatting,
-      teamId,
-      homeTeam: currentGame.homeTeam,
-      halfInning: currentGame.halfInning,
-      currentIndex,
-      teamBatterIndex,
-      opponentBatterIndex,
-      teamLineup: gameLineup.team?.battingOrder,
-      opponentLineup: gameLineup.opponent?.battingOrder
-    });
-    
     if (teamBatting && gameLineup.team?.battingOrder) {
       const nextIndex = (currentIndex + 1) % gameLineup.team.battingOrder.length;
       const batterIdOrName = gameLineup.team.battingOrder[nextIndex];
       const player = players?.find(p => p.id === batterIdOrName);
-      const result = player?.playerName || batterIdOrName || "Unknown";
-      console.log("Team batting - next batter:", result);
-      return result;
+      return player?.playerName || batterIdOrName || "Unknown";
     } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
       const nextIndex = (currentIndex + 1) % gameLineup.opponent.battingOrder.length;
-      const result = gameLineup.opponent.battingOrder[nextIndex] || "Unknown";
-      console.log("Opponent batting - next batter:", result);
-      return result;
+      return gameLineup.opponent.battingOrder[nextIndex] || "Unknown";
     }
     
     return "Unknown";
