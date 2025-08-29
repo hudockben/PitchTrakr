@@ -187,7 +187,7 @@ export default function Practice() {
               <div>
                 <h1 className="text-3xl font-bold text-gray-900">
                   <i className="fas fa-dumbbell text-orange-600 mr-3"></i>
-                  Practice Mode
+                  Bullpen Mode
                 </h1>
                 <p className="text-gray-600 mt-2">
                   Track pitches and player development during practice sessions and bullpen work

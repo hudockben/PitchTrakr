@@ -8,8 +8,8 @@ Preferred communication style: Simple, everyday language.
 
 # Planned Features
 
-## Practice Mode
-Feature request for a "Practice Mode" designed for practices and bullpen sessions. This would allow coaches to track pitches during practice scenarios without creating an official game record, providing valuable training data and player development insights in a practice environment.
+## Bullpen Mode
+Feature request for a "Bullpen Mode" designed for practices and bullpen sessions. This would allow coaches to track pitches during practice scenarios without creating an official game record, providing valuable training data and player development insights in a practice environment.
 
 ## Analytics Enhancements
 - **First Pitch Breakdown**: Add first pitch statistics breakdown to both left and right analytics grids in the strike zone interface, showing detailed first pitch tendencies and effectiveness for both batters and pitchers.

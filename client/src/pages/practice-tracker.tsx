@@ -162,7 +162,7 @@ export default function PracticeTracker() {
             <div className="text-center py-12">
               <h1 className="text-2xl font-bold text-gray-900 mb-4">Practice Session Not Found</h1>
               <Button onClick={() => setLocation('/practice')}>
-                Back to Practice Mode
+                Back to Bullpen Mode
               </Button>
             </div>
           </main>
