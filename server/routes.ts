@@ -819,6 +819,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch('/api/games/:id/restart', isAuthenticated, async (req, res) => {
+    try {
+      // First clear all existing pitch and at-bat data
+      await storage.clearGameData(req.params.id);
+      
+      // Then reset the game state while preserving lineup
+      const game = await storage.updateGame(req.params.id, {
+        status: "live",
+        inning: 1,
+        halfInning: "top",
+        outs: 0,
+        finalScore: null,
+        firstBase: null,
+        secondBase: null,
+        thirdBase: null,
+        teamScore: 0,
+        opponentScore: 0
+      });
+      res.json(game);
+    } catch (error) {
+      console.error("Error restarting game:", error);
+      res.status(500).json({ message: "Failed to restart game" });
+    }
+  });
+
   app.get('/api/teams/:teamId/games/live', isAuthenticated, async (req, res) => {
     try {
       const liveGames = await storage.getLiveGames(req.params.teamId);

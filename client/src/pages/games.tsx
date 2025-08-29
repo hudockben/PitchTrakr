@@ -170,6 +170,37 @@ export default function Games() {
     },
   });
 
+  const restartGameMutation = useMutation({
+    mutationFn: async (gameId: string) => {
+      await apiRequest("PATCH", `/api/games/${gameId}/restart`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games"] });
+      toast({
+        title: "Success",
+        description: "Game restarted successfully with existing lineup",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to restart game",
+        variant: "destructive",
+      });
+    },
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -369,6 +400,17 @@ export default function Games() {
                                 data-testid={`button-end-game-${game.id}`}
                               >
                                 End Game
+                              </Button>
+                            )}
+                            {(game.status === "completed" || game.status === "live") && game.lineup && (
+                              <Button
+                                onClick={() => restartGameMutation.mutate(game.id)}
+                                disabled={restartGameMutation.isPending}
+                                className="bg-orange-600 hover:bg-orange-700"
+                                size="sm"
+                                data-testid={`button-restart-game-${game.id}`}
+                              >
+                                <i className="fas fa-redo mr-1"></i>Restart
                               </Button>
                             )}
                             {game.status === "completed" && (

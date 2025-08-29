@@ -406,10 +406,8 @@ export class DatabaseStorage implements IStorage {
     return updatedGame;
   }
 
-  async deleteGame(id: string): Promise<void> {
-    // Delete in correct order due to foreign key constraints
-    // First delete pitches, then at-bats, then the game
-    
+  async clearGameData(id: string): Promise<void> {
+    // Clear all pitch and at-bat data for game restart
     // Get all at-bats for this game
     const gameAtBats = await db
       .select({ id: atBats.id })
@@ -423,6 +421,14 @@ export class DatabaseStorage implements IStorage {
     
     // Delete all at-bats for this game
     await db.delete(atBats).where(eq(atBats.gameId, id));
+  }
+
+  async deleteGame(id: string): Promise<void> {
+    // Delete in correct order due to foreign key constraints
+    // First delete pitches, then at-bats, then the game
+    
+    // Clear the game data first
+    await this.clearGameData(id);
     
     // Finally delete the game
     await db.delete(games).where(eq(games.id, id));
