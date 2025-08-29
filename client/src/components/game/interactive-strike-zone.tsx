@@ -531,11 +531,11 @@ export default function InteractiveStrikeZone({
       }
 
       // Advance to next batter for at-bat ending results
-      if (autoResult && atBatEndingResults.includes(autoResult)) {
-        if (!teamsSwitched) {
-          const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
-          onBatterAdvance(nextBatterIndex);
-        }
+      if (autoResult && atBatEndingResults.includes(autoResult) && !teamsSwitched) {
+        // Get fresh lineup data when advancing batter
+        const batterAdvanceLineup = getCurrentBattingLineup();
+        const nextBatterIndex = (currentBatterIndex + 1) % batterAdvanceLineup.length;
+        onBatterAdvance(nextBatterIndex);
       }
 
       // Update game state if needed
