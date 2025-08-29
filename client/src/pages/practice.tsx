@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useLocation } from "wouter";
 import { useTeam } from "@/contexts/TeamContext";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,7 +17,6 @@ import Sidebar from "@/components/layout/sidebar";
 export default function Practice() {
   const { selectedTeam } = useTeam();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<any>(null);
@@ -58,13 +56,13 @@ export default function Practice() {
       });
       toast({
         title: "Practice Session Created",
-        description: "New bullpen session has been started successfully.",
+        description: "New practice session has been started successfully.",
       });
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to create bullpen session",
+        description: error.message || "Failed to create practice session",
         variant: "destructive",
       });
     },
@@ -82,13 +80,13 @@ export default function Practice() {
       setEditingSession(null);
       toast({
         title: "Practice Session Updated",
-        description: "Bullpen session has been updated successfully.",
+        description: "Practice session has been updated successfully.",
       });
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to update bullpen session",
+        description: error.message || "Failed to update practice session",
         variant: "destructive",
       });
     },
@@ -106,13 +104,13 @@ export default function Practice() {
       queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "practice-sessions", "active"] });
       toast({
         title: "Practice Session Ended",
-        description: "Bullpen session has been completed successfully.",
+        description: "Practice session has been completed successfully.",
       });
     },
     onError: (error: any) => {
       toast({
         title: "Error",
-        description: error.message || "Failed to end bullpen session",
+        description: error.message || "Failed to end practice session",
         variant: "destructive",
       });
     },
@@ -166,7 +164,7 @@ export default function Practice() {
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="text-center">
                 <i className="fas fa-dumbbell animate-pulse text-4xl text-orange-600 mb-4"></i>
-                <p className="text-gray-600">Loading bullpen sessions...</p>
+                <p className="text-gray-600">Loading practice sessions...</p>
               </div>
             </div>
           </main>
@@ -187,22 +185,22 @@ export default function Practice() {
               <div>
                 <h1 className="text-3xl font-bold text-gray-900">
                   <i className="fas fa-dumbbell text-orange-600 mr-3"></i>
-                  Bullpen Mode
+                  Practice Mode
                 </h1>
                 <p className="text-gray-600 mt-2">
-                  Track pitches and player development during bullpen sessions and practice work
+                  Track pitches and player development during practice sessions and bullpen work
                 </p>
               </div>
               <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
                 <DialogTrigger asChild>
                   <Button className="bg-orange-600 hover:bg-orange-700">
                     <i className="fas fa-plus mr-2"></i>
-                    New Bullpen Session
+                    New Practice Session
                   </Button>
                 </DialogTrigger>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Create Bullpen Session</DialogTitle>
+                    <DialogTitle>Create Practice Session</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
@@ -218,7 +216,7 @@ export default function Practice() {
                       <Label htmlFor="description">Description (Optional)</Label>
                       <Textarea
                         id="description"
-                        placeholder="Bullpen focus, goals, notes..."
+                        placeholder="Practice focus, goals, notes..."
                         value={newSessionData.description}
                         onChange={(e) => setNewSessionData({ ...newSessionData, description: e.target.value })}
                       />
@@ -241,7 +239,7 @@ export default function Practice() {
                         disabled={!newSessionData.title || createPracticeSessionMutation.isPending}
                         className="bg-orange-600 hover:bg-orange-700"
                       >
-                        {createPracticeSessionMutation.isPending ? "Creating..." : "Start Bullpen"}
+                        {createPracticeSessionMutation.isPending ? "Creating..." : "Start Session"}
                       </Button>
                     </div>
                   </div>
@@ -252,7 +250,7 @@ export default function Practice() {
               <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
                 <DialogContent>
                   <DialogHeader>
-                    <DialogTitle>Edit Bullpen Session</DialogTitle>
+                    <DialogTitle>Edit Practice Session</DialogTitle>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div>
@@ -268,7 +266,7 @@ export default function Practice() {
                       <Label htmlFor="edit-description">Description (Optional)</Label>
                       <Textarea
                         id="edit-description"
-                        placeholder="Bullpen focus, goals, notes..."
+                        placeholder="Practice focus, goals, notes..."
                         value={editingSession?.description || ""}
                         onChange={(e) => setEditingSession({ ...editingSession, description: e.target.value })}
                       />
@@ -388,9 +386,9 @@ export default function Practice() {
                 <Card>
                   <CardContent className="text-center py-12">
                     <i className="fas fa-dumbbell text-4xl text-gray-300 mb-4"></i>
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Bullpen Sessions Yet</h3>
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No Practice Sessions Yet</h3>
                     <p className="text-gray-600 mb-4">
-                      Start tracking your team's bullpen sessions to analyze development and progress.
+                      Start tracking your team's practice sessions to analyze development and progress.
                     </p>
                     <Button 
                       onClick={() => setIsCreateDialogOpen(true)}
@@ -398,7 +396,7 @@ export default function Practice() {
                       data-testid="button-create-first-session"
                     >
                       <i className="fas fa-plus mr-2"></i>
-                      Create Your First Bullpen Session
+                      Create Your First Practice Session
                     </Button>
                   </CardContent>
                 </Card>
@@ -441,22 +439,11 @@ export default function Practice() {
                             </div>
                           </div>
                           <div className="flex gap-2">
-                            <Button 
-                              size="sm" 
-                              variant="outline" 
-                              className="flex-1" 
-                              onClick={() => setLocation(`/bullpen-reports?session=${session.id}`)}
-                              data-testid={`button-view-stats-${session.id}`}
-                            >
+                            <Button size="sm" variant="outline" className="flex-1" data-testid={`button-view-stats-${session.id}`}>
                               <i className="fas fa-chart-bar mr-2"></i>
                               View Report
                             </Button>
-                            <Button 
-                              size="sm" 
-                              variant="outline" 
-                              onClick={() => setLocation(`/bullpen-reports?session=${session.id}`)}
-                              data-testid={`button-view-details-${session.id}`}
-                            >
+                            <Button size="sm" variant="outline" data-testid={`button-view-details-${session.id}`}>
                               <i className="fas fa-eye mr-2"></i>
                               Details
                             </Button>

@@ -281,17 +281,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/teams/:teamId/historical-pitch-sequences', isAuthenticated, async (req: any, res) => {
-    try {
-      const { teamId } = req.params;
-      const sequences = await storage.getHistoricalPitchSequences(teamId);
-      res.json(sequences);
-    } catch (error) {
-      console.error("Error fetching historical pitch sequences:", error);
-      res.status(500).json({ message: "Failed to fetch historical pitch sequences" });
-    }
-  });
-
   // Local authentication routes
   app.post('/api/auth/login', async (req, res) => {
     try {

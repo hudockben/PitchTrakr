@@ -278,7 +278,7 @@ export default function InteractiveStrikeZone({
   const getCurrentBatter = () => {
     if (!allPitches || !game) return "Unknown";
     
-    // First try to get the current batter from the most recent ongoing at-bat
+    // Find the most recent at-bat that's currently ongoing (no result)
     const currentAtBats = allPitches.filter((pitch: any) => 
       pitch.atBat?.inning === game.inning &&
       pitch.atBat?.halfInning === game.halfInning &&
@@ -288,13 +288,10 @@ export default function InteractiveStrikeZone({
     if (currentAtBats.length > 0) {
       // Get the batter name from the most recent ongoing at-bat
       const recentAtBat = currentAtBats[currentAtBats.length - 1];
-      const batterName = recentAtBat.atBat?.batterName;
-      if (batterName && batterName !== "Unknown") {
-        return batterName;
-      }
+      return recentAtBat.atBat?.batterName || "Unknown";
     }
     
-    // Fallback to lineup logic if no ongoing at-bats or no name found
+    // Fallback to lineup logic only if no current at-bats
     const currentLineup = getCurrentBattingLineup();
     const batterIdOrName = currentLineup[currentBatterIndex];
     
@@ -533,12 +530,116 @@ export default function InteractiveStrikeZone({
         };
       }
 
-      // Advance to next batter for at-bat ending results
+      // **BASE ADVANCEMENT LOGIC** - Handle base running for hits, walks, and outs
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         if (!teamsSwitched) {
           const nextBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
+          
+          // Get current base state
+          const currentFirst = game.firstBase || null;
+          const currentSecond = game.secondBase || null;
+          const currentThird = game.thirdBase || null;
+          
+          // Calculate new base state and runs scored based on result
+          let newFirst = currentFirst, newSecond = currentSecond, newThird = currentThird; // Default: runners stay put
+          let runsScored = 0;
+          
+          const currentBatterName = isTeamBatting 
+            ? (players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName)
+            : batterIdOrName;
+
+          if (autoResult === "walk" || autoResult === "hit_by_pitch") {
+            // Walk/HBP: Batter to first, force advance only if bases loaded
+            newFirst = currentBatterName;
+            newSecond = currentFirst || currentSecond;
+            newThird = (currentFirst && currentSecond) ? currentSecond : currentThird;
+            // If bases were loaded, runner from third scores
+            if (currentFirst && currentSecond && currentThird) {
+              runsScored = 1;
+            }
+          } else if (autoResult === "single") {
+            // Single: Batter to first, advance all runners one base
+            newFirst = currentBatterName;
+            newSecond = currentFirst;
+            newThird = currentSecond;
+            // Runner from third scores
+            if (currentThird) runsScored = 1;
+          } else if (autoResult === "double") {
+            // Double: Batter to second, advance all runners two bases
+            newSecond = currentBatterName;
+            newThird = currentFirst;
+            // Runners from second and third score
+            if (currentSecond) runsScored++;
+            if (currentThird) runsScored++;
+          } else if (autoResult === "triple") {
+            // Triple: Batter to third, all runners score
+            newThird = currentBatterName;
+            // All base runners score
+            if (currentFirst) runsScored++;
+            if (currentSecond) runsScored++;
+            if (currentThird) runsScored++;
+          } else if (autoResult === "homerun") {
+            // Home run: Batter and all runners score, bases empty
+            runsScored = 1; // Batter scores
+            if (currentFirst) runsScored++;
+            if (currentSecond) runsScored++;
+            if (currentThird) runsScored++;
+            // All bases clear
+            newFirst = null;
+            newSecond = null;
+            newThird = null;
+          } else if (outResults.includes(autoResult)) {
+            // Outs: Batter is out, runners generally stay put
+            // For flyouts, groundouts, strikeouts - runners normally stay on base
+            
+            // Special case: Sac Fly allows runner from third to score
+            if (autoResult === "sac_fly" && currentThird) {
+              runsScored = 1;
+              newThird = null; // Runner scores from third
+            }
+            
+            // Exception: errors might allow advancement (but we'll keep it simple for now)
+            if (autoResult === "error") {
+              // On errors, batter reaches first safely, runners may advance
+              newFirst = currentBatterName;
+              newSecond = currentFirst || currentSecond;
+              newThird = (currentFirst && currentSecond) ? currentSecond : currentThird;
+              // If bases were loaded, runner from third scores
+              if (currentFirst && currentSecond && currentThird) {
+                runsScored = 1;
+              }
+            }
+            // For flyouts, groundouts, strikeouts, doubleplay: runners stay put (no changes needed)
+          }
+          
+          // Add base updates to game updates
+          gameUpdates.firstBase = newFirst;
+          gameUpdates.secondBase = newSecond;
+          gameUpdates.thirdBase = newThird;
+          
+          // **AUTOMATIC SCORING** - Add runs scored to appropriate team
+          if (runsScored > 0) {
+            const currentTeamScore = game.teamScore || 0;
+            const currentOpponentScore = game.opponentScore || 0;
+            
+            if (isTeamBatting) {
+              // Team is batting - add to team score
+              gameUpdates.teamScore = currentTeamScore + runsScored;
+            } else {
+              // Opponent is batting - add to opponent score  
+              gameUpdates.opponentScore = currentOpponentScore + runsScored;
+            }
+          }
+          
           onBatterAdvance(nextBatterIndex);
         }
+      }
+
+      // **CLEAR BASES ON INNING CHANGE** - When teams switch, clear all bases
+      if (teamsSwitched) {
+        gameUpdates.firstBase = null;
+        gameUpdates.secondBase = null;
+        gameUpdates.thirdBase = null;
       }
 
       // Update game state if needed
@@ -594,80 +695,46 @@ export default function InteractiveStrikeZone({
 
   return (
     <div className="space-y-4">
-      {/* Two-Grid Layout: Batter Analytics (Left) and Pitcher Analytics (Right) */}
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* LEFT SIDE - Batter Analytics */}
-        <div className="space-y-4">
-          <div>
-            <h4 className="font-semibold text-gray-900 mb-4">Tap Zone to Log Pitch</h4>
-            <div className="bg-gradient-to-br from-blue-50 to-green-50 rounded-lg p-4">
-              <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
-                {batterHeatmapData.map((zone) => (
-                  <button
-                    key={`batter-${zone.zone}`}
-                    onClick={() => {
-                      setSelectedZone(zone.zone.toString());
-                      setShowPitchModal(true);
-                    }}
-                    className={`
-                      w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold
-                      transition-all duration-200 active:scale-95 hover:border-blue-500
-                      ${getZoneColor(zone.intensity, false)}
-                    `}
-                    data-testid={`batter-zone-${zone.zone}`}
-                    title={`Zone ${zone.zone}: ${zone.count} pitches to ${getCurrentBatter()}`}
-                  >
-                    {zone.count}
-                  </button>
-                ))}
-              </div>
-              <p className="text-center text-xs text-gray-600 mt-2">
-                Pitches to {getCurrentBatter()} this game
-              </p>
-              {/* Next Batter Feature */}
-              {getNextBatter && (
-                <div className="text-center mt-2 pt-2 border-t border-gray-200">
-                  <p className="text-xs text-gray-500">Next Up:</p>
-                  <p className="text-sm font-medium text-blue-600" data-testid="text-next-batter">
-                    {getNextBatter()}
-                  </p>
-                </div>
-              )}
+      {/* Interactive Strike Zone - Same size as right side */}
+      <div className="space-y-6">
+        <div>
+          <h4 className="font-semibold text-gray-900 mb-4">Tap Zone to Log Pitch</h4>
+          <div className="bg-gradient-to-br from-blue-50 to-green-50 rounded-lg p-4">
+            <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
+              {batterHeatmapData.map((zone) => (
+                <button
+                  key={`batter-${zone.zone}`}
+                  onClick={() => {
+                    setSelectedZone(zone.zone.toString());
+                    setShowPitchModal(true);
+                  }}
+                  className={`
+                    w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold
+                    transition-all duration-200 active:scale-95 hover:border-blue-500
+                    ${getZoneColor(zone.intensity, false)}
+                  `}
+                  data-testid={`batter-zone-${zone.zone}`}
+                  title={`Zone ${zone.zone}: ${zone.count} pitches to ${getCurrentBatter()}`}
+                >
+                  {zone.count}
+                </button>
+              ))}
             </div>
+            <p className="text-center text-xs text-gray-600 mt-2">
+              Pitches to {getCurrentBatter()} this game
+            </p>
+            {/* Next Batter Feature */}
+            {getNextBatter && (
+              <div className="text-center mt-2 pt-2 border-t border-gray-200">
+                <p className="text-xs text-gray-500">Next Up:</p>
+                <p className="text-sm font-medium text-blue-600" data-testid="text-next-batter">
+                  {getNextBatter()}
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* RIGHT SIDE - Pitcher Analytics */}
-        <div className="space-y-4">
-          <div>
-            <h4 className="font-semibold text-gray-900 mb-4">Pitcher Zone Data</h4>
-            <div className="bg-gradient-to-br from-green-50 to-blue-50 rounded-lg p-4">
-              <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
-                {gameHeatmapData.map((zone) => (
-                  <div
-                    key={`pitcher-${zone.zone}`}
-                    className={`
-                      w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold
-                      ${getZoneColor(zone.intensity, false)}
-                    `}
-                    data-testid={`pitcher-zone-${zone.zone}`}
-                    title={`Zone ${zone.zone}: ${zone.count} pitches from ${getCurrentPitcherName()}`}
-                  >
-                    {zone.count}
-                  </div>
-                ))}
-              </div>
-              <p className="text-center text-xs text-gray-600 mt-2">
-                {getCurrentPitcherName()} location data
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Stats Row Below Both Grids */}
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* LEFT SIDE - Batter Stats */}
         <div>
           <h4 className="font-semibold text-gray-900 mb-4">
             Key Stats ({getCurrentBatter()})
@@ -761,92 +828,6 @@ export default function InteractiveStrikeZone({
           </div>
         </div>
 
-        {/* RIGHT SIDE - Pitcher Stats */}
-        <div>
-          <h4 className="font-semibold text-gray-900 mb-4">
-            Pitcher Stats ({getCurrentPitcherName()})
-          </h4>
-          <div className="grid grid-cols-2 gap-4">
-            {(() => {
-              // Calculate pitcher-specific pitches for analytics
-              const pitcherPitches = allPitches?.filter((pitch: any) => {
-                const teamBatting = isTeamBatting();
-                const pitcherName = (pitch.atBat as any)?.pitcherName;
-                
-                if (teamBatting) {
-                  // Team is batting, show opponent pitcher data
-                  return pitcherName && !players?.some(p => p.playerName === pitcherName);
-                } else {
-                  // Opponent is batting, show team pitcher data
-                  return pitcherName && players?.some(p => p.playerName === pitcherName);
-                }
-              }) || [];
-
-              return (
-                <>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold font-mono text-baseball-green-600">
-                      {pitcherPitches.length > 0 
-                        ? Math.round((pitcherPitches.filter((p: any) => 
-                            p.umpireCall === 'strike' || 
-                            p.umpireCall === 'called_strike' || 
-                            p.umpireCall === 'foul'
-                          ).length / pitcherPitches.length) * 100)
-                        : 0
-                      }%
-                    </div>
-                    <div className="text-xs text-gray-600">Strike %</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-xs font-bold font-mono text-blue-600">
-                      {pitcherPitches.length > 0 ? (
-                        (() => {
-                          const pitchTypes = pitcherPitches.reduce((acc: Record<string, number>, pitch: any) => {
-                            acc[pitch.pitchType] = (acc[pitch.pitchType] || 0) + 1;
-                            return acc;
-                          }, {} as Record<string, number>);
-                          
-                          const total = pitcherPitches.length;
-                          return Object.entries(pitchTypes)
-                            .filter(([_, count]) => (count as number) > 0)
-                            .map(([type, count]) => (
-                              <div key={type} className="leading-tight">
-                                {Math.round(((count as number) / total) * 100)}% {type.charAt(0).toUpperCase() + type.slice(1)}
-                              </div>
-                            ));
-                        })()
-                      ) : (
-                        <div className="text-gray-400">No Data</div>
-                      )}
-                    </div>
-                    <div className="text-xs text-gray-600">Pitch Mix</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold font-mono text-warning-amber">
-                      {(() => {
-                        const firstPitches = pitcherPitches.filter((p: any) => p.pitchNumber === 1);
-                        return firstPitches.length > 0 
-                          ? Math.round((firstPitches.filter((p: any) => 
-                              p.umpireCall === 'strike' || 
-                              p.umpireCall === 'called_strike' || 
-                              p.umpireCall === 'foul'
-                            ).length / firstPitches.length) * 100)
-                          : 0;
-                      })()}%
-                    </div>
-                    <div className="text-xs text-gray-600">First Pitch Strike %</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold font-mono text-purple-600">
-                      {pitcherPitches.length}
-                    </div>
-                    <div className="text-xs text-gray-600">Total Pitches</div>
-                  </div>
-                </>
-              );
-            })()}
-          </div>
-        </div>
       </div>
 
 

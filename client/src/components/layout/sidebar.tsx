@@ -58,14 +58,12 @@ export default function Sidebar() {
   const navigation = [
     { name: "Dugout", href: "/", icon: "fas fa-chart-line" },
     { name: "Schedule", href: "/games", icon: "fas fa-gamepad" },
-    { name: "Bullpen Mode", href: "/practice", icon: "fas fa-dumbbell" },
+    { name: "Practice Mode", href: "/practice", icon: "fas fa-dumbbell" },
     { name: "Clubhouse", href: "/clubhouse", icon: "fas fa-home" },
   ];
 
   const analytics = [
     { name: "Game Reports", href: "/reports", icon: "fas fa-chart-bar" },
-    { name: "Bullpen Reports", href: "/bullpen-reports", icon: "fas fa-dumbbell" },
-    { name: "Historical Data Reports", href: "/historical-reports", icon: "fas fa-history" },
   ];
 
   return (
