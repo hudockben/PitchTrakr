@@ -531,34 +531,13 @@ export default function InteractiveStrikeZone({
         };
       }
 
-      // DEBUG: Log every pitch to see what's happening
-      console.log("🏀 PITCH LOGGED:", {
-        autoResult,
-        currentBatterIndex,
-        pitchType: selectedPitchType,
-        call: selectedCall,
-        result: selectedResult
-      });
-
-      // Advance to next batter for at-bat ending results
-      const lineup = getCurrentBattingLineup();
-      const nextIndex = getNextBatterIndex(autoResult, currentBatterIndex, lineup);
-
-      if (nextIndex !== null) {
-        console.log("🔄 BATTER ADVANCE (strike zone):", {
-          autoResult,
-          currentBatterIndex,
-          nextIndex,
-          lineup
-        });
-        onBatterAdvance(nextIndex);
-      } else {
-        console.log("❌ NO BATTER ADVANCE:", {
-          autoResult,
-          currentBatterIndex,
-          lineup,
-          reason: "nextIndex is null"
-        });
+      // Simple batter advancement: advance on any result that ends an at-bat
+      if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "hit_by_pitch"].includes(autoResult)) {
+        const currentLineup = getCurrentBattingLineup();
+        if (currentLineup.length > 0) {
+          const nextIndex = (currentBatterIndex + 1) % currentLineup.length;
+          onBatterAdvance(nextIndex);
+        }
       }
 
       // Update game state if needed
