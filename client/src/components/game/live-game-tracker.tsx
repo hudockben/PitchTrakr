@@ -68,6 +68,7 @@ export default function LiveGameTracker({
   // Simple approach: Track batter indices for each team separately
   const [teamBatterIndex, setTeamBatterIndex] = useState(0);
   const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
+  const [skipNextSync, setSkipNextSync] = useState(false);
   
   
   // Reset pitcher if current selection is invalid (only for team pitchers)
@@ -123,8 +124,12 @@ export default function LiveGameTracker({
           const currentAtBat = ongoingAtBats[ongoingAtBats.length - 1];
           const batterName = currentAtBat.atBat?.batterName || "Unknown";
           
-          // Sync the batter index based on the real current batter
-          syncBatterIndex(batterName);
+          // Sync the batter index based on the real current batter (unless we just manually advanced)
+          if (!skipNextSync) {
+            syncBatterIndex(batterName);
+          } else {
+            setSkipNextSync(false);
+          }
           return batterName;
         } else {
           // Use most recent pitch if no ongoing at-bats
@@ -269,6 +274,7 @@ export default function LiveGameTracker({
 
   // Update batter index for the currently batting team
   const updateBatterIndex = (index: number) => {
+    setSkipNextSync(true); // Skip next automatic sync to prevent race condition
     if (isTeamBatting()) {
       setTeamBatterIndex(index);
     } else {
