@@ -282,7 +282,7 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                           <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
                             <span className="font-bold text-baseball-green-700">{index + 1}</span>
                           </div>
-                          <div className="flex-1">
+                          <div className="flex-1 flex items-center space-x-2">
                             <Select
                               value={playerId}
                               onValueChange={(value) => updateTeamBattingOrder(index, value)}
@@ -298,6 +298,18 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                                 ))}
                               </SelectContent>
                             </Select>
+                            {playerId && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => updateTeamBattingOrder(index, "")}
+                                className="h-8 w-8 p-0 text-gray-500 hover:text-red-500 hover:bg-red-50"
+                                data-testid={`button-clear-team-batter-${index + 1}`}
+                              >
+                                <i className="fas fa-times text-sm"></i>
+                              </Button>
+                            )}
                           </div>
                         </SortableItem>
                       ))}
@@ -325,18 +337,32 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                   Starting Pitcher
                 </h3>
                 
-                <Select value={teamStartingPitcher} onValueChange={setTeamStartingPitcher}>
-                  <SelectTrigger data-testid="select-team-starting-pitcher">
-                    <SelectValue placeholder="Select starting pitcher" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {players?.map((player) => (
-                      <SelectItem key={player.id} value={player.id!}>
-                        {player.playerName} ({player.position || "N/A"})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex items-center space-x-2">
+                  <Select value={teamStartingPitcher} onValueChange={setTeamStartingPitcher}>
+                    <SelectTrigger data-testid="select-team-starting-pitcher">
+                      <SelectValue placeholder="Select starting pitcher" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {players?.map((player) => (
+                        <SelectItem key={player.id} value={player.id!}>
+                          {player.playerName} ({player.position || "N/A"})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {teamStartingPitcher && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setTeamStartingPitcher("")}
+                      className="h-8 w-8 p-0 text-gray-500 hover:text-red-500 hover:bg-red-50"
+                      data-testid="button-clear-team-starting-pitcher"
+                    >
+                      <i className="fas fa-times text-sm"></i>
+                    </Button>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -368,15 +394,27 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                           <div className="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center">
                             <span className="font-bold text-red-700">{index + 1}</span>
                           </div>
-                          <div className="flex-1">
+                          <div className="flex-1 flex items-center space-x-2">
                             <input
                               type="text"
                               value={playerName}
                               onChange={(e) => updateOpponentBattingOrder(index, e.target.value)}
                               placeholder={`Enter ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} batter name`}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
+                              className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-red-500"
                               data-testid={`input-opponent-batter-${index + 1}`}
                             />
+                            {playerName.trim() && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => updateOpponentBattingOrder(index, "")}
+                                className="h-8 w-8 p-0 text-gray-500 hover:text-red-500 hover:bg-red-50"
+                                data-testid={`button-clear-opponent-batter-${index + 1}`}
+                              >
+                                <i className="fas fa-times text-sm"></i>
+                              </Button>
+                            )}
                           </div>
                         </SortableItem>
                       ))}
@@ -404,14 +442,28 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                   Starting Pitcher
                 </h3>
                 
-                <input
-                  type="text"
-                  value={opponentStartingPitcher}
-                  onChange={(e) => setOpponentStartingPitcher(e.target.value)}
-                  placeholder="Enter starting pitcher name"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
-                  data-testid="input-opponent-starting-pitcher"
-                />
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="text"
+                    value={opponentStartingPitcher}
+                    onChange={(e) => setOpponentStartingPitcher(e.target.value)}
+                    placeholder="Enter starting pitcher name"
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                    data-testid="input-opponent-starting-pitcher"
+                  />
+                  {opponentStartingPitcher.trim() && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setOpponentStartingPitcher("")}
+                      className="h-8 w-8 p-0 text-gray-500 hover:text-red-500 hover:bg-red-50"
+                      data-testid="button-clear-opponent-starting-pitcher"
+                    >
+                      <i className="fas fa-times text-sm"></i>
+                    </Button>
+                  )}
+                </div>
               </CardContent>
             </Card>
           </div>
