@@ -56,8 +56,9 @@ export default function PracticeTracker() {
 
   // Create practice at-bat mutation
   const createPracticeAtBatMutation = useMutation({
-    mutationFn: (data: any) => {
-      return apiRequest('POST', `/api/practice-sessions/${practiceId}/at-bats`, data);
+    mutationFn: async (data: any) => {
+      const response = await apiRequest('POST', `/api/practice-sessions/${practiceId}/at-bats`, data);
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/at-bats`] });
@@ -67,8 +68,9 @@ export default function PracticeTracker() {
 
   // Create practice pitch mutation
   const createPracticePitchMutation = useMutation({
-    mutationFn: (data: any) => {
-      return apiRequest('POST', `/api/practice-at-bats/${data.practiceAtBatId}/pitches`, data);
+    mutationFn: async (data: any) => {
+      const response = await apiRequest('POST', `/api/practice-at-bats/${data.practiceAtBatId}/pitches`, data);
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/at-bats`] });
@@ -101,11 +103,12 @@ export default function PracticeTracker() {
     };
 
     try {
-      const atBat: any = await createPracticeAtBatMutation.mutateAsync(atBatData);
+      const atBatResponse = await createPracticeAtBatMutation.mutateAsync(atBatData);
+      console.log('At-bat response:', atBatResponse);
 
       // Then create the pitch
       const pitchData = {
-        practiceAtBatId: atBat.id,
+        practiceAtBatId: atBatResponse.id,
         pitchNumber: 1, // For now, simple pitch numbering
         pitchType,
         velocity: velocity ? parseFloat(velocity) : null,
@@ -113,6 +116,7 @@ export default function PracticeTracker() {
         umpireCall,
       };
 
+      console.log('Pitch data:', pitchData);
       await createPracticePitchMutation.mutateAsync(pitchData);
       
       // Show success feedback
