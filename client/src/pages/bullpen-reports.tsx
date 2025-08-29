@@ -13,8 +13,8 @@ import { Badge } from "@/components/ui/badge";
 interface PracticeSession {
   id: string;
   teamId: string;
-  sessionName: string;
-  date: string;
+  title: string;
+  sessionDate: string;
   status: 'active' | 'completed';
   createdAt: string;
 }
@@ -86,12 +86,20 @@ export default function BullpenReports() {
   const completedSessions = sessions?.filter(session => session.status === 'completed') || [];
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      weekday: 'short',
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
+    try {
+      const date = new Date(dateString);
+      if (isNaN(date.getTime())) {
+        return dateString; // Return original if invalid
+      }
+      return date.toLocaleDateString('en-US', {
+        weekday: 'short',
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    } catch (error) {
+      return dateString; // Return original if error
+    }
   };
 
   const formatPitchType = (pitchType: string) => {
@@ -137,7 +145,7 @@ export default function BullpenReports() {
                   <SelectContent>
                     {completedSessions.map((session) => (
                       <SelectItem key={session.id} value={session.id}>
-                        {session.sessionName} - {formatDate(session.date)}
+                        {session.title} - {formatDate(session.sessionDate)}
                       </SelectItem>
                     ))}
                   </SelectContent>
