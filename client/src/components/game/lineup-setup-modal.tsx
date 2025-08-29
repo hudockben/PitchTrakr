@@ -74,16 +74,18 @@ function SortableItem({ id, index, children, isDragOverlay = false }: SortableIt
     <div
       ref={setNodeRef}
       style={style}
-      {...attributes}
-      {...listeners}
       className={`
-        flex items-center space-x-3 p-2 border rounded-md cursor-grab active:cursor-grabbing
+        flex items-center space-x-3 p-2 border rounded-md
         ${isDragging ? 'z-50 shadow-lg' : 'hover:bg-gray-50'}
         ${isDragOverlay ? 'shadow-xl bg-white border-2 border-blue-300' : ''}
       `}
     >
       <div className="flex items-center space-x-3 w-full">
-        <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0">
+        <div 
+          {...attributes}
+          {...listeners}
+          className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0 cursor-grab active:cursor-grabbing hover:bg-gray-300 transition-colors"
+        >
           <i className="fas fa-grip-vertical text-gray-500"></i>
         </div>
         {children}
