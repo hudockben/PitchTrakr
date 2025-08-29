@@ -624,6 +624,15 @@ export default function InteractiveStrikeZone({
               <p className="text-center text-xs text-gray-600 mt-2">
                 Pitches to {getCurrentBatter()} this game
               </p>
+              
+              {/* Count Display */}
+              <div className="text-center mt-3 pt-2 border-t border-gray-200">
+                <p className="text-xs text-gray-500">Current Count</p>
+                <p className="text-lg font-mono font-bold text-blue-600" data-testid="text-current-count">
+                  {currentCount.balls}-{currentCount.strikes}
+                </p>
+              </div>
+
               {/* Next Batter Feature */}
               {getNextBatter && (
                 <div className="text-center mt-2 pt-2 border-t border-gray-200">
@@ -631,6 +640,13 @@ export default function InteractiveStrikeZone({
                   <p className="text-sm font-medium text-blue-600" data-testid="text-next-batter">
                     {getNextBatter()}
                   </p>
+                  <button
+                    onClick={() => onBatterAdvance && onBatterAdvance()}
+                    className="mt-2 px-3 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 transition-colors"
+                    data-testid="button-advance-batter"
+                  >
+                    Advance Batter
+                  </button>
                 </div>
               )}
             </div>
