@@ -581,55 +581,234 @@ export default function BullpenReports() {
                     </Card>
                   )}
 
-                  {/* Practice Summary Card */}
-                  <Card className="mb-6">
-                    <CardHeader>
-                      <CardTitle>
-                        <i className="fas fa-dumbbell mr-2 text-orange-600"></i>
-                        Practice Session Summary
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="grid md:grid-cols-4 gap-4">
-                        <div className="text-center p-4 bg-blue-50 rounded-lg">
-                          <div className="text-2xl font-bold text-blue-600">{sessionStats.totalPitches || 0}</div>
-                          <div className="text-sm text-gray-600">Total Pitches</div>
-                        </div>
-                        <div className="text-center p-4 bg-green-50 rounded-lg">
-                          <div className="text-2xl font-bold text-green-600">
-                            {sessionStats.strikePercentage ? Math.round(sessionStats.strikePercentage) : 0}%
-                          </div>
-                          <div className="text-sm text-gray-600">Strike Percentage</div>
-                        </div>
-                        <div className="text-center p-4 bg-purple-50 rounded-lg">
-                          <div className="text-2xl font-bold text-purple-600">
-                            {sessionStats.firstPitchStrikePercentage ? Math.round(sessionStats.firstPitchStrikePercentage) : 0}%
-                          </div>
-                          <div className="text-sm text-gray-600">First Pitch Strike %</div>
-                        </div>
-                        <div className="text-center p-4 bg-orange-50 rounded-lg">
-                          <div className="text-2xl font-bold text-orange-600">
-                            {sessionStats.pitchTypeBreakdown ? Object.keys(sessionStats.pitchTypeBreakdown).length : 0}
-                          </div>
-                          <div className="text-sm text-gray-600">Pitch Types Used</div>
-                        </div>
-                      </div>
+                  {/* Individual Pitcher Breakdowns */}
+                  {sessionStats.pitchSequences?.teamPitchers && (() => {
+                    // Group pitchers and calculate individual stats
+                    const pitcherStats: Record<string, {
+                      totalPitches: number;
+                      strikes: number;
+                      balls: number;
+                      fouls: number;
+                      firstPitchStrikes: number;
+                      totalAtBats: number;
+                      pitchTypes: Record<string, number>;
+                      velocities: number[];
+                      atBats: Array<{
+                        batter: string;
+                        result: string;
+                        pitches: any[];
+                      }>;
+                    }> = {};
 
-                      {sessionStats.pitchTypeBreakdown && Object.keys(sessionStats.pitchTypeBreakdown).length > 0 && (
-                        <div className="mt-6">
-                          <h4 className="text-lg font-semibold mb-3">Pitch Type Breakdown</h4>
-                          <div className="grid md:grid-cols-3 gap-3">
-                            {Object.entries(sessionStats.pitchTypeBreakdown).map(([type, percentage]) => (
-                              <div key={type} className="flex items-center justify-between p-3 bg-gray-50 rounded">
-                                <span className="font-medium capitalize">{type}</span>
-                                <span className="font-bold text-gray-700">{percentage}%</span>
+                    sessionStats.pitchSequences.teamPitchers.forEach(atBat => {
+                      const pitcherName = getPlayerName(atBat.pitcher);
+                      
+                      if (!pitcherStats[pitcherName]) {
+                        pitcherStats[pitcherName] = {
+                          totalPitches: 0,
+                          strikes: 0,
+                          balls: 0,
+                          fouls: 0,
+                          firstPitchStrikes: 0,
+                          totalAtBats: 0,
+                          pitchTypes: {},
+                          velocities: [],
+                          atBats: []
+                        };
+                      }
+
+                      const stats = pitcherStats[pitcherName];
+                      stats.totalAtBats++;
+                      stats.atBats.push({
+                        batter: getPlayerName(atBat.batter),
+                        result: atBat.result,
+                        pitches: atBat.pitches
+                      });
+
+                      // Analyze each pitch
+                      atBat.pitches.forEach((pitch, index) => {
+                        stats.totalPitches++;
+                        
+                        // Count pitch types
+                        stats.pitchTypes[pitch.pitchType] = (stats.pitchTypes[pitch.pitchType] || 0) + 1;
+                        
+                        // Count strikes/balls/fouls
+                        if (pitch.umpireCall === 'strike') stats.strikes++;
+                        else if (pitch.umpireCall === 'ball') stats.balls++;
+                        else if (pitch.umpireCall === 'foul') stats.fouls++;
+                        
+                        // First pitch strikes
+                        if (index === 0 && (pitch.umpireCall === 'strike' || pitch.umpireCall === 'foul')) {
+                          stats.firstPitchStrikes++;
+                        }
+                        
+                        // Velocity data
+                        if (pitch.velocity) stats.velocities.push(pitch.velocity);
+                      });
+                    });
+
+                    const pitchers = Object.keys(pitcherStats);
+                    
+                    if (pitchers.length === 0) return null;
+
+                    return (
+                      <>
+                        {/* Overall Session Summary */}
+                        <Card className="mb-6">
+                          <CardHeader>
+                            <CardTitle>
+                              <i className="fas fa-dumbbell mr-2 text-orange-600"></i>
+                              Practice Session Summary
+                            </CardTitle>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="grid md:grid-cols-4 gap-4">
+                              <div className="text-center p-4 bg-blue-50 rounded-lg">
+                                <div className="text-2xl font-bold text-blue-600">{sessionStats.totalPitches || 0}</div>
+                                <div className="text-sm text-gray-600">Total Pitches</div>
                               </div>
-                            ))}
-                          </div>
+                              <div className="text-center p-4 bg-green-50 rounded-lg">
+                                <div className="text-2xl font-bold text-green-600">
+                                  {sessionStats.strikePercentage ? Math.round(sessionStats.strikePercentage) : 0}%
+                                </div>
+                                <div className="text-sm text-gray-600">Strike Percentage</div>
+                              </div>
+                              <div className="text-center p-4 bg-purple-50 rounded-lg">
+                                <div className="text-2xl font-bold text-purple-600">
+                                  {sessionStats.firstPitchStrikePercentage ? Math.round(sessionStats.firstPitchStrikePercentage) : 0}%
+                                </div>
+                                <div className="text-sm text-gray-600">First Pitch Strike %</div>
+                              </div>
+                              <div className="text-center p-4 bg-orange-50 rounded-lg">
+                                <div className="text-2xl font-bold text-orange-600">{pitchers.length}</div>
+                                <div className="text-sm text-gray-600">Pitchers</div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        {/* Individual Pitcher Cards */}
+                        <div className="space-y-6 mb-6">
+                          <h2 className="text-2xl font-bold text-gray-900 flex items-center">
+                            <i className="fas fa-user-circle mr-3 text-blue-600"></i>
+                            Individual Pitcher Breakdowns
+                          </h2>
+                          
+                          {pitchers.map(pitcherName => {
+                            const stats = pitcherStats[pitcherName];
+                            const strikePercentage = stats.totalPitches > 0 ? Math.round(((stats.strikes + stats.fouls) / stats.totalPitches) * 100) : 0;
+                            const firstPitchStrikePercentage = stats.totalAtBats > 0 ? Math.round((stats.firstPitchStrikes / stats.totalAtBats) * 100) : 0;
+                            const avgVelocity = stats.velocities.length > 0 ? (stats.velocities.reduce((a, b) => a + b, 0) / stats.velocities.length).toFixed(1) : 'N/A';
+                            const maxVelocity = stats.velocities.length > 0 ? Math.max(...stats.velocities).toFixed(1) : 'N/A';
+                            
+                            return (
+                              <Card key={pitcherName} className="border-l-4 border-blue-500">
+                                <CardHeader>
+                                  <CardTitle className="flex items-center justify-between">
+                                    <div className="flex items-center">
+                                      <i className="fas fa-baseball-ball mr-3 text-blue-600"></i>
+                                      <span className="text-xl">{pitcherName}</span>
+                                    </div>
+                                    <Badge variant="outline" className="text-blue-600 border-blue-300">
+                                      {stats.totalAtBats} At-Bats
+                                    </Badge>
+                                  </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                  {/* Pitcher Stats Grid */}
+                                  <div className="grid md:grid-cols-5 gap-4 mb-6">
+                                    <div className="text-center p-3 bg-blue-50 rounded-lg">
+                                      <div className="text-xl font-bold text-blue-600">{stats.totalPitches}</div>
+                                      <div className="text-xs text-gray-600">Total Pitches</div>
+                                    </div>
+                                    <div className="text-center p-3 bg-green-50 rounded-lg">
+                                      <div className="text-xl font-bold text-green-600">{strikePercentage}%</div>
+                                      <div className="text-xs text-gray-600">Strike %</div>
+                                    </div>
+                                    <div className="text-center p-3 bg-purple-50 rounded-lg">
+                                      <div className="text-xl font-bold text-purple-600">{firstPitchStrikePercentage}%</div>
+                                      <div className="text-xs text-gray-600">1st Pitch Strike %</div>
+                                    </div>
+                                    <div className="text-center p-3 bg-orange-50 rounded-lg">
+                                      <div className="text-xl font-bold text-orange-600">{avgVelocity}</div>
+                                      <div className="text-xs text-gray-600">Avg Velocity</div>
+                                    </div>
+                                    <div className="text-center p-3 bg-red-50 rounded-lg">
+                                      <div className="text-xl font-bold text-red-600">{maxVelocity}</div>
+                                      <div className="text-xs text-gray-600">Max Velocity</div>
+                                    </div>
+                                  </div>
+
+                                  {/* Pitch Type Breakdown */}
+                                  {Object.keys(stats.pitchTypes).length > 0 && (
+                                    <div className="mb-6">
+                                      <h4 className="text-lg font-semibold mb-3 flex items-center">
+                                        <i className="fas fa-chart-pie mr-2 text-gray-600"></i>
+                                        Pitch Type Usage
+                                      </h4>
+                                      <div className="grid md:grid-cols-4 gap-3">
+                                        {Object.entries(stats.pitchTypes)
+                                          .sort(([,a], [,b]) => (b as number) - (a as number))
+                                          .map(([type, count]) => {
+                                            const percentage = Math.round((count / stats.totalPitches) * 100);
+                                            return (
+                                              <div key={type} className="flex items-center justify-between p-2 bg-gray-50 rounded text-sm">
+                                                <span className="font-medium capitalize">{type}</span>
+                                                <div className="text-right">
+                                                  <div className="font-bold text-gray-700">{percentage}%</div>
+                                                  <div className="text-xs text-gray-500">({count})</div>
+                                                </div>
+                                              </div>
+                                            );
+                                          })}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Recent At-Bats */}
+                                  <div>
+                                    <h4 className="text-lg font-semibold mb-3 flex items-center">
+                                      <i className="fas fa-history mr-2 text-gray-600"></i>
+                                      Recent At-Bats
+                                    </h4>
+                                    <div className="space-y-2 max-h-64 overflow-y-auto">
+                                      {stats.atBats.slice(-5).reverse().map((atBat, index) => (
+                                        <div key={index} className="p-3 bg-gray-50 rounded-lg border-l-4 border-blue-300">
+                                          <div className="flex justify-between items-start mb-2">
+                                            <div className="font-medium text-gray-700">vs {atBat.batter}</div>
+                                            <span className={`px-2 py-1 rounded text-xs font-medium ${getOutcomeColor(atBat.result)} bg-white`}>
+                                              {formatOutcome(atBat.result)}
+                                            </span>
+                                          </div>
+                                          <div className="flex flex-wrap gap-1">
+                                            {atBat.pitches.map((pitch, pitchIndex) => (
+                                              <span
+                                                key={pitchIndex}
+                                                className={`px-2 py-1 rounded text-xs font-mono ${
+                                                  pitch.umpireCall === 'strike' || pitch.umpireCall === 'foul'
+                                                    ? 'bg-red-100 text-red-700'
+                                                    : pitch.umpireCall === 'ball'
+                                                    ? 'bg-blue-100 text-blue-700'
+                                                    : 'bg-yellow-100 text-yellow-700'
+                                                }`}
+                                              >
+                                                {pitch.pitchType}
+                                                {pitch.velocity && ` ${pitch.velocity}`}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                </CardContent>
+                              </Card>
+                            );
+                          })}
                         </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                      </>
+                    );
+                  })()}
 
                   {/* Strike Zone Analysis */}
                   {sessionStats.strikeZoneData && sessionStats.strikeZoneData.length > 0 && (
@@ -637,7 +816,7 @@ export default function BullpenReports() {
                       <CardHeader>
                         <CardTitle>
                           <i className="fas fa-bullseye mr-2 text-red-600"></i>
-                          Strike Zone Analysis
+                          Strike Zone Analysis (Session Overview)
                         </CardTitle>
                       </CardHeader>
                       <CardContent>
