@@ -479,10 +479,10 @@ export default function Practice() {
                               <div className="text-orange-600">Duration</div>
                             </div>
                           </div>
-                          <div className="flex gap-2">
-                            <Button size="sm" variant="outline" className="flex-1" data-testid={`button-view-stats-${session.id}`}>
+                          <div className="grid grid-cols-2 gap-2">
+                            <Button size="sm" variant="outline" data-testid={`button-view-stats-${session.id}`}>
                               <i className="fas fa-chart-bar mr-2"></i>
-                              View Report
+                              Report
                             </Button>
                             <Button size="sm" variant="outline" data-testid={`button-view-details-${session.id}`}>
                               <i className="fas fa-eye mr-2"></i>
@@ -494,10 +494,10 @@ export default function Practice() {
                               onClick={() => handleDeleteSession(session.id)}
                               disabled={deletePracticeSessionMutation.isPending}
                               data-testid={`button-delete-completed-session-${session.id}`}
-                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50 col-span-2"
                             >
                               <i className="fas fa-trash mr-2"></i>
-                              Delete
+                              Delete Session
                             </Button>
                           </div>
                         </div>
