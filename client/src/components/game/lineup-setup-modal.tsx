@@ -180,6 +180,22 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
     setOpponentBattingOrder([...opponentBattingOrder, ""]);
   };
 
+  const removeTeamBatter = (position: number) => {
+    if (teamBattingOrder.length > 1) {
+      const newOrder = [...teamBattingOrder];
+      newOrder.splice(position, 1);
+      setTeamBattingOrder(newOrder);
+    }
+  };
+
+  const removeOpponentBatter = (position: number) => {
+    if (opponentBattingOrder.length > 1) {
+      const newOrder = [...opponentBattingOrder];
+      newOrder.splice(position, 1);
+      setOpponentBattingOrder(newOrder);
+    }
+  };
+
   const getAvailableTeamPlayers = (currentPosition: number) => {
     if (!players) return [];
     const usedPlayers = teamBattingOrder.filter((id, index) => id && index !== currentPosition);
@@ -301,6 +317,17 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                               </SelectContent>
                             </Select>
                           </div>
+                          {teamBattingOrder.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeTeamBatter(index)}
+                              className="w-8 h-8 bg-red-100 hover:bg-red-200 rounded-full flex items-center justify-center text-red-600 hover:text-red-700 transition-colors flex-shrink-0"
+                              data-testid={`button-remove-team-batter-${index + 1}`}
+                              title="Remove player"
+                            >
+                              <i className="fas fa-times text-sm"></i>
+                            </button>
+                          )}
                         </SortableItem>
                       ))}
                     </div>
@@ -380,6 +407,17 @@ export default function LineupSetupModal({ isOpen, onClose, gameId, teamId }: Li
                               data-testid={`input-opponent-batter-${index + 1}`}
                             />
                           </div>
+                          {opponentBattingOrder.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeOpponentBatter(index)}
+                              className="w-8 h-8 bg-red-100 hover:bg-red-200 rounded-full flex items-center justify-center text-red-600 hover:text-red-700 transition-colors flex-shrink-0"
+                              data-testid={`button-remove-opponent-batter-${index + 1}`}
+                              title="Remove player"
+                            >
+                              <i className="fas fa-times text-sm"></i>
+                            </button>
+                          )}
                         </SortableItem>
                       ))}
                     </div>
