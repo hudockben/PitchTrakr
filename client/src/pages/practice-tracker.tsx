@@ -104,7 +104,6 @@ export default function PracticeTracker() {
 
     try {
       const atBatResponse = await createPracticeAtBatMutation.mutateAsync(atBatData);
-      console.log('At-bat response:', atBatResponse);
 
       // Then create the pitch
       const pitchData = {
@@ -116,7 +115,6 @@ export default function PracticeTracker() {
         umpireCall,
       };
 
-      console.log('Pitch data:', pitchData);
       await createPracticePitchMutation.mutateAsync(pitchData);
       
       // Show success feedback
