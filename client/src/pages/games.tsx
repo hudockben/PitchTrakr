@@ -103,9 +103,43 @@ export default function Games() {
     },
   });
 
+  // Direct start game without lineup requirement - using manual input system
+  const startGameMutation = useMutation({
+    mutationFn: async (gameId: string) => {
+      await apiRequest("PATCH", `/api/games/${gameId}`, { 
+        status: "live"
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
+      toast({
+        title: "Success", 
+        description: "Game started! Use manual input to set batters as they come up.",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to start game",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleStartGameClick = (gameId: string) => {
-    setLineupGameId(gameId);
-    setIsLineupModalOpen(true);
+    startGameMutation.mutate(gameId);
   };
 
   const endGameMutation = useMutation({
