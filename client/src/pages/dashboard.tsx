@@ -67,6 +67,23 @@ export default function Dashboard() {
     retry: false,
   });
 
+  // Get current game and team info
+  const currentGame = liveGames?.[0];
+  const opponent = currentGame?.opponent || "No Game";
+  const isHomeTeam = currentGame?.homeTeam || false;
+
+  // Determine which team is currently pitching
+  const isTeamPitching = () => {
+    if (!currentGame) return true;
+    // Team pitches when opponent bats
+    // Home team bats in bottom, away team bats in top
+    if (isHomeTeam) {
+      return currentGame.halfInning === "top"; // Home team pitches when away team bats (top)
+    } else {
+      return currentGame.halfInning === "bottom"; // Away team pitches when home team bats (bottom)
+    }
+  };
+
   // Auto-select first pitcher when players load and no pitcher is selected
   useEffect(() => {
     if (players && players.length > 0 && !teamPitcher && liveGames && liveGames.length > 0) {
@@ -133,22 +150,6 @@ export default function Dashboard() {
       </div>
     );
   }
-
-  const currentGame = liveGames?.[0];
-  const opponent = currentGame?.opponent || "No Game";
-  const isHomeTeam = currentGame?.homeTeam || false;
-
-  // Determine which team is currently pitching
-  const isTeamPitching = () => {
-    if (!currentGame) return true;
-    // Team pitches when opponent bats
-    // Home team bats in bottom, away team bats in top
-    if (isHomeTeam) {
-      return currentGame.halfInning === "top"; // Home team pitches when away team bats (top)
-    } else {
-      return currentGame.halfInning === "bottom"; // Away team pitches when home team bats (bottom)
-    }
-  };
 
   // Helper function to flip zones for pitcher's perspective
   const getFlippedZone = (zone: number) => {
