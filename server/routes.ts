@@ -1167,7 +1167,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/games/:gameId/pitches', isAuthenticated, async (req, res) => {
     try {
+      console.log("Pitch request - Query params:", req.query);
       const pitches = await storage.getPitchesByGame(req.params.gameId);
+      console.log("Total pitches found:", pitches.length);
       
       // Filter by pitcher if pitcher parameter is provided
       if (req.query.pitcher) {
@@ -1178,6 +1180,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log("Filtered result:", filteredPitches.length, "out of", pitches.length, "total pitches");
         res.json(filteredPitches);
       } else {
+        console.log("No pitcher filter - returning all pitches");
         res.json(pitches);
       }
     } catch (error) {
