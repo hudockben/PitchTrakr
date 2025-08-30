@@ -19,7 +19,6 @@ interface InteractiveStrikeZoneProps {
   teamId: string;
   onBatterAdvance: (newIndex: number) => void;
   getNextBatter?: () => string;
-  onPitcherChange?: (pitcherId: string) => void;
 }
 
 const PITCH_TYPES = [
@@ -60,7 +59,6 @@ export default function InteractiveStrikeZone({
   teamId,
   onBatterAdvance,
   getNextBatter,
-  onPitcherChange,
 }: InteractiveStrikeZoneProps) {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -570,8 +568,7 @@ export default function InteractiveStrikeZone({
 
 
   return (
-    <div className="space-y-4 border-4 border-red-500 p-4 bg-yellow-100">
-      <h2 className="text-xl font-bold text-red-600 mb-4">🎯 INTERACTIVE PITCH LOGGING</h2>
+    <div className="space-y-4">
       {/* Interactive Strike Zone - Same size as right side */}
       <div className="space-y-6">
         <div>
@@ -609,31 +606,6 @@ export default function InteractiveStrikeZone({
               />
             </div>
 
-            {/* Debug Info - Temporary */}
-            <div className="mt-2 px-2 text-xs text-gray-500">
-              Debug: Team Batting: {isTeamBatting() ? 'Yes' : 'No'} | Players: {players?.length || 0} | Callback: {onPitcherChange ? 'Yes' : 'No'}
-            </div>
-
-            {/* Pitcher Selection - Only show when team is pitching */}
-            {!isTeamBatting() && players && onPitcherChange && (
-              <div className="mt-3 px-2">
-                <Label htmlFor="pitcher-select" className="text-xs text-gray-600 block mb-1">
-                  Current Pitcher:
-                </Label>
-                <Select value={currentPitcher} onValueChange={onPitcherChange}>
-                  <SelectTrigger className="text-xs h-7" data-testid="select-current-pitcher">
-                    <SelectValue placeholder="Select pitcher" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {players.map((player) => (
-                      <SelectItem key={player.id} value={player.id!}>
-                        {player.playerName} ({player.position || "N/A"})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
             <p className="text-center text-xs text-gray-600 mt-3">
               Click a zone to log a pitch
             </p>

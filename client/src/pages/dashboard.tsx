@@ -8,7 +8,8 @@ import Sidebar from "@/components/layout/sidebar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { Game } from "@shared/schema";
+import { Label } from "@/components/ui/label";
+import type { Game, TeamPlayer } from "@shared/schema";
 
 export default function Dashboard() {
   const { toast } = useToast();
@@ -42,9 +43,19 @@ export default function Dashboard() {
   }>>([]);
   const [isFirstPitch, setIsFirstPitch] = useState(true);
   
+  // State for pitcher selection
+  const [currentPitcher, setCurrentPitcher] = useState("");
+  
   // Get live games to show team matchup
   const { data: liveGames } = useQuery<Game[]>({
     queryKey: ["/api/teams", selectedTeam?.id, "games", "live"],
+    enabled: !!selectedTeam?.id,
+    retry: false,
+  });
+
+  // Get team players for pitcher selection
+  const { data: players } = useQuery<TeamPlayer[]>({
+    queryKey: ["/api/teams", selectedTeam?.id, "players"],
     enabled: !!selectedTeam?.id,
     retry: false,
   });
@@ -706,6 +717,33 @@ export default function Dashboard() {
                           </div>
                         ))}
                       </div>
+                    </div>
+                  )}
+
+                  {/* Pitcher Selection */}
+                  {liveGames && liveGames.length > 0 && players && players.length > 0 && (
+                    <div className="mt-4 pt-3 border-t border-gray-100">
+                      <div className="font-semibold text-gray-700 text-sm mb-2">
+                        <i className="fas fa-baseball-ball mr-1 text-green-600"></i>
+                        Current Pitcher:
+                      </div>
+                      <Select value={currentPitcher} onValueChange={setCurrentPitcher}>
+                        <SelectTrigger className="text-sm" data-testid="select-dashboard-pitcher">
+                          <SelectValue placeholder="Select pitcher from roster" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {players.map((player) => (
+                            <SelectItem key={player.id} value={player.id!}>
+                              {player.playerName} ({player.position || "N/A"})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {currentPitcher && (
+                        <div className="mt-2 text-xs text-gray-500">
+                          Selected: {players.find(p => p.id === currentPitcher)?.playerName || "Unknown"}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
