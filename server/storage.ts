@@ -909,9 +909,86 @@ export class DatabaseStorage implements IStorage {
       seq.halfInning === 'top' // Team pitching
     );
 
+    // Group team pitcher sequences by individual pitcher for scouting
+    const pitcherStats: Record<string, any> = {};
+    
+    teamPitcherSequences.forEach(seq => {
+      const pitcherName = seq.pitcher;
+      if (!pitcherStats[pitcherName]) {
+        pitcherStats[pitcherName] = {
+          pitcherName: pitcherName,
+          atBats: [],
+          totalPitches: 0,
+          strikes: 0,
+          balls: 0,
+          firstPitchStrikes: 0,
+          totalFirstPitches: 0,
+          pitchTypes: {} as Record<string, number>,
+          zones: {} as Record<string, number>,
+          countStrategies: {
+            '0-0': {} as Record<string, number>,
+            '0-1': {} as Record<string, number>, 
+            '0-2': {} as Record<string, number>,
+            '1-0': {} as Record<string, number>,
+            '1-1': {} as Record<string, number>,
+            '1-2': {} as Record<string, number>,
+            '2-0': {} as Record<string, number>,
+            '2-1': {} as Record<string, number>,
+            '2-2': {} as Record<string, number>,
+            '3-0': {} as Record<string, number>,
+            '3-1': {} as Record<string, number>,
+            '3-2': {} as Record<string, number>
+          }
+        };
+      }
+
+      const pitcher = pitcherStats[pitcherName];
+      pitcher.atBats.push(seq);
+      
+      // Analyze each at-bat for this pitcher
+      let balls = 0, strikes = 0;
+      seq.pitches.forEach((pitch: any, index: number) => {
+        pitcher.totalPitches++;
+        
+        // Track pitch types
+        pitcher.pitchTypes[pitch.pitchType] = (pitcher.pitchTypes[pitch.pitchType] || 0) + 1;
+        
+        // Track zones
+        if (pitch.location) {
+          pitcher.zones[pitch.location] = (pitcher.zones[pitch.location] || 0) + 1;
+        }
+        
+        // Track count strategies (before the pitch changes the count)
+        const count = `${balls}-${strikes}`;
+        if (pitcher.countStrategies[count]) {
+          pitcher.countStrategies[count][pitch.pitchType] = (pitcher.countStrategies[count][pitch.pitchType] || 0) + 1;
+        }
+        
+        // Count strikes/balls
+        if (pitch.umpireCall === 'ball') {
+          pitcher.balls++;
+          balls++;
+        } else if (pitch.umpireCall === 'strike' || pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'foul') {
+          pitcher.strikes++;
+          if (pitch.umpireCall !== 'foul' || strikes < 2) {
+            strikes++;
+          }
+        }
+        
+        // First pitch analysis
+        if (index === 0) {
+          pitcher.totalFirstPitches++;
+          if (pitch.umpireCall === 'strike' || pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'foul') {
+            pitcher.firstPitchStrikes++;
+          }
+        }
+      });
+    });
+
     return {
       teamHitters: teamHitterSequences,
       teamPitchers: teamPitcherSequences,
+      pitcherStats: Object.values(pitcherStats),
     };
   }
 

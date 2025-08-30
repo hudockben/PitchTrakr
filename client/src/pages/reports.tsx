@@ -172,6 +172,17 @@ export default function Reports() {
           result: string | null;
         }>;
       }>;
+      pitcherStats?: Array<{
+        pitcherName: string;
+        totalPitches: number;
+        strikes: number;
+        balls: number;
+        firstPitchStrikes: number;
+        totalFirstPitches: number;
+        pitchTypes: Record<string, number>;
+        zones: Record<string, number>;
+        countStrategies: Record<string, Record<string, number>>;
+      }>;
     };
   }>({
     queryKey: ["/api/games", selectedGameId, "stats"],
@@ -689,6 +700,146 @@ export default function Reports() {
                             </div>
                           );
                         })()}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Individual Pitcher Statistics */}
+                  {gameStats.pitchSequences?.pitcherStats && gameStats.pitchSequences.pitcherStats.length > 0 && (
+                    <Card className="mb-6">
+                      <CardHeader>
+                        <CardTitle>
+                          <i className="fas fa-user-baseball mr-2 text-green-600"></i>
+                          Individual Pitcher Statistics
+                        </CardTitle>
+                        <p className="text-sm text-gray-600">Detailed scouting data for each pitcher who played</p>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-6">
+                          {gameStats.pitchSequences.pitcherStats.map((pitcher, index) => {
+                            const strikePercentage = pitcher.totalPitches > 0 ? Math.round((pitcher.strikes / pitcher.totalPitches) * 100) : 0;
+                            const firstPitchStrikePercentage = pitcher.totalFirstPitches > 0 ? Math.round((pitcher.firstPitchStrikes / pitcher.totalFirstPitches) * 100) : 0;
+                            
+                            // Calculate pitch mix percentages
+                            const pitchMix = Object.entries(pitcher.pitchTypes).map(([type, count]) => ({
+                              type,
+                              count,
+                              percentage: Math.round((count / pitcher.totalPitches) * 100)
+                            })).sort((a, b) => b.count - a.count);
+                            
+                            // Calculate most used zones
+                            const topZones = Object.entries(pitcher.zones)
+                              .map(([zone, count]) => ({ zone, count }))
+                              .sort((a, b) => b.count - a.count)
+                              .slice(0, 3);
+                            
+                            // Calculate count insights
+                            const countInsights = Object.entries(pitcher.countStrategies)
+                              .filter(([count, pitches]) => Object.values(pitches).reduce((sum, c) => sum + c, 0) >= 3)
+                              .map(([count, pitches]) => {
+                                const totalPitches = Object.values(pitches).reduce((sum, c) => sum + c, 0);
+                                const mostUsed = Object.entries(pitches)
+                                  .sort(([,a], [,b]) => b - a)[0];
+                                
+                                if (mostUsed && mostUsed[1] >= 2) {
+                                  const percentage = Math.round((mostUsed[1] / totalPitches) * 100);
+                                  if (percentage >= 60) {
+                                    return `${count}: ${percentage}% ${mostUsed[0]}`;
+                                  }
+                                }
+                                return null;
+                              })
+                              .filter(Boolean)
+                              .slice(0, 4);
+                            
+                            return (
+                              <div key={index} className="border border-gray-200 rounded-lg p-4">
+                                <div className="flex items-center justify-between mb-4">
+                                  <h3 className="text-lg font-bold text-gray-900" data-testid={`pitcher-name-${index}`}>
+                                    {pitcher.pitcherName}
+                                  </h3>
+                                  <div className="text-right">
+                                    <div className="text-sm text-gray-600">Total Pitches</div>
+                                    <div className="text-xl font-bold text-baseball-green-600">{pitcher.totalPitches}</div>
+                                  </div>
+                                </div>
+                                
+                                {/* Key Stats */}
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                                  <div className="text-center">
+                                    <div className="text-lg font-bold text-blue-600" data-testid={`pitcher-strike-pct-${index}`}>
+                                      {strikePercentage}%
+                                    </div>
+                                    <div className="text-xs text-gray-600">Strike %</div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-lg font-bold text-warning-amber" data-testid={`pitcher-first-pitch-${index}`}>
+                                      {firstPitchStrikePercentage}%
+                                    </div>
+                                    <div className="text-xs text-gray-600">First Pitch %</div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-lg font-bold text-purple-600">
+                                      {Object.keys(pitcher.zones).length}
+                                    </div>
+                                    <div className="text-xs text-gray-600">Zones Used</div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-lg font-bold text-green-600">
+                                      {Object.keys(pitcher.pitchTypes).length}
+                                    </div>
+                                    <div className="text-xs text-gray-600">Pitch Types</div>
+                                  </div>
+                                </div>
+                                
+                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                                  {/* Pitch Mix */}
+                                  <div>
+                                    <h4 className="font-semibold text-gray-900 mb-2">Pitch Mix</h4>
+                                    <div className="space-y-1">
+                                      {pitchMix.map(pitch => (
+                                        <div key={pitch.type} className="flex justify-between text-sm">
+                                          <span className="text-gray-600">{pitch.type}:</span>
+                                          <span className="font-medium">{pitch.percentage}%</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  
+                                  {/* Favorite Zones */}
+                                  <div>
+                                    <h4 className="font-semibold text-gray-900 mb-2">Top Zones</h4>
+                                    <div className="space-y-1">
+                                      {topZones.map(zone => (
+                                        <div key={zone.zone} className="flex justify-between text-sm">
+                                          <span className="text-gray-600">Zone {zone.zone}:</span>
+                                          <span className="font-medium">{zone.count} pitches</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  
+                                  {/* Count Tendencies */}
+                                  <div>
+                                    <h4 className="font-semibold text-gray-900 mb-2">Count Patterns</h4>
+                                    {countInsights.length > 0 ? (
+                                      <div className="space-y-1">
+                                        {countInsights.map((insight, i) => (
+                                          <div key={i} className="text-xs text-blue-700 bg-blue-50 p-1 rounded" data-testid={`pitcher-count-insight-${index}-${i}`}>
+                                            <i className="fas fa-lightbulb mr-1"></i>
+                                            {insight}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <p className="text-xs text-gray-500">Not enough data</p>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </CardContent>
                     </Card>
                   )}
