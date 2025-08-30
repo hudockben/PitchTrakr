@@ -436,7 +436,7 @@ export default function Games() {
                                 End Game
                               </Button>
                             )}
-                            {(game.status === "completed" || game.status === "live") && game.lineup && (
+                            {(game.status === "completed" || game.status === "live") && (
                               <Button
                                 onClick={() => restartGameMutation.mutate(game.id)}
                                 disabled={restartGameMutation.isPending}
