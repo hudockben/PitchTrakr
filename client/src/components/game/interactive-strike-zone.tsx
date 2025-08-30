@@ -607,15 +607,6 @@ export default function InteractiveStrikeZone({
             <p className="text-center text-xs text-gray-600 mt-3">
               Click a zone to log a pitch
             </p>
-            {/* Next Batter Feature */}
-            {getNextBatter && (
-              <div className="text-center mt-2 pt-2 border-t border-gray-200">
-                <p className="text-xs text-gray-500">Next Up:</p>
-                <p className="text-sm font-medium text-blue-600" data-testid="text-next-batter">
-                  {getNextBatter()}
-                </p>
-              </div>
-            )}
           </div>
         </div>
 
