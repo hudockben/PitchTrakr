@@ -174,6 +174,7 @@ export default function PitchLoggingModal({
 
   const logPitchMutation = useMutation({
     mutationFn: async (data: PitchFormData) => {
+      console.log("DEBUG: Starting pitch mutation with data:", data);
       // Get current game state to track outs correctly
       const gameResponse = await apiRequest("GET", `/api/games/${gameId}`);
       const game = await gameResponse.json();
