@@ -608,6 +608,11 @@ export default function InteractiveStrikeZone({
               />
             </div>
 
+            {/* Debug Info - Temporary */}
+            <div className="mt-2 px-2 text-xs text-gray-500">
+              Debug: Team Batting: {isTeamBatting() ? 'Yes' : 'No'} | Players: {players?.length || 0} | Callback: {onPitcherChange ? 'Yes' : 'No'}
+            </div>
+
             {/* Pitcher Selection - Only show when team is pitching */}
             {!isTeamBatting() && players && onPitcherChange && (
               <div className="mt-3 px-2">
