@@ -387,6 +387,8 @@ export default function PitchLoggingModal({
         currentBalls,
         currentStrikes,
         autoResult,
+        manualResult: data.result,
+        umpireCall: data.umpireCall,
         atBatUpdates
       });
       
