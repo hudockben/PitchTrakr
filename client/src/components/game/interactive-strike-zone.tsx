@@ -329,7 +329,7 @@ export default function InteractiveStrikeZone({
     }
 
     // Use manual input batter name instead of complex lineup logic
-    const currentBatterName = getCurrentBatterName();
+    const currentBatterName = getCurrentBatter();
 
     // Get ALL pitches to this batter in the game (not just current at-bat)
     const batterPitches = allPitches.filter(pitch => 
