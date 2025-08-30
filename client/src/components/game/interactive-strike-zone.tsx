@@ -570,7 +570,8 @@ export default function InteractiveStrikeZone({
 
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 border-4 border-red-500 p-4 bg-yellow-100">
+      <h2 className="text-xl font-bold text-red-600 mb-4">🎯 INTERACTIVE PITCH LOGGING</h2>
       {/* Interactive Strike Zone - Same size as right side */}
       <div className="space-y-6">
         <div>
