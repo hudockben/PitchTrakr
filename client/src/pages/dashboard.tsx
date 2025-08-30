@@ -87,7 +87,9 @@ export default function Dashboard() {
       
       console.log("Fetching pitches for pitcher:", pitcherName, "currentPitcher:", currentPitcher, "isTeamPitching:", isTeamPitching());
       
-      const response = await fetch(`/api/games/${currentGame.id}/pitches?pitcher=${encodeURIComponent(pitcherName)}`, {
+      const url = `/api/games/${currentGame.id}/pitches?pitcher=${encodeURIComponent(pitcherName)}`;
+      console.log("Making request to:", url);
+      const response = await fetch(url, {
         credentials: "include",
       });
       if (!response.ok) return [];
