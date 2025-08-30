@@ -1,12 +1,28 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
+import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
 import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
+import { Input } from "@/components/ui/input";
+import type { Game } from "@shared/schema";
 
 export default function Dashboard() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
+  const { selectedTeam } = useTeam();
+  
+  // State for editable scores
+  const [homeScore, setHomeScore] = useState("0");
+  const [awayScore, setAwayScore] = useState("0");
+  
+  // Get live games to show team matchup
+  const { data: liveGames } = useQuery<Game[]>({
+    queryKey: ["/api/teams", selectedTeam?.id, "games", "live"],
+    enabled: !!selectedTeam?.id,
+    retry: false,
+  });
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -34,13 +50,109 @@ export default function Dashboard() {
     );
   }
 
+  if (!selectedTeam) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <i className="fas fa-baseball-ball animate-spin text-4xl text-baseball-green-600 mb-4"></i>
+          <p className="text-gray-600">Loading team data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const currentGame = liveGames?.[0];
+  const opponent = currentGame?.opponent || "No Game";
+  const isHomeTeam = currentGame?.homeTeam || false;
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
       <div className="flex">
         <Sidebar />
         <main className="flex-1 overflow-auto">
-          {/* Completely blank content area */}
+          <div className="p-6 max-w-7xl mx-auto">
+            {/* Scorebug Banner */}
+            <div className="bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 rounded-lg shadow-lg mb-8 overflow-hidden">
+              <div className="bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-1">
+                <div className="text-white text-xs font-semibold tracking-wider">
+                  LIVE GAME
+                </div>
+              </div>
+              
+              <div className="px-6 py-4">
+                <div className="flex items-center justify-between">
+                  {/* Away Team */}
+                  <div className="flex items-center space-x-4">
+                    <div className="text-center">
+                      <div className="text-white text-sm font-medium mb-1">
+                        {isHomeTeam ? opponent : selectedTeam.name}
+                      </div>
+                      <div className="text-gray-300 text-xs">
+                        {isHomeTeam ? "AWAY" : "AWAY"}
+                      </div>
+                    </div>
+                    <div className="bg-slate-600 rounded-lg px-4 py-2">
+                      <Input
+                        type="number"
+                        value={awayScore}
+                        onChange={(e) => setAwayScore(e.target.value)}
+                        className="w-16 text-center text-2xl font-bold bg-transparent border-none text-white p-0 h-auto focus:ring-0"
+                        min="0"
+                        max="99"
+                      />
+                    </div>
+                  </div>
+
+                  {/* VS Separator */}
+                  <div className="text-white text-xl font-bold px-4">
+                    VS
+                  </div>
+
+                  {/* Home Team */}
+                  <div className="flex items-center space-x-4">
+                    <div className="bg-slate-600 rounded-lg px-4 py-2">
+                      <Input
+                        type="number"
+                        value={homeScore}
+                        onChange={(e) => setHomeScore(e.target.value)}
+                        className="w-16 text-center text-2xl font-bold bg-transparent border-none text-white p-0 h-auto focus:ring-0"
+                        min="0"
+                        max="99"
+                      />
+                    </div>
+                    <div className="text-center">
+                      <div className="text-white text-sm font-medium mb-1">
+                        {isHomeTeam ? selectedTeam.name : opponent}
+                      </div>
+                      <div className="text-gray-300 text-xs">
+                        HOME
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Game Info */}
+                {currentGame && (
+                  <div className="mt-4 pt-3 border-t border-slate-600">
+                    <div className="flex justify-center items-center space-x-6 text-gray-300 text-sm">
+                      <div>
+                        <span className="text-gray-400">Inning:</span> 
+                        <span className="text-white ml-1 font-medium">
+                          {currentGame.halfInning === "top" ? "Top" : "Bottom"} {currentGame.inning}
+                        </span>
+                      </div>
+                      <div className="h-4 w-px bg-slate-600"></div>
+                      <div>
+                        <span className="text-gray-400">Outs:</span> 
+                        <span className="text-white ml-1 font-medium">{currentGame.outs || 0}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </main>
       </div>
     </div>
