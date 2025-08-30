@@ -29,6 +29,10 @@ export default function Dashboard() {
   const [strikes, setStrikes] = useState(0);
   const [outs, setOuts] = useState(0);
   
+  // State for heatmap tracking
+  const [heatMap, setHeatMap] = useState<Record<number, number>>({});
+  const [currentInning, setCurrentInning] = useState<"top" | "bottom">("top");
+  
   // Get live games to show team matchup
   const { data: liveGames } = useQuery<Game[]>({
     queryKey: ["/api/teams", selectedTeam?.id, "games", "live"],
@@ -76,6 +80,33 @@ export default function Dashboard() {
   const currentGame = liveGames?.[0];
   const opponent = currentGame?.opponent || "No Game";
   const isHomeTeam = currentGame?.homeTeam || false;
+
+  // Helper function to flip zones for pitcher's perspective
+  const getFlippedZone = (zone: number) => {
+    if (currentInning === "top") {
+      // Top of inning - no flip needed
+      return zone;
+    } else {
+      // Bottom of inning - flip left/right zones
+      const flipMap: Record<number, number> = {
+        1: 3, 2: 2, 3: 1,  // High row
+        4: 6, 5: 5, 6: 4,  // Mid row  
+        7: 9, 8: 8, 9: 7   // Low row
+      };
+      return flipMap[zone] || zone;
+    }
+  };
+
+  // Helper function to get heat intensity color
+  const getHeatColor = (zone: number) => {
+    const flippedZone = getFlippedZone(zone);
+    const heat = heatMap[flippedZone] || 0;
+    if (heat === 0) return "bg-green-50";
+    if (heat === 1) return "bg-yellow-100";
+    if (heat === 2) return "bg-orange-200";
+    if (heat >= 3) return "bg-red-300";
+    return "bg-green-50";
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -187,6 +218,18 @@ export default function Dashboard() {
                       <span className="text-white ml-1 font-bold text-lg">
                         {balls}-{strikes}
                       </span>
+                    </div>
+                    <div className="h-4 w-px bg-slate-600"></div>
+                    <div>
+                      <button
+                        onClick={() => {
+                          setCurrentInning(prev => prev === "top" ? "bottom" : "top");
+                          setHeatMap({}); // Clear heatmap when switching innings
+                        }}
+                        className="text-white text-sm bg-blue-600 hover:bg-blue-700 px-2 py-1 rounded"
+                      >
+                        {currentInning === "top" ? "Top" : "Bottom"} Half
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -321,6 +364,12 @@ export default function Dashboard() {
                             if (selectedPitchType && selectedOutcome) {
                               console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
                               
+                              // Update heatmap
+                              setHeatMap(prev => ({
+                                ...prev,
+                                [selectedZone]: (prev[selectedZone] || 0) + 1
+                              }));
+                              
                               // Update count based on outcome
                               if (selectedOutcome === "Ball") {
                                 setBalls(prev => {
@@ -439,7 +488,7 @@ export default function Dashboard() {
                       <button
                         key={`pitcher-${zone.num}`}
                         onClick={() => console.log(`Pitcher zone ${zone.num} (${zone.label}) clicked`)}
-                        className="bg-green-50 hover:bg-green-200 border border-gray-400 flex items-center justify-center text-sm font-bold text-green-800 transition-all duration-200 hover:scale-105"
+                        className={`${getHeatColor(zone.num)} hover:bg-green-200 border border-gray-400 flex items-center justify-center text-sm font-bold text-green-800 transition-all duration-200 hover:scale-105`}
                         data-testid={`pitcher-zone-${zone.num}`}
                         title={zone.label}
                       >
