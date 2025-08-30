@@ -173,8 +173,27 @@ export default function Dashboard() {
 
     // Calculate batter stats for this game
     const batterPitches = gamePitches?.filter(pitch => pitch.atBat?.batterName === currentBatter) || [];
-    const strikes = batterPitches.filter(p => p.umpireCall === 'strike' || p.umpireCall === 'foul').length;
-    const balls = batterPitches.filter(p => p.umpireCall === 'ball').length;
+    
+    // For current count, only look at the most recent ongoing at-bat
+    let currentAtBatPitches: any[] = [];
+    if (batterPitches.length > 0) {
+      // Find the most recent at-bat (should be ongoing/incomplete)
+      const mostRecentAtBatId = batterPitches[batterPitches.length - 1]?.atBatId;
+      currentAtBatPitches = batterPitches.filter(pitch => pitch.atBatId === mostRecentAtBatId);
+    }
+    
+    // Count balls and strikes from CURRENT at-bat only (not all time)
+    const strikes = currentAtBatPitches.filter(p => {
+      if (p.umpireCall === 'strike' || p.umpireCall === 'called_strike') return true;
+      if (p.umpireCall === 'foul') {
+        // Foul balls count as strikes unless batter already has 2 strikes
+        const priorStrikes = currentAtBatPitches.slice(0, currentAtBatPitches.indexOf(p))
+          .filter(prior => prior.umpireCall === 'strike' || prior.umpireCall === 'called_strike' || prior.umpireCall === 'foul').length;
+        return priorStrikes < 2;
+      }
+      return false;
+    }).length;
+    const balls = currentAtBatPitches.filter(p => p.umpireCall === 'ball').length;
     
     // Calculate unique at-bats (simplified - could be more sophisticated)
     const uniqueAtBats = new Set(batterPitches.map(p => p.atBatId)).size;
