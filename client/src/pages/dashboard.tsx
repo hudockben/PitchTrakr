@@ -27,6 +27,7 @@ export default function Dashboard() {
   // State for count tracking
   const [balls, setBalls] = useState(0);
   const [strikes, setStrikes] = useState(0);
+  const [outs, setOuts] = useState(0);
   
   // Get live games to show team matchup
   const { data: liveGames } = useQuery<Game[]>({
@@ -172,7 +173,7 @@ export default function Dashboard() {
                           <div
                             key={dotNumber}
                             className={`w-3 h-3 rounded-full transition-colors duration-200 ${
-                              (currentGame?.outs || 0) >= dotNumber
+                              outs >= dotNumber
                                 ? 'bg-red-500'
                                 : 'bg-gray-500'
                             }`}
@@ -346,7 +347,15 @@ export default function Dashboard() {
                                 setStrikes(prev => {
                                   const newStrikes = prev + 1;
                                   if (newStrikes >= 3) {
-                                    // Strikeout - reset count
+                                    // Strikeout - add out and reset count
+                                    setOuts(prevOuts => {
+                                      const newOuts = prevOuts + 1;
+                                      if (newOuts >= 3) {
+                                        // End of inning - reset outs
+                                        setTimeout(() => setOuts(0), 2000);
+                                      }
+                                      return newOuts;
+                                    });
                                     setTimeout(() => {
                                       setBalls(0);
                                       setStrikes(0);
@@ -358,6 +367,22 @@ export default function Dashboard() {
                                 // Foul ball - add strike only if less than 2 strikes
                                 setStrikes(prev => prev < 2 ? prev + 1 : prev);
                               } else if (selectedOutcome.startsWith("Ball in Play")) {
+                                // Check if it's an out
+                                const outOutcomes = ["Line Out", "Fly Out", "Ground Out", "Pop Out", "Bunt Out", "Double Play"];
+                                const isOut = outOutcomes.some(outcome => selectedOutcome.includes(outcome));
+                                
+                                if (isOut) {
+                                  setOuts(prevOuts => {
+                                    const outsToAdd = selectedOutcome.includes("Double Play") ? 2 : 1;
+                                    const newOuts = prevOuts + outsToAdd;
+                                    if (newOuts >= 3) {
+                                      // End of inning - reset outs
+                                      setTimeout(() => setOuts(0), 2000);
+                                    }
+                                    return newOuts;
+                                  });
+                                }
+                                
                                 // Ball in play - reset count
                                 setTimeout(() => {
                                   setBalls(0);
