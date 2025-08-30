@@ -151,6 +151,86 @@ export default function Dashboard() {
     return { type, count, percentage };
   });
 
+  // Count-based insights
+  const getCountInsights = () => {
+    const insights: string[] = [];
+    
+    // Common count situations to analyze
+    const countSituations = [
+      { balls: 0, strikes: 0, name: "0-0" },
+      { balls: 0, strikes: 1, name: "0-1" },
+      { balls: 0, strikes: 2, name: "0-2" },
+      { balls: 1, strikes: 0, name: "1-0" },
+      { balls: 1, strikes: 1, name: "1-1" },
+      { balls: 1, strikes: 2, name: "1-2" },
+      { balls: 2, strikes: 0, name: "2-0" },
+      { balls: 2, strikes: 1, name: "2-1" },
+      { balls: 2, strikes: 2, name: "2-2" },
+      { balls: 3, strikes: 0, name: "3-0" },
+      { balls: 3, strikes: 1, name: "3-1" },
+      { balls: 3, strikes: 2, name: "3-2" }
+    ];
+
+    // Simulate count progression through pitch log
+    let currentBalls = 0;
+    let currentStrikes = 0;
+    const countPitches: Record<string, string[]> = {};
+
+    pitchLog.forEach((pitch, index) => {
+      const count = `${currentBalls}-${currentStrikes}`;
+      
+      if (!countPitches[count]) {
+        countPitches[count] = [];
+      }
+      countPitches[count].push(pitch.pitchType);
+
+      // Update count based on outcome
+      if (pitch.outcome === "Ball") {
+        currentBalls++;
+        if (currentBalls >= 4) {
+          currentBalls = 0;
+          currentStrikes = 0;
+        }
+      } else if (pitch.outcome === "Called Strike" || pitch.outcome === "Swing & Miss") {
+        currentStrikes++;
+        if (currentStrikes >= 3) {
+          currentBalls = 0;
+          currentStrikes = 0;
+        }
+      } else if (pitch.outcome === "Foul") {
+        if (currentStrikes < 2) currentStrikes++;
+      } else if (pitch.outcome.startsWith("Ball in Play")) {
+        currentBalls = 0;
+        currentStrikes = 0;
+      }
+    });
+
+    // Generate insights for each count that has data
+    Object.entries(countPitches).forEach(([count, pitches]) => {
+      if (pitches.length >= 2) { // Only show insights for counts with multiple pitches
+        const pitchCounts: Record<string, number> = {};
+        pitches.forEach(pitch => {
+          pitchCounts[pitch] = (pitchCounts[pitch] || 0) + 1;
+        });
+
+        // Find most common pitch for this count
+        const mostCommon = Object.entries(pitchCounts)
+          .sort(([,a], [,b]) => b - a)[0];
+        
+        if (mostCommon && mostCommon[1] >= 2) {
+          const percentage = Math.round((mostCommon[1] / pitches.length) * 100);
+          if (percentage >= 60) { // Only show if it's a clear tendency
+            insights.push(`Every ${count} count: ${percentage}% ${mostCommon[0]}`);
+          }
+        }
+      }
+    });
+
+    return insights.slice(0, 5); // Limit to 5 insights
+  };
+
+  const countInsights = getCountInsights();
+
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
@@ -608,6 +688,21 @@ export default function Dashboard() {
                           <div key={`first-${pitch.type}`} className="flex justify-between">
                             <span className="text-gray-600">{pitch.type}:</span>
                             <span>{pitch.percentage}%</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Count-Based Insights */}
+                  {countInsights.length > 0 && (
+                    <div className="mt-4 pt-3 border-t border-gray-100">
+                      <div className="font-semibold text-gray-700 text-sm mb-2">Count Insights:</div>
+                      <div className="space-y-1">
+                        {countInsights.map((insight, index) => (
+                          <div key={index} className="text-xs text-gray-600 bg-blue-50 p-2 rounded" data-testid={`count-insight-${index}`}>
+                            <i className="fas fa-lightbulb text-blue-500 mr-1"></i>
+                            {insight}
                           </div>
                         ))}
                       </div>
