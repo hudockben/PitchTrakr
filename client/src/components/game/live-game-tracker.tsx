@@ -310,6 +310,17 @@ export default function LiveGameTracker({
             teamId={teamId}
             onBatterAdvance={updateBatterIndex}
             getNextBatter={getNextBatterName}
+            onPitcherChange={(pitcherId) => {
+              setCurrentPitcher(pitcherId);
+              // Sync with external state
+              if (onPitcherStateChange) {
+                onPitcherStateChange(pitcherId);
+              }
+              toast({
+                title: "Pitcher Updated",
+                description: `Pitcher changed to ${players?.find(p => p.id === pitcherId)?.playerName || pitcherId}`,
+              });
+            }}
           />
 
           {/* Game Status Info */}

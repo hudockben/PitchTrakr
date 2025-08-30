@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getNextBatterIndex } from "@/utils/gameLogic";
 
 interface InteractiveStrikeZoneProps {
@@ -18,6 +19,7 @@ interface InteractiveStrikeZoneProps {
   teamId: string;
   onBatterAdvance: (newIndex: number) => void;
   getNextBatter?: () => string;
+  onPitcherChange?: (pitcherId: string) => void;
 }
 
 const PITCH_TYPES = [
@@ -58,6 +60,7 @@ export default function InteractiveStrikeZone({
   teamId,
   onBatterAdvance,
   getNextBatter,
+  onPitcherChange,
 }: InteractiveStrikeZoneProps) {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -604,6 +607,27 @@ export default function InteractiveStrikeZone({
                 data-testid="input-manual-batter"
               />
             </div>
+
+            {/* Pitcher Selection - Only show when team is pitching */}
+            {!isTeamBatting() && players && onPitcherChange && (
+              <div className="mt-3 px-2">
+                <Label htmlFor="pitcher-select" className="text-xs text-gray-600 block mb-1">
+                  Current Pitcher:
+                </Label>
+                <Select value={currentPitcher} onValueChange={onPitcherChange}>
+                  <SelectTrigger className="text-xs h-7" data-testid="select-current-pitcher">
+                    <SelectValue placeholder="Select pitcher" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {players.map((player) => (
+                      <SelectItem key={player.id} value={player.id!}>
+                        {player.playerName} ({player.position || "N/A"})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <p className="text-center text-xs text-gray-600 mt-3">
               Click a zone to log a pitch
             </p>
