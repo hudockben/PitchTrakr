@@ -499,6 +499,8 @@ export default function PitchLoggingModal({
   });
 
   const handleSubmit = (data: PitchFormData) => {
+    console.log("DEBUG: Form submitted with data:", data);
+    console.log("DEBUG: About to call mutation...");
     logPitchMutation.mutate(data);
   };
 
