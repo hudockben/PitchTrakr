@@ -480,11 +480,14 @@ export default function InteractiveStrikeZone({
       let teamsSwitched = false;
 
       // Handle automatic outs from strikeouts and other out results
+      console.log("DEBUG ISZ: Checking outs logic - autoResult:", autoResult, "outResults includes:", outResults.includes(autoResult || ""));
       if (autoResult && outResults.includes(autoResult)) {
         const outsToAdd = autoResult === "doubleplay" ? 2 : 1;
         let newOuts = (game.outs || 0) + outsToAdd;
         let newHalfInning = game.halfInning || "top";
         let newInning = game.inning || 1;
+
+        console.log(`DEBUG ISZ: Out recorded! Current outs: ${game.outs || 0}, Adding: ${outsToAdd}, New total: ${newOuts}`);
 
         // Check if side should change (3 outs)
         if (newOuts >= 3) {
@@ -496,6 +499,7 @@ export default function InteractiveStrikeZone({
             newHalfInning = "top";
             newInning += 1;
           }
+          console.log(`DEBUG ISZ: 3 outs reached! New state - Inning: ${newInning}, Half: ${newHalfInning}, Outs: ${newOuts}`);
         }
 
         gameUpdates = {
