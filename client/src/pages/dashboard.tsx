@@ -18,18 +18,6 @@ export default function Dashboard() {
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
   
-  // Show loading while team is switching to prevent white screen - BEFORE other hooks
-  if (!selectedTeam) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <i className="fas fa-baseball-ball animate-spin text-4xl text-baseball-green-600 mb-4"></i>
-          <p className="text-gray-600">Loading team data...</p>
-        </div>
-      </div>
-    );
-  }
-
   // Remove complex batter index state - let components calculate directly from database
   const [sharedPitcherState, setSharedPitcherState] = useState<string>("");
 
@@ -105,17 +93,10 @@ export default function Dashboard() {
 
   if (!selectedTeam) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <Header />
-        <div className="flex">
-          <Sidebar />
-          <main className="flex-1 p-6">
-            <div className="text-center py-12">
-              <i className="fas fa-users text-6xl text-gray-300 mb-4"></i>
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">No Teams Found</h2>
-              <p className="text-gray-600 mb-6">Create your first team to get started with PitchTrak.</p>
-            </div>
-          </main>
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <i className="fas fa-baseball-ball animate-spin text-4xl text-baseball-green-600 mb-4"></i>
+          <p className="text-gray-600">Loading team data...</p>
         </div>
       </div>
     );
