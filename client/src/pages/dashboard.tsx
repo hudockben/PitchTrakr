@@ -174,39 +174,104 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* Strike Zone Areas */}
+            {/* Professional Strike Zone */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Hitters Zone */}
+              {/* Batter's View Strike Zone */}
               <div className="bg-white rounded-lg shadow-lg p-6">
-                <h2 className="text-xl font-bold text-gray-800 mb-4 text-center">Hitters Zone</h2>
-                <div className="grid grid-cols-3 gap-2 justify-items-center">
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((zone) => (
-                    <button
-                      key={`hitter-${zone}`}
-                      onClick={() => console.log(`Hitter zone ${zone} clicked`)}
-                      className="bg-blue-100 hover:bg-blue-200 border-2 border-blue-300 rounded-lg flex items-center justify-center text-lg font-bold text-blue-700 transition-colors duration-200 w-12 h-12"
-                      data-testid={`hitter-zone-${zone}`}
-                    >
-                      {zone}
-                    </button>
-                  ))}
+                <h2 className="text-xl font-bold text-gray-800 mb-2 text-center">Batter's View</h2>
+                <p className="text-sm text-gray-600 mb-4 text-center">Strike Zone from Batter's Perspective</p>
+                
+                <div className="relative bg-green-50 rounded-lg p-4">
+                  {/* Home Plate */}
+                  <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2">
+                    <div className="w-6 h-6 bg-white border-2 border-gray-800 transform rotate-45"></div>
+                  </div>
+                  
+                  {/* Strike Zone Grid */}
+                  <div className="grid grid-cols-3 gap-1 w-48 h-36 mx-auto border-4 border-gray-800 bg-white bg-opacity-80">
+                    {[
+                      { num: 1, label: "High-Away" },
+                      { num: 2, label: "High-Center" }, 
+                      { num: 3, label: "High-Inside" },
+                      { num: 4, label: "Mid-Away" },
+                      { num: 5, label: "Heart" },
+                      { num: 6, label: "Mid-Inside" },
+                      { num: 7, label: "Low-Away" },
+                      { num: 8, label: "Low-Center" },
+                      { num: 9, label: "Low-Inside" }
+                    ].map((zone) => (
+                      <button
+                        key={`batter-${zone.num}`}
+                        onClick={() => console.log(`Batter zone ${zone.num} (${zone.label}) clicked`)}
+                        className="bg-blue-50 hover:bg-blue-200 border border-gray-400 flex items-center justify-center text-sm font-bold text-blue-800 transition-all duration-200 hover:scale-105"
+                        data-testid={`batter-zone-${zone.num}`}
+                        title={zone.label}
+                      >
+                        {zone.num}
+                      </button>
+                    ))}
+                  </div>
+                  
+                  {/* Zone Labels */}
+                  <div className="text-xs text-gray-600 mt-2 text-center">
+                    <div className="grid grid-cols-3 gap-1 max-w-xs mx-auto">
+                      <span>Away</span>
+                      <span>Center</span>
+                      <span>Inside</span>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              {/* Pitchers Zone */}
+              {/* Pitcher's View Strike Zone */}
               <div className="bg-white rounded-lg shadow-lg p-6">
-                <h2 className="text-xl font-bold text-gray-800 mb-4 text-center">Pitchers Zone</h2>
-                <div className="grid grid-cols-3 gap-2 justify-items-center">
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((zone) => (
-                    <button
-                      key={`pitcher-${zone}`}
-                      onClick={() => console.log(`Pitcher zone ${zone} clicked`)}
-                      className="bg-green-100 hover:bg-green-200 border-2 border-green-300 rounded-lg flex items-center justify-center text-lg font-bold text-green-700 transition-colors duration-200 w-12 h-12"
-                      data-testid={`pitcher-zone-${zone}`}
-                    >
-                      {zone}
-                    </button>
-                  ))}
+                <h2 className="text-xl font-bold text-gray-800 mb-2 text-center">Pitcher's View</h2>
+                <p className="text-sm text-gray-600 mb-4 text-center">Strike Zone from Pitcher's Perspective</p>
+                
+                <div className="relative bg-green-50 rounded-lg p-4">
+                  {/* Pitcher's Mound Indicator */}
+                  <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                    <div className="w-4 h-4 bg-brown-500 border-2 border-gray-800 rounded-full"></div>
+                  </div>
+                  
+                  {/* Strike Zone Grid (Mirrored for Pitcher's View) */}
+                  <div className="grid grid-cols-3 gap-1 w-48 h-36 mx-auto border-4 border-gray-800 bg-white bg-opacity-80">
+                    {[
+                      { num: 1, label: "High-Inside" },
+                      { num: 2, label: "High-Center" }, 
+                      { num: 3, label: "High-Away" },
+                      { num: 4, label: "Mid-Inside" },
+                      { num: 5, label: "Heart" },
+                      { num: 6, label: "Mid-Away" },
+                      { num: 7, label: "Low-Inside" },
+                      { num: 8, label: "Low-Center" },
+                      { num: 9, label: "Low-Away" }
+                    ].map((zone) => (
+                      <button
+                        key={`pitcher-${zone.num}`}
+                        onClick={() => console.log(`Pitcher zone ${zone.num} (${zone.label}) clicked`)}
+                        className="bg-green-50 hover:bg-green-200 border border-gray-400 flex items-center justify-center text-sm font-bold text-green-800 transition-all duration-200 hover:scale-105"
+                        data-testid={`pitcher-zone-${zone.num}`}
+                        title={zone.label}
+                      >
+                        {zone.num}
+                      </button>
+                    ))}
+                  </div>
+                  
+                  {/* Zone Labels (Mirrored) */}
+                  <div className="text-xs text-gray-600 mt-2 text-center">
+                    <div className="grid grid-cols-3 gap-1 max-w-xs mx-auto">
+                      <span>Inside</span>
+                      <span>Center</span>
+                      <span>Away</span>
+                    </div>
+                  </div>
+                  
+                  {/* Home Plate */}
+                  <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2">
+                    <div className="w-6 h-6 bg-white border-2 border-gray-800 transform rotate-45"></div>
+                  </div>
                 </div>
               </div>
             </div>
