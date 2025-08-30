@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
@@ -24,6 +25,7 @@ export default function Dashboard() {
   const [selectedZone, setSelectedZone] = useState<number | null>(null);
   const [selectedPitchType, setSelectedPitchType] = useState<string>("");
   const [selectedOutcome, setSelectedOutcome] = useState<string>("");
+  const [selectedVelocity, setSelectedVelocity] = useState<string>("");
   
   // State for count tracking
   const [balls, setBalls] = useState(0);
@@ -45,6 +47,9 @@ export default function Dashboard() {
   
   // State for pitcher selection
   const [currentPitcher, setCurrentPitcher] = useState("");
+  
+  // Query client for cache invalidation
+  const queryClient = useQueryClient();
   
   // Get live games to show team matchup
   const { data: liveGames } = useQuery<Game[]>({
@@ -544,33 +549,23 @@ export default function Dashboard() {
                                 let batterName = "Unknown Batter";
                                 let pitcherName = currentPitcher || "Unknown Pitcher";
 
-                                // Use the robust server endpoint
-                                const response = await fetch(`/api/games/${currentGame.id}/log-pitch`, {
-                                  method: 'POST',
-                                  headers: {
-                                    'Content-Type': 'application/json',
-                                  },
-                                  body: JSON.stringify({
-                                    pitchType: selectedPitchType.toLowerCase(),
-                                    velocity: selectedVelocity ? parseFloat(selectedVelocity) : null,
-                                    location: selectedZone.toString(),
-                                    umpireCall,
-                                    result: result || null,
-                                    batterName,
-                                    pitcherName,
-                                    currentBatterIndex: 0
-                                  })
+                                // Use the robust server endpoint with authentication
+                                const response = await apiRequest("POST", `/api/games/${currentGame.id}/log-pitch`, {
+                                  pitchType: selectedPitchType.toLowerCase(),
+                                  velocity: selectedVelocity ? parseFloat(selectedVelocity) : null,
+                                  location: selectedZone.toString(),
+                                  umpireCall,
+                                  result: result || null,
+                                  batterName,
+                                  pitcherName,
+                                  currentBatterIndex: 0
                                 });
-
-                                if (!response.ok) {
-                                  throw new Error(`Failed to log pitch: ${response.status}`);
-                                }
 
                                 const data = await response.json();
                                 console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
                                 
                                 // Force refresh game data
-                                queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeamId, "games", "live"] });
+                                queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
                                 
                               } catch (error) {
                                 console.error("Error logging pitch:", error);
