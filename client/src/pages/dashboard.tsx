@@ -72,8 +72,27 @@ export default function Dashboard() {
   const opponent = currentGame?.opponent || "No Game";
   const isHomeTeam = currentGame?.homeTeam || false;
 
-  // Temporarily disable pitcher-specific queries to prevent infinite loop
-  const pitcherPitchData: any[] = [];
+  // Get pitcher-specific pitch data from database
+  const { data: pitcherPitchData } = useQuery<any[]>({
+    queryKey: ["/api/games", currentGame?.id, "pitches", "by-pitcher", currentPitcher],
+    enabled: !!currentGame?.id && !!currentPitcher && currentPitcher !== "No Pitcher",
+    retry: false,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      if (!currentGame?.id || !currentPitcher || currentPitcher === "No Pitcher") return [];
+      
+      // Get the actual pitcher name to send to server
+      const pitcherName = isTeamPitching() 
+        ? (players?.find(p => p.id === currentPitcher)?.playerName || currentPitcher)
+        : currentPitcher;
+      
+      const response = await fetch(`/api/games/${currentGame.id}/pitches?pitcher=${encodeURIComponent(pitcherName)}`, {
+        credentials: "include",
+      });
+      if (!response.ok) return [];
+      return response.json();
+    },
+  });
 
   // Determine which team is currently pitching
   const isTeamPitching = () => {
@@ -116,6 +135,14 @@ export default function Dashboard() {
       }
     }
   }, [currentGame?.halfInning, teamPitcher, opponentPitcher, currentGame]);
+
+  // Reset count when inning changes
+  useEffect(() => {
+    if (currentGame) {
+      setBalls(0);
+      setStrikes(0);
+    }
+  }, [currentGame?.inning, currentGame?.halfInning]);
 
   // Redirect to home if not authenticated
   useEffect(() => {
