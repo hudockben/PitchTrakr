@@ -344,6 +344,8 @@ export default function InteractiveStrikeZone({
 
   const logPitchMutation = useMutation({
     mutationFn: async () => {
+      console.log("DEBUG ISZ: Starting InteractiveStrikeZone mutation");
+      console.log("DEBUG ISZ: selectedCall:", selectedCall, "selectedResult:", selectedResult);
       if (!selectedPitchType || !selectedCall) {
         throw new Error("Please select pitch type and call");
       }
