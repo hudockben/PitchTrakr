@@ -133,34 +133,44 @@ export default function Dashboard() {
                 </div>
 
                 {/* Game Info */}
-                {currentGame && (
-                  <div className="mt-4 pt-3 border-t border-slate-600">
-                    <div className="flex justify-center items-center space-x-6 text-gray-300 text-sm">
-                      <div>
-                        <span className="text-gray-400">Inning:</span> 
-                        <span className="text-white ml-1 font-medium">
-                          {currentGame.halfInning === "top" ? "Top" : "Bottom"} {currentGame.inning}
-                        </span>
-                      </div>
-                      <div className="h-4 w-px bg-slate-600"></div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-gray-400">Outs:</span>
-                        <div className="flex items-center space-x-1 ml-2">
-                          {[1, 2, 3].map((dotNumber) => (
-                            <div
-                              key={dotNumber}
-                              className={`w-3 h-3 rounded-full transition-colors duration-200 ${
-                                (currentGame.outs || 0) >= dotNumber
-                                  ? 'bg-red-500'
-                                  : 'bg-gray-500'
-                              }`}
-                            />
-                          ))}
+                <div className="mt-4 pt-3 border-t border-slate-600">
+                  <div className="flex justify-center items-center space-x-6 text-gray-300 text-sm">
+                    {currentGame ? (
+                      <>
+                        <div>
+                          <span className="text-gray-400">Inning:</span> 
+                          <span className="text-white ml-1 font-medium">
+                            {currentGame.halfInning === "top" ? "Top" : "Bottom"} {currentGame.inning}
+                          </span>
                         </div>
+                        <div className="h-4 w-px bg-slate-600"></div>
+                      </>
+                    ) : (
+                      <>
+                        <div>
+                          <span className="text-gray-400">Inning:</span> 
+                          <span className="text-white ml-1 font-medium">-- --</span>
+                        </div>
+                        <div className="h-4 w-px bg-slate-600"></div>
+                      </>
+                    )}
+                    <div className="flex items-center space-x-2">
+                      <span className="text-gray-400">Outs:</span>
+                      <div className="flex items-center space-x-1 ml-2">
+                        {[1, 2, 3].map((dotNumber) => (
+                          <div
+                            key={dotNumber}
+                            className={`w-3 h-3 rounded-full transition-colors duration-200 ${
+                              (currentGame?.outs || 0) >= dotNumber
+                                ? 'bg-red-500'
+                                : 'bg-gray-500'
+                            }`}
+                          />
+                        ))}
                       </div>
                     </div>
                   </div>
-                )}
+                </div>
               </div>
             </div>
           </div>
