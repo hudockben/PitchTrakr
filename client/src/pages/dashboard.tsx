@@ -638,8 +638,9 @@ export default function Dashboard() {
                                 const data = await response.json();
                                 console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
                                 
-                                // Force refresh game data
+                                // Force refresh game data and pitcher-specific queries
                                 queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
+                                queryClient.invalidateQueries({ queryKey: ["/api/games", currentGame.id, "pitches"] });
                                 
                               } catch (error) {
                                 console.error("Error logging pitch:", error);
