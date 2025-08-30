@@ -1,23 +1,12 @@
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
-import { isUnauthorizedError } from "@/lib/authUtils";
 import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
-import LiveGameTracker from "@/components/game/live-game-tracker";
-import BaseDisplay from "@/components/game/base-display";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Game } from "@shared/schema";
 
 export default function Dashboard() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
-  const { selectedTeam } = useTeam();
-  
-  // Remove complex batter index state - let components calculate directly from database
-  const [sharedPitcherState, setSharedPitcherState] = useState<string>("");
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -34,50 +23,6 @@ export default function Dashboard() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  const { data: teamStats } = useQuery<{
-    gamesPlayed: number;
-    totalPitches: number;
-    avgVelocity: number;
-    strikePercentage: number;
-  }>({
-    queryKey: ["/api/teams", selectedTeam?.id, "stats"],
-    enabled: !!selectedTeam?.id,
-    retry: false,
-  });
-
-  const { data: liveGames } = useQuery<Game[]>({
-    queryKey: ["/api/teams", selectedTeam?.id, "games", "live"],
-    enabled: !!selectedTeam?.id,
-    retry: false,
-  });
-
-  const { data: players } = useQuery<any[]>({
-    queryKey: ["/api/teams", selectedTeam?.id, "players"],
-    enabled: !!selectedTeam?.id,
-    retry: false,
-  });
-
-  // Get pitches for current game to calculate batter stats - must be called unconditionally
-  const { data: gamePitches, refetch: refetchPitches } = useQuery<any[]>({
-    queryKey: ["/api/games", liveGames?.[0]?.id, "pitches"],
-    enabled: !!liveGames?.[0]?.id,
-    retry: false,
-    refetchInterval: 2000, // Refetch every 2 seconds to get latest data
-    queryFn: async () => {
-      // Add cache-busting parameter to force fresh data
-      const response = await fetch(`/api/games/${liveGames?.[0]?.id}/pitches?t=${Date.now()}`, {
-        headers: {
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache',
-        },
-      });
-      if (!response.ok) {
-        throw new Error('Network response was not ok');
-      }
-      return response.json();
-    },
-  });
-
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -89,210 +34,13 @@ export default function Dashboard() {
     );
   }
 
-  if (!selectedTeam) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <i className="fas fa-baseball-ball animate-spin text-4xl text-baseball-green-600 mb-4"></i>
-          <p className="text-gray-600">Loading team data...</p>
-        </div>
-      </div>
-    );
-  }
-
-  const stats = teamStats || { gamesPlayed: 0, totalPitches: 0, avgVelocity: 0, strikePercentage: 0 };
-
-  // No more complex batter index management - components handle this directly
-
-  // Get current matchup information and batter stats
-  const getCurrentMatchupAndStats = () => {
-    const currentGame = liveGames?.[0];
-    if (!currentGame) return { batter: "", pitcher: "", batterStats: { atBats: 0, pitches: 0, strikes: 0, balls: 0 } };
-
-    const lineup = (currentGame as any)?.lineup;
-    if (!lineup) return { batter: "", pitcher: "", batterStats: { atBats: 0, pitches: 0, strikes: 0, balls: 0 } };
-
-    const isTeamBatting = currentGame.homeTeam ? currentGame.halfInning === "bottom" : currentGame.halfInning === "top";
-    
-    // Get actual current batter - check all pitches from current inning/half for the latest batter
-    let currentBatter = "Unknown";
-    
-    if (gamePitches && gamePitches.length > 0) {
-      // Look for ANY pitch from the current inning/half-inning to get the current batter
-      const currentInningPitches = gamePitches.filter((pitch: any) => 
-        pitch.atBat?.inning === currentGame.inning &&
-        pitch.atBat?.halfInning === currentGame.halfInning
-      );
-      
-      if (currentInningPitches.length > 0) {
-        // Look for any ongoing (incomplete) at-bats first, then fall back to most recent
-        const ongoingAtBats = currentInningPitches.filter((pitch: any) => 
-          !pitch.atBat?.result || pitch.atBat?.result === ""
-        );
-        
-        if (ongoingAtBats.length > 0) {
-          // Use batter from most recent ongoing at-bat (current batter)
-          const currentAtBat = ongoingAtBats[ongoingAtBats.length - 1];
-          currentBatter = currentAtBat.atBat?.batterName || "Unknown";
-        } else {
-          // Fallback to most recent pitch if no ongoing at-bats
-          const mostRecentPitch = currentInningPitches[currentInningPitches.length - 1];
-          currentBatter = mostRecentPitch.atBat?.batterName || "Unknown";
-        }
-      } else {
-        // Fallback to lineup logic
-        if (isTeamBatting && lineup?.team?.battingOrder && lineup.team.battingOrder.length > 0) {
-          const batterIdOrName = lineup.team.battingOrder[0];
-          const player = players?.find(p => p.id === batterIdOrName);
-          currentBatter = player?.playerName || batterIdOrName || "Unknown";
-        } else if (!isTeamBatting && lineup?.opponent?.battingOrder && lineup.opponent.battingOrder.length > 0) {
-          currentBatter = lineup.opponent.battingOrder[0] || "Unknown";
-        }
-      }
-    } else {
-      // Fallback when no pitch data
-      if (isTeamBatting && lineup?.team?.battingOrder && lineup.team.battingOrder.length > 0) {
-        const batterIdOrName = lineup.team.battingOrder[0];
-        const player = players?.find(p => p.id === batterIdOrName);
-        currentBatter = player?.playerName || batterIdOrName || "Unknown";
-      } else if (!isTeamBatting && lineup?.opponent?.battingOrder && lineup.opponent.battingOrder.length > 0) {
-        currentBatter = lineup.opponent.battingOrder[0] || "Unknown";
-      }
-    }
-
-    // Get current pitcher - use shared pitcher state for opponent pitcher
-    let currentPitcher = "Unknown";
-    if (isTeamBatting) {
-      // Team is batting, opponent is pitching - use shared state if available
-      currentPitcher = sharedPitcherState || lineup?.opponent?.startingPitcher || "Opponent Pitcher";
-    } else if (!isTeamBatting && lineup?.team?.startingPitcher) {
-      // Opponent is batting, team is pitching - use team pitcher
-      const player = players?.find(p => p.id === lineup.team.startingPitcher);
-      currentPitcher = player?.playerName || "Unknown";
-    }
-
-    // Calculate batter stats for this game
-    const batterPitches = gamePitches?.filter(pitch => pitch.atBat?.batterName === currentBatter) || [];
-    
-    // For current count, find the current ongoing at-bat
-    let currentAtBatPitches: any[] = [];
-    if (batterPitches.length > 0) {
-      // Look for ongoing at-bats (those without a final result)
-      const ongoingAtBats = batterPitches.filter(pitch => 
-        !pitch.atBat?.result || pitch.atBat?.result === "" || pitch.atBat?.result === null
-      );
-      
-      if (ongoingAtBats.length > 0) {
-        // Get the most recent ongoing at-bat
-        const mostRecentAtBatId = ongoingAtBats[ongoingAtBats.length - 1]?.atBatId;
-        currentAtBatPitches = batterPitches.filter(pitch => pitch.atBatId === mostRecentAtBatId);
-      } else {
-        // If no ongoing at-bats, start fresh (0-0 count)
-        currentAtBatPitches = [];
-      }
-    }
-    
-    // DEBUG: Log current at-bat info
-    console.log("=== COUNT DEBUG ===");
-    console.log("Current batter:", currentBatter);
-    console.log("All batter pitches:", batterPitches.length);
-    console.log("Current at-bat pitches:", currentAtBatPitches.length);
-    console.log("Current at-bat pitch calls:", currentAtBatPitches.map(p => p.umpireCall));
-    
-    // Count balls and strikes from CURRENT at-bat only (not all time)
-    const strikes = currentAtBatPitches.filter(p => {
-      if (p.umpireCall === 'strike' || p.umpireCall === 'called_strike') return true;
-      if (p.umpireCall === 'foul') {
-        // Foul balls count as strikes unless batter already has 2 strikes
-        const priorStrikes = currentAtBatPitches.slice(0, currentAtBatPitches.indexOf(p))
-          .filter(prior => prior.umpireCall === 'strike' || prior.umpireCall === 'called_strike' || prior.umpireCall === 'foul').length;
-        return priorStrikes < 2;
-      }
-      return false;
-    }).length;
-    const balls = currentAtBatPitches.filter(p => p.umpireCall === 'ball').length;
-    
-    console.log("Calculated strikes:", strikes);
-    console.log("Calculated balls:", balls);
-    
-    // Calculate unique at-bats (simplified - could be more sophisticated)
-    const uniqueAtBats = new Set(batterPitches.map(p => p.atBatId)).size;
-
-    const batterStats = {
-      atBats: uniqueAtBats,
-      pitches: batterPitches.length,
-      strikes: strikes,
-      balls: balls
-    };
-
-    return { batterStats };
-  };
-
-  const { batterStats } = getCurrentMatchupAndStats();
-
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
       <div className="flex">
         <Sidebar />
         <main className="flex-1 overflow-auto">
-          <div className="p-6 max-w-7xl mx-auto">
-            {/* Dashboard Header */}
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-gray-900 mb-2" data-testid="text-dashboard-title">
-                {selectedTeam ? `${selectedTeam.name} Dugout (${selectedTeam.id.slice(0, 8)})` : 'Team Dugout'}
-              </h1>
-              <p className="text-gray-600">Track games, analyze performance, and develop your players</p>
-            </div>
-
-
-            {/* Game Score Banner - Above Both Grid Sections */}
-            {liveGames?.[0] && (
-              <div className="bg-gradient-to-r from-baseball-green-600 to-baseball-green-700 rounded-lg p-4 text-white mb-6">
-                <div className="flex justify-between items-center">
-                  <div>
-                    <h3 className="font-bold text-lg">
-                      {liveGames[0]?.homeTeam ? "Home" : "Away"}
-                    </h3>
-                    <p className="text-green-100">
-                      vs <span>{liveGames[0]?.opponent}</span>
-                    </p>
-                  </div>
-                  <div className="text-center flex-1">
-                    <div className="text-xs text-green-200 mt-1">
-                      AB: {batterStats.atBats} | P: {batterStats.pitches} | S: {batterStats.strikes} | B: {batterStats.balls}
-                    </div>
-                    
-                    {/* Base Display */}
-                    <div className="mt-3">
-                      <BaseDisplay
-                        firstBase={liveGames[0]?.firstBase}
-                        secondBase={liveGames[0]?.secondBase}
-                        thirdBase={liveGames[0]?.thirdBase}
-                      />
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-bold font-mono">
-                      {liveGames[0]?.teamScore || 0}-{liveGames[0]?.opponentScore || 0}
-                    </div>
-                    <div className="text-green-100 text-sm">
-                      {liveGames[0]?.halfInning === "top" ? "Top" : "Bottom"} {liveGames[0]?.inning}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Simplified Game Section - Just Pitch Logging */}
-            <div className="max-w-4xl mx-auto">
-              <LiveGameTracker 
-                teamId={selectedTeam.id} 
-                externalPitcherState={sharedPitcherState}
-                onPitcherStateChange={setSharedPitcherState}
-              />
-            </div>
-          </div>
+          {/* Completely blank content area */}
         </main>
       </div>
     </div>
