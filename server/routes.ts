@@ -1168,11 +1168,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/games/:gameId/pitches', isAuthenticated, async (req, res) => {
     try {
       const pitches = await storage.getPitchesByGame(req.params.gameId);
+      console.log(`Total pitches from DB: ${pitches.length}`);
       
       // Filter by pitcher if pitcher parameter is provided
       if (req.query.pitcher) {
         const pitcherName = decodeURIComponent(req.query.pitcher as string);
+        console.log(`Filtering for pitcher: ${pitcherName}`);
+        console.log('Available pitchers in DB:', pitches.map(p => p.atBat?.pitcherName));
         const filteredPitches = pitches.filter(pitch => pitch.atBat?.pitcherName === pitcherName);
+        console.log(`Filtered result: ${filteredPitches.length} pitches`);
         res.json(filteredPitches);
       } else {
         res.json(pitches);
