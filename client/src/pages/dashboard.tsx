@@ -7,8 +7,6 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
 import LiveGameTracker from "@/components/game/live-game-tracker";
-import StrikeZoneHeatmap from "@/components/analytics/strike-zone-heatmap";
-import LiveGameInsights from "@/components/game/live-game-insights";
 import BaseDisplay from "@/components/game/base-display";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Game } from "@shared/schema";
@@ -247,57 +245,14 @@ export default function Dashboard() {
               </div>
             )}
 
-            {/* Active Game Section */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            {/* Simplified Game Section - Just Pitch Logging */}
+            <div className="max-w-4xl mx-auto">
               <LiveGameTracker 
                 teamId={selectedTeam.id} 
                 externalPitcherState={sharedPitcherState}
                 onPitcherStateChange={setSharedPitcherState}
               />
-              
-              <Card>
-                <CardHeader>
-                  <CardTitle>Pitcher Zone Analytics</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {liveGames?.[0] ? (
-                    <StrikeZoneHeatmap 
-                      teamId={selectedTeam?.id || ""} 
-                      gameId={liveGames[0].id}
-                      sharedPitcherState={sharedPitcherState}
-                      onChangePitcher={() => {
-                        const newPitcher = prompt("Enter new opponent pitcher name:");
-                        if (newPitcher?.trim()) {
-                          setSharedPitcherState(newPitcher.trim());
-                        }
-                      }}
-                    />
-                  ) : (
-                    <div className="text-center py-12">
-                      <i className="fas fa-chart-bar text-4xl text-gray-300 mb-4"></i>
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">No Active Game</h3>
-                      <p className="text-gray-600">Start a game to see live analytics and strike zone data</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
             </div>
-
-            {/* Live Game Insights Section */}
-            {liveGames?.[0] && (
-              <Card className="mb-8">
-                <CardHeader>
-                  <CardTitle>
-                    <i className="fas fa-brain mr-2 text-blue-600"></i>
-                    Live Game Insights & Trends
-                  </CardTitle>
-                  <p className="text-sm text-gray-600 mt-1">Real-time patterns and strategic insights from the current game</p>
-                </CardHeader>
-                <CardContent>
-                  <LiveGameInsights gameId={liveGames[0].id} />
-                </CardContent>
-              </Card>
-            )}
           </div>
         </main>
       </div>

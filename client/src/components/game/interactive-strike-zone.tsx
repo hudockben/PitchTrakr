@@ -331,48 +331,12 @@ export default function InteractiveStrikeZone({
     // Use manual input batter name instead of complex lineup logic
     const currentBatterName = getCurrentBatter();
 
-    // DEBUG: Log what we're working with
-    console.log("=== BATTER GRID DEBUG ===");
-    console.log("Current batter name:", currentBatterName);
-    console.log("All pitches count:", allPitches?.length);
-    console.log("All pitches sample:", allPitches?.slice(0, 2));
-
-    // Get ALL pitches to this batter in the game (not just current at-bat)
-    const batterPitches = allPitches.filter(pitch => {
-      const matches = pitch.atBat?.batterName === currentBatterName;
-      if (matches) {
-        console.log("Found matching pitch:", pitch);
-      }
-      return matches;
-    });
-    
-    console.log("Filtered batter pitches count:", batterPitches.length);
-
-    // Count pitches by zone
-    const zoneCounts: Record<string, number> = {};
-    batterPitches.forEach(pitch => {
-      if (pitch.location) {
-        zoneCounts[pitch.location] = (zoneCounts[pitch.location] || 0) + 1;
-      }
-    });
-
-    const maxCount = Math.max(...Object.values(zoneCounts), 1);
-    
-    return Array.from({ length: 9 }, (_, i) => {
-      const zoneNumber = i + 1;
-      const count = zoneCounts[zoneNumber.toString()] || 0;
-      
-      let intensity = "very-low";
-      if (count > 0) {
-        const ratio = count / maxCount;
-        if (ratio >= 0.8) intensity = "very-high";
-        else if (ratio >= 0.6) intensity = "high";
-        else if (ratio >= 0.4) intensity = "medium";
-        else if (ratio >= 0.2) intensity = "low";
-      }
-      
-      return { zone: zoneNumber, count, intensity };
-    });
+      // Simple zone grid - just for clicking to log pitches
+    return Array.from({ length: 9 }, (_, i) => ({
+      zone: i + 1,
+      count: 0,
+      intensity: "very-low" as const
+    }));
   };
 
   const batterHeatmapData = generateBatterHeatmapData();
@@ -601,9 +565,6 @@ export default function InteractiveStrikeZone({
 
   const canLogPitch = selectedPitchType && selectedCall;
 
-  // Calculate batter-specific pitches for analytics
-  const currentBatterName = getCurrentBatter();
-  const batterPitches = allPitches?.filter((pitch: any) => pitch.atBat?.batterName === currentBatterName) || [];
 
   return (
     <div className="space-y-4">
@@ -612,23 +573,19 @@ export default function InteractiveStrikeZone({
         <div>
           <h4 className="font-semibold text-gray-900 mb-4">Tap Zone to Log Pitch</h4>
           <div className="bg-gradient-to-br from-blue-50 to-green-50 rounded-lg p-4">
-            <div className="grid grid-cols-3 gap-1 w-32 mx-auto">
+            <div className="grid grid-cols-3 gap-2 w-48 mx-auto">
               {batterHeatmapData.map((zone) => (
                 <button
-                  key={`batter-${zone.zone}`}
+                  key={`zone-${zone.zone}`}
                   onClick={() => {
                     setSelectedZone(zone.zone.toString());
                     setShowPitchModal(true);
                   }}
-                  className={`
-                    w-10 h-10 rounded border-2 border-gray-300 flex items-center justify-center text-xs font-bold
-                    transition-all duration-200 active:scale-95 hover:border-blue-500
-                    ${getZoneColor(zone.intensity, false)}
-                  `}
-                  data-testid={`batter-zone-${zone.zone}`}
-                  title={`Zone ${zone.zone}: ${zone.count} pitches to ${getCurrentBatter()}`}
+                  className="w-14 h-14 rounded border-2 border-gray-400 bg-white hover:bg-blue-50 hover:border-blue-500 flex items-center justify-center text-lg font-bold transition-all duration-200 active:scale-95"
+                  data-testid={`zone-${zone.zone}`}
+                  title={`Click to log pitch in zone ${zone.zone}`}
                 >
-                  {zone.count}
+                  {zone.zone}
                 </button>
               ))}
             </div>
@@ -647,8 +604,8 @@ export default function InteractiveStrikeZone({
                 data-testid="input-manual-batter"
               />
             </div>
-            <p className="text-center text-xs text-gray-600 mt-2">
-              Pitches to {getCurrentBatter()} this game
+            <p className="text-center text-xs text-gray-600 mt-3">
+              Click a zone to log a pitch
             </p>
             {/* Next Batter Feature */}
             {getNextBatter && (
@@ -662,98 +619,6 @@ export default function InteractiveStrikeZone({
           </div>
         </div>
 
-        <div>
-          <h4 className="font-semibold text-gray-900 mb-4">
-            Key Stats ({getCurrentBatter()})
-          </h4>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="text-center">
-              <div className="text-2xl font-bold font-mono text-baseball-green-600">
-                {batterPitches.length > 0 
-                  ? Math.round((batterPitches.filter((p: any) => 
-                      p.umpireCall === 'strike' || 
-                      p.umpireCall === 'called_strike' || 
-                      p.umpireCall === 'foul'
-                    ).length / batterPitches.length) * 100)
-                  : 0
-                }%
-              </div>
-              <div className="text-xs text-gray-600">Strike %</div>
-            </div>
-            <div className="text-center">
-              <div className="text-xs font-bold font-mono text-blue-600">
-                {batterPitches.length > 0 ? (
-                  (() => {
-                    const pitchTypes = batterPitches.reduce((acc: Record<string, number>, pitch: any) => {
-                      acc[pitch.pitchType] = (acc[pitch.pitchType] || 0) + 1;
-                      return acc;
-                    }, {} as Record<string, number>);
-                    
-                    const total = batterPitches.length;
-                    return Object.entries(pitchTypes)
-                      .filter(([_, count]) => (count as number) > 0)
-                      .map(([type, count]) => (
-                        <div key={type} className="leading-tight">
-                          {Math.round(((count as number) / total) * 100)}% {type.charAt(0).toUpperCase() + type.slice(1)}
-                        </div>
-                      ));
-                  })()
-                ) : (
-                  <div className="text-gray-400">No Data</div>
-                )}
-              </div>
-              <div className="text-xs text-gray-600">Pitch Mix</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold font-mono text-warning-amber">
-                {(() => {
-                  const firstPitches = batterPitches.filter((p: any) => p.pitchNumber === 1);
-                  return firstPitches.length > 0 
-                    ? Math.round((firstPitches.filter((p: any) => 
-                        p.umpireCall === 'strike' || 
-                        p.umpireCall === 'called_strike' || 
-                        p.umpireCall === 'foul'
-                      ).length / firstPitches.length) * 100)
-                    : 0;
-                })()}%
-              </div>
-              <div className="text-xs text-gray-600">First Pitch Strike %</div>
-            </div>
-            <div className="text-center">
-              <div className="text-xs font-bold font-mono text-orange-600">
-                {batterPitches.length > 0 ? (
-                  (() => {
-                    const firstPitches = batterPitches.filter((p: any) => p.pitchNumber === 1);
-                    if (firstPitches.length === 0) return <div className="text-gray-400">No Data</div>;
-                    
-                    const pitchTypes = firstPitches.reduce((acc: Record<string, number>, pitch: any) => {
-                      acc[pitch.pitchType] = (acc[pitch.pitchType] || 0) + 1;
-                      return acc;
-                    }, {} as Record<string, number>);
-                    
-                    const total = firstPitches.length;
-                    return Object.entries(pitchTypes)
-                      .filter(([_, count]) => (count as number) > 0)
-                      .map(([type, count]) => (
-                        <div key={type} className="leading-tight">
-                          {Math.round(((count as number) / total) * 100)}% {type.charAt(0).toUpperCase() + type.slice(1)}
-                        </div>
-                      ));
-                  })()
-                ) : (
-                  <div className="text-gray-400">No Data</div>
-                )}
-              </div>
-              <div className="text-xs text-gray-600">First Pitch Type</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold font-mono text-purple-600">
-                {batterPitches.length}
-              </div>
-              <div className="text-xs text-gray-600">Total Pitches</div>
-            </div>
-          </div>
-        </div>
 
       </div>
 
