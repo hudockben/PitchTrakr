@@ -24,6 +24,10 @@ export default function Dashboard() {
   const [selectedPitchType, setSelectedPitchType] = useState<string>("");
   const [selectedOutcome, setSelectedOutcome] = useState<string>("");
   
+  // State for count tracking
+  const [balls, setBalls] = useState(0);
+  const [strikes, setStrikes] = useState(0);
+  
   // Get live games to show team matchup
   const { data: liveGames } = useQuery<Game[]>({
     queryKey: ["/api/teams", selectedTeam?.id, "games", "live"],
@@ -176,6 +180,13 @@ export default function Dashboard() {
                         ))}
                       </div>
                     </div>
+                    <div className="h-4 w-px bg-slate-600"></div>
+                    <div>
+                      <span className="text-gray-400">Count:</span>
+                      <span className="text-white ml-1 font-bold text-lg">
+                        {balls}-{strikes}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -317,6 +328,43 @@ export default function Dashboard() {
                           onClick={() => {
                             if (selectedPitchType && selectedOutcome) {
                               console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
+                              
+                              // Update count based on outcome
+                              if (selectedOutcome === "Ball") {
+                                setBalls(prev => {
+                                  const newBalls = prev + 1;
+                                  if (newBalls >= 4) {
+                                    // Walk - reset count
+                                    setTimeout(() => {
+                                      setBalls(0);
+                                      setStrikes(0);
+                                    }, 1000);
+                                  }
+                                  return newBalls;
+                                });
+                              } else if (selectedOutcome === "Called Strike" || selectedOutcome === "Swing & Miss") {
+                                setStrikes(prev => {
+                                  const newStrikes = prev + 1;
+                                  if (newStrikes >= 3) {
+                                    // Strikeout - reset count
+                                    setTimeout(() => {
+                                      setBalls(0);
+                                      setStrikes(0);
+                                    }, 1000);
+                                  }
+                                  return newStrikes;
+                                });
+                              } else if (selectedOutcome === "Foul") {
+                                // Foul ball - add strike only if less than 2 strikes
+                                setStrikes(prev => prev < 2 ? prev + 1 : prev);
+                              } else if (selectedOutcome.startsWith("Ball in Play")) {
+                                // Ball in play - reset count
+                                setTimeout(() => {
+                                  setBalls(0);
+                                  setStrikes(0);
+                                }, 1000);
+                              }
+                              
                               setSelectedZone(null);
                               setSelectedPitchType("");
                               setSelectedOutcome("");
