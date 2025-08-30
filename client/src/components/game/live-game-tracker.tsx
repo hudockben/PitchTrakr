@@ -94,30 +94,9 @@ export default function LiveGameTracker({
   const teamBatting = isTeamBatting(currentGame, teamId);
   const currentBatterIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
 
-  // SIMPLIFIED: Get current batter name without complex logic
-  const getCurrentBatterName = () => {
-    if (!currentGame || !gameLineup) return "Unknown";
-    
-    // Simple team check
-    const teamBatting = isTeamBatting(currentGame, teamId);
-    const currentIndex = teamBatting ? teamBatterIndex : opponentBatterIndex;
-    
-    if (teamBatting && gameLineup.team?.battingOrder) {
-      // Team is batting - use team's lineup
-      const batterIdOrName = gameLineup.team.battingOrder[currentIndex];
-      const player = players?.find(p => p.id === batterIdOrName);
-      return player?.playerName || batterIdOrName || "Unknown";
-    } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
-      // Opponent is batting - use opponent's lineup  
-      return gameLineup.opponent.battingOrder[currentIndex] || "Unknown";
-    }
-    
-    return "Unknown";
-  };
+  // REMOVED: Old batter name functions - now using manual input system in interactive strike zone
 
-  // DISABLED: Complex sync logic that was causing lineup confusion
-
-  // Get next batter name - Simple logic: current batter + 1
+  // Simple next batter for "Next Up" display only  
   const getNextBatterName = () => {
     if (!currentGame || !gameLineup || !gameLineup.team?.battingOrder) return "Unknown";
     
@@ -166,7 +145,7 @@ export default function LiveGameTracker({
   const getBatterPitchSequences = (batterName?: string) => {
     if (!gamePitches) return [];
     
-    const targetBatterName = batterName || getCurrentBatterName();
+    const targetBatterName = batterName || "Unknown";
     
     const batterPitches = gamePitches.filter(pitch => pitch.atBat?.batterName === targetBatterName);
     
@@ -198,7 +177,7 @@ export default function LiveGameTracker({
     return sequences;
   };
 
-  const displayedBatterName = selectedBatterForSequences === "current" ? getCurrentBatterName() : selectedBatterForSequences;
+  const displayedBatterName = selectedBatterForSequences === "current" ? "Current Batter" : selectedBatterForSequences;
   const pitchSequences = getBatterPitchSequences(selectedBatterForSequences === "current" ? "" : selectedBatterForSequences);
   const battersWithAtBats = getBattersWithAtBats();
 
@@ -212,61 +191,7 @@ export default function LiveGameTracker({
     refetchPitches();
   };
 
-  // DISABLED: Automatic batter advancement on inning changes - let pitch logging handle it
-  // const [lastGameUpdate, setLastGameUpdate] = useState<string>("");
-
-  // Sync batter index with actual game data when teams switch
-  useEffect(() => {
-    if (currentGame && gameLineup && gamePitches) {
-      const teamBatting = isTeamBatting(currentGame, teamId);
-      
-      // Find the last completed at-bat for the team that's currently batting
-      const teamAtBats = gamePitches.filter((pitch: any) => {
-        if (!pitch.atBat) return false;
-        
-        // Check if this at-bat was for the team currently batting
-        const pitchTeamBatting = pitch.atBat.halfInning === "top" ? 
-          (currentGame.homeTeam !== teamId) : // Away team bats in top
-          (currentGame.homeTeam === teamId);  // Home team bats in bottom
-          
-        return (teamBatting === pitchTeamBatting) && 
-               pitch.atBat.result && 
-               pitch.atBat.result !== "";
-      });
-
-      if (teamAtBats.length > 0) {
-        // Get the most recent completed at-bat for this team
-        const lastAtBat = teamAtBats[teamAtBats.length - 1].atBat;
-        const lastBatterName = lastAtBat.batterName;
-        
-        // Find this batter in the current lineup and set next batter
-        const currentLineup = teamBatting ? gameLineup.team?.battingOrder : gameLineup.opponent?.battingOrder;
-        if (currentLineup) {
-          let lastBatterIndex = -1;
-          
-          if (teamBatting && gameLineup.team?.battingOrder) {
-            // For team batting, find by player name
-            lastBatterIndex = gameLineup.team.battingOrder.findIndex((batterIdOrName: any) => {
-              const player = players?.find(p => p.id === batterIdOrName);
-              return (player?.playerName || batterIdOrName) === lastBatterName;
-            });
-          } else if (!teamBatting && gameLineup.opponent?.battingOrder) {
-            // For opponent batting, find by name directly
-            lastBatterIndex = gameLineup.opponent.battingOrder.findIndex((name: any) => name === lastBatterName);
-          }
-          
-          if (lastBatterIndex >= 0) {
-            const nextBatterIndex = (lastBatterIndex + 1) % currentLineup.length;
-            if (teamBatting) {
-              setTeamBatterIndex(nextBatterIndex);
-            } else {
-              setOpponentBatterIndex(nextBatterIndex);
-            }
-          }
-        }
-      }
-    }
-  }, [currentGame?.halfInning, currentGame?.inning, gamePitches, gameLineup, teamId, players]);
+  // REMOVED: Complex lineup sync logic - now using manual input system
 
   // Initialize current pitcher from lineup when game loads or teams switch
   useEffect(() => {
@@ -513,7 +438,7 @@ export default function LiveGameTracker({
                   <SelectValue placeholder="Current batter" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="current">Current Batter ({getCurrentBatterName()})</SelectItem>
+                  <SelectItem value="current">Current Batter</SelectItem>
                   {battersWithAtBats.map((batter) => (
                     <SelectItem key={batter.name} value={batter.name} data-testid={`batter-${batter.name}`}>
                       {batter.name} ({batter.atBatCount} AB)
