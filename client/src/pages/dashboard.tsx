@@ -33,6 +33,15 @@ export default function Dashboard() {
   const [heatMap, setHeatMap] = useState<Record<number, number>>({});
   const [currentInning, setCurrentInning] = useState<"top" | "bottom">("top");
   
+  // State for pitch analytics
+  const [pitchLog, setPitchLog] = useState<Array<{
+    zone: number;
+    pitchType: string;
+    outcome: string;
+    isFirstPitch: boolean;
+  }>>([]);
+  const [isFirstPitch, setIsFirstPitch] = useState(true);
+  
   // Get live games to show team matchup
   const { data: liveGames } = useQuery<Game[]>({
     queryKey: ["/api/teams", selectedTeam?.id, "games", "live"],
@@ -107,6 +116,40 @@ export default function Dashboard() {
     if (heat >= 3) return "bg-red-300";
     return "bg-green-50";
   };
+
+  // Analytics calculations
+  const totalPitches = pitchLog.length;
+  const strikes = pitchLog.filter(p => 
+    p.outcome === "Called Strike" || 
+    p.outcome === "Swing & Miss" || 
+    p.outcome === "Foul" ||
+    p.outcome.startsWith("Ball in Play")
+  ).length;
+  const strikePercentage = totalPitches > 0 ? Math.round((strikes / totalPitches) * 100) : 0;
+
+  const firstPitches = pitchLog.filter(p => p.isFirstPitch);
+  const firstPitchStrikes = firstPitches.filter(p => 
+    p.outcome === "Called Strike" || 
+    p.outcome === "Swing & Miss" || 
+    p.outcome === "Foul" ||
+    p.outcome.startsWith("Ball in Play")
+  ).length;
+  const firstPitchStrikePercentage = firstPitches.length > 0 ? Math.round((firstPitchStrikes / firstPitches.length) * 100) : 0;
+
+  // Pitch mix calculations
+  const pitchTypes = ["Fastball", "Curveball", "Slider", "Changeup", "Other"];
+  const pitchMix = pitchTypes.map(type => {
+    const count = pitchLog.filter(p => p.pitchType === type).length;
+    const percentage = totalPitches > 0 ? Math.round((count / totalPitches) * 100) : 0;
+    return { type, count, percentage };
+  });
+
+  // First pitch mix
+  const firstPitchMix = pitchTypes.map(type => {
+    const count = firstPitches.filter(p => p.pitchType === type).length;
+    const percentage = firstPitches.length > 0 ? Math.round((count / firstPitches.length) * 100) : 0;
+    return { type, count, percentage };
+  });
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -370,6 +413,19 @@ export default function Dashboard() {
                                 [selectedZone]: (prev[selectedZone] || 0) + 1
                               }));
                               
+                              // Log pitch for analytics
+                              setPitchLog(prev => [...prev, {
+                                zone: selectedZone,
+                                pitchType: selectedPitchType,
+                                outcome: selectedOutcome,
+                                isFirstPitch: isFirstPitch
+                              }]);
+                              
+                              // Update first pitch status
+                              if (isFirstPitch) {
+                                setIsFirstPitch(false);
+                              }
+                              
                               // Update count based on outcome
                               if (selectedOutcome === "Ball") {
                                 setBalls(prev => {
@@ -423,11 +479,18 @@ export default function Dashboard() {
                                   });
                                 }
                                 
-                                // Ball in play - reset count
+                                // Ball in play - reset count and first pitch
                                 setTimeout(() => {
                                   setBalls(0);
                                   setStrikes(0);
+                                  setIsFirstPitch(true);
                                 }, 1000);
+                              }
+                              
+                              // Reset first pitch on walk or strikeout
+                              if ((selectedOutcome === "Ball" && balls + 1 >= 4) || 
+                                  ((selectedOutcome === "Called Strike" || selectedOutcome === "Swing & Miss") && strikes + 1 >= 3)) {
+                                setTimeout(() => setIsFirstPitch(true), 1000);
                               }
                               
                               setSelectedZone(null);
@@ -501,6 +564,55 @@ export default function Dashboard() {
                   <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2">
                     <div className="w-6 h-6 bg-white border-2 border-gray-800 transform rotate-45"></div>
                   </div>
+                </div>
+
+                {/* Pitcher Analytics */}
+                <div className="mt-6 pt-4 border-t border-gray-200">
+                  <h3 className="text-lg font-bold text-gray-800 mb-3 text-center">Pitcher Analytics</h3>
+                  
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    {/* Key Stats */}
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Strike %:</span>
+                        <span className="font-semibold">{strikePercentage}%</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">First Pitch %:</span>
+                        <span className="font-semibold">{firstPitchStrikePercentage}%</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Pitch Count:</span>
+                        <span className="font-semibold">{totalPitches}</span>
+                      </div>
+                    </div>
+
+                    {/* Pitch Mix */}
+                    <div className="space-y-1">
+                      <div className="font-semibold text-gray-700 text-xs mb-1">Pitch Mix:</div>
+                      {pitchMix.filter(p => p.count > 0).map(pitch => (
+                        <div key={pitch.type} className="flex justify-between text-xs">
+                          <span className="text-gray-600">{pitch.type}:</span>
+                          <span>{pitch.percentage}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* First Pitch Mix */}
+                  {firstPitches.length > 0 && (
+                    <div className="mt-4 pt-3 border-t border-gray-100">
+                      <div className="font-semibold text-gray-700 text-sm mb-2">First Pitch Mix:</div>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        {firstPitchMix.filter(p => p.count > 0).map(pitch => (
+                          <div key={`first-${pitch.type}`} className="flex justify-between">
+                            <span className="text-gray-600">{pitch.type}:</span>
+                            <span>{pitch.percentage}%</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
