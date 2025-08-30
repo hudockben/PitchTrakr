@@ -190,15 +190,15 @@ export default function Dashboard() {
                   {/* Strike Zone Grid */}
                   <div className="grid grid-cols-3 gap-1 w-48 h-36 mx-auto border-4 border-gray-800 bg-white bg-opacity-80">
                     {[
-                      { num: 1, label: "High-Away" },
+                      { num: 1, label: "High-Left" },
                       { num: 2, label: "High-Center" }, 
-                      { num: 3, label: "High-Inside" },
-                      { num: 4, label: "Mid-Away" },
+                      { num: 3, label: "High-Right" },
+                      { num: 4, label: "Mid-Left" },
                       { num: 5, label: "Heart" },
-                      { num: 6, label: "Mid-Inside" },
-                      { num: 7, label: "Low-Away" },
+                      { num: 6, label: "Mid-Right" },
+                      { num: 7, label: "Low-Left" },
                       { num: 8, label: "Low-Center" },
-                      { num: 9, label: "Low-Inside" }
+                      { num: 9, label: "Low-Right" }
                     ].map((zone) => (
                       <button
                         key={`batter-${zone.num}`}
@@ -215,9 +215,9 @@ export default function Dashboard() {
                   {/* Zone Labels */}
                   <div className="text-xs text-gray-600 mt-2 text-center">
                     <div className="grid grid-cols-3 gap-1 max-w-xs mx-auto">
-                      <span>Away</span>
+                      <span>Left</span>
                       <span>Center</span>
-                      <span>Inside</span>
+                      <span>Right</span>
                     </div>
                   </div>
                 </div>
@@ -237,15 +237,15 @@ export default function Dashboard() {
                   {/* Strike Zone Grid (Mirrored for Pitcher's View) */}
                   <div className="grid grid-cols-3 gap-1 w-48 h-36 mx-auto border-4 border-gray-800 bg-white bg-opacity-80">
                     {[
-                      { num: 1, label: "High-Inside" },
+                      { num: 1, label: "High-Left" },
                       { num: 2, label: "High-Center" }, 
-                      { num: 3, label: "High-Away" },
-                      { num: 4, label: "Mid-Inside" },
+                      { num: 3, label: "High-Right" },
+                      { num: 4, label: "Mid-Left" },
                       { num: 5, label: "Heart" },
-                      { num: 6, label: "Mid-Away" },
-                      { num: 7, label: "Low-Inside" },
+                      { num: 6, label: "Mid-Right" },
+                      { num: 7, label: "Low-Left" },
                       { num: 8, label: "Low-Center" },
-                      { num: 9, label: "Low-Away" }
+                      { num: 9, label: "Low-Right" }
                     ].map((zone) => (
                       <button
                         key={`pitcher-${zone.num}`}
@@ -259,12 +259,12 @@ export default function Dashboard() {
                     ))}
                   </div>
                   
-                  {/* Zone Labels (Mirrored) */}
+                  {/* Zone Labels */}
                   <div className="text-xs text-gray-600 mt-2 text-center">
                     <div className="grid grid-cols-3 gap-1 max-w-xs mx-auto">
-                      <span>Inside</span>
+                      <span>Left</span>
                       <span>Center</span>
-                      <span>Away</span>
+                      <span>Right</span>
                     </div>
                   </div>
                   
