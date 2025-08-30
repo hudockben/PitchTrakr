@@ -238,13 +238,23 @@ export default function Dashboard() {
   ).length;
   const strikePercentage = totalPitches > 0 ? Math.round((analyticsStrikes / totalPitches) * 100) : 0;
 
-  const firstPitches = analyticsPitches.filter(p => p.isFirstPitch);
-  const firstPitchStrikes = firstPitches.filter(p => 
-    p.outcome === "Called Strike" || 
-    p.outcome === "Swing & Miss" || 
-    p.outcome === "Foul" ||
-    p.outcome.startsWith("Ball in Play")
-  ).length;
+  // Calculate first pitches - different logic for database vs local data
+  const firstPitches = pitcherPitchData && pitcherPitchData.length > 0 
+    ? pitcherPitchData.filter(p => p.pitchNumber === 1) // Database data uses pitchNumber
+    : pitchLog.filter(p => p.isFirstPitch); // Local data uses isFirstPitch flag
+    
+  const firstPitchStrikes = firstPitches.filter(p => {
+    // Check both database and local field names
+    const call = p.umpireCall || p.outcome;
+    return call === "called_strike" || 
+           call === "Called Strike" ||
+           call === "strike" || 
+           call === "Swing & Miss" || 
+           call === "foul" ||
+           call === "Foul" ||
+           call === "in_play" ||
+           call?.startsWith("Ball in Play");
+  }).length;
   const firstPitchStrikePercentage = firstPitches.length > 0 ? Math.round((firstPitchStrikes / firstPitches.length) * 100) : 0;
 
   // Pitch mix calculations
@@ -255,9 +265,12 @@ export default function Dashboard() {
     return { type, count, percentage };
   });
 
-  // First pitch mix
+  // First pitch mix - use proper pitch type field names
   const firstPitchMix = pitchTypes.map(type => {
-    const count = firstPitches.filter(p => p.pitchType === type).length;
+    const count = firstPitches.filter(p => {
+      const pitchType = p.pitchType || p.pitch_type;
+      return pitchType?.toLowerCase() === type.toLowerCase();
+    }).length;
     const percentage = firstPitches.length > 0 ? Math.round((count / firstPitches.length) * 100) : 0;
     return { type, count, percentage };
   });
@@ -787,9 +800,9 @@ export default function Dashboard() {
                   </div>
 
                   {/* First Pitch Mix */}
-                  {firstPitches.length > 0 && (
-                    <div className="mt-4 pt-3 border-t border-gray-100">
-                      <div className="font-semibold text-gray-700 text-sm mb-2">First Pitch Mix:</div>
+                  <div className="mt-4 pt-3 border-t border-gray-100">
+                    <div className="font-semibold text-gray-700 text-sm mb-2">First Pitch Mix:</div>
+                    {firstPitches.length > 0 ? (
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         {firstPitchMix.filter(p => p.count > 0).map(pitch => (
                           <div key={`first-${pitch.type}`} className="flex justify-between">
@@ -798,8 +811,10 @@ export default function Dashboard() {
                           </div>
                         ))}
                       </div>
-                    </div>
-                  )}
+                    ) : (
+                      <div className="text-xs text-gray-500">No first pitches recorded yet</div>
+                    )}
+                  </div>
 
                   {/* Count-Based Insights */}
                   {countInsights.length > 0 && (
