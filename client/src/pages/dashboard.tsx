@@ -638,9 +638,11 @@ export default function Dashboard() {
                                   // For team pitchers, find the player name from the players list
                                   const player = players?.find(p => p.id === currentPitcher);
                                   pitcherName = player?.playerName || currentPitcher || "Unknown Pitcher";
+                                  console.log("Team pitcher - ID:", currentPitcher, "Name:", pitcherName, "Player found:", !!player);
                                 } else {
                                   // For opponent pitchers, currentPitcher is already the name
                                   pitcherName = currentPitcher || "Unknown Pitcher";
+                                  console.log("Opponent pitcher - Name:", pitcherName);
                                 }
 
                                 // Use the robust server endpoint with authentication
