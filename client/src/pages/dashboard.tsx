@@ -234,15 +234,6 @@ export default function Dashboard() {
                       </button>
                     ))}
                   </div>
-                  
-                  {/* Zone Labels */}
-                  <div className="text-xs text-gray-600 mt-2 text-center">
-                    <div className="grid grid-cols-3 gap-1 max-w-xs mx-auto">
-                      <span>Left</span>
-                      <span>Center</span>
-                      <span>Right</span>
-                    </div>
-                  </div>
                 </div>
 
                 {/* Pitch Action Panel - Embedded in left zone */}
@@ -455,15 +446,6 @@ export default function Dashboard() {
                         {zone.num}
                       </button>
                     ))}
-                  </div>
-                  
-                  {/* Zone Labels */}
-                  <div className="text-xs text-gray-600 mt-2 text-center">
-                    <div className="grid grid-cols-3 gap-1 max-w-xs mx-auto">
-                      <span>Left</span>
-                      <span>Center</span>
-                      <span>Right</span>
-                    </div>
                   </div>
                   
                   {/* Home Plate */}
