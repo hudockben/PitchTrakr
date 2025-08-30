@@ -646,6 +646,11 @@ export default function Dashboard() {
                                 }
 
                                 // Use the robust server endpoint with authentication
+                                console.log("Sending pitch data:", {
+                                  pitchType: selectedPitchType.toLowerCase(),
+                                  pitcherName,
+                                  batterName
+                                });
                                 const response = await apiRequest("POST", `/api/games/${currentGame.id}/log-pitch`, {
                                   pitchType: selectedPitchType.toLowerCase(),
                                   velocity: selectedVelocity ? parseFloat(selectedVelocity) : null,
