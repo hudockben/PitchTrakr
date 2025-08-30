@@ -232,6 +232,120 @@ export default function Dashboard() {
                     </div>
                   </div>
                 </div>
+
+                {/* Pitch Action Panel - Embedded in left zone */}
+                {selectedZone && (
+                  <div className="mt-6 pt-4 border-t border-gray-200">
+                    <h3 className="text-lg font-bold text-gray-800 mb-3 text-center">
+                      Zone {selectedZone} - Log Pitch
+                    </h3>
+                    
+                    <div className="space-y-4">
+                      {/* Pitch Type Buttons */}
+                      <div>
+                        <h4 className="text-sm font-semibold text-gray-700 mb-2">Pitch Type</h4>
+                        <div className="grid grid-cols-2 gap-2">
+                          {["Fastball", "Curveball", "Slider", "Changeup", "Other"].map((pitch) => (
+                            <Button
+                              key={pitch}
+                              onClick={() => setSelectedPitchType(pitch)}
+                              variant={selectedPitchType === pitch ? "default" : "outline"}
+                              size="sm"
+                              className={`text-xs ${
+                                selectedPitchType === pitch 
+                                  ? 'bg-blue-600 text-white' 
+                                  : 'border-blue-300 text-blue-700 hover:bg-blue-50'
+                              }`}
+                              data-testid={`pitch-type-${pitch.toLowerCase()}`}
+                            >
+                              {pitch}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Outcome Buttons */}
+                      <div>
+                        <h4 className="text-sm font-semibold text-gray-700 mb-2">Outcome</h4>
+                        <div className="grid grid-cols-2 gap-2">
+                          {["Called Strike", "Ball", "Foul", "Swing & Miss"].map((outcome) => (
+                            <Button
+                              key={outcome}
+                              onClick={() => setSelectedOutcome(outcome)}
+                              variant={selectedOutcome === outcome ? "default" : "outline"}
+                              size="sm"
+                              className={`text-xs ${
+                                selectedOutcome === outcome 
+                                  ? 'bg-green-600 text-white' 
+                                  : 'border-green-300 text-green-700 hover:bg-green-50'
+                              }`}
+                              data-testid={`outcome-${outcome.toLowerCase().replace(/\s+/g, '-').replace('&', 'and')}`}
+                            >
+                              {outcome}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Ball in Play Dropdown */}
+                      <div>
+                        <h4 className="text-sm font-semibold text-gray-700 mb-2">Ball in Play</h4>
+                        <Select value={selectedOutcome.startsWith("Ball in Play") ? selectedOutcome : ""} onValueChange={setSelectedOutcome}>
+                          <SelectTrigger className="w-full text-xs">
+                            <SelectValue placeholder="Select outcome" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Ball in Play - Single">Single</SelectItem>
+                            <SelectItem value="Ball in Play - Double">Double</SelectItem>
+                            <SelectItem value="Ball in Play - Triple">Triple</SelectItem>
+                            <SelectItem value="Ball in Play - Home Run">Home Run</SelectItem>
+                            <SelectItem value="Ball in Play - Line Out">Line Out</SelectItem>
+                            <SelectItem value="Ball in Play - Fly Out">Fly Out</SelectItem>
+                            <SelectItem value="Ball in Play - Ground Out">Ground Out</SelectItem>
+                            <SelectItem value="Ball in Play - Pop Out">Pop Out</SelectItem>
+                            <SelectItem value="Ball in Play - Error">Error</SelectItem>
+                            <SelectItem value="Ball in Play - Fielder's Choice">Fielder's Choice</SelectItem>
+                            <SelectItem value="Ball in Play - Double Play">Double Play</SelectItem>
+                            <SelectItem value="Ball in Play - Sacrifice Fly">Sacrifice Fly</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex space-x-2 pt-2">
+                        <Button
+                          onClick={() => {
+                            if (selectedPitchType && selectedOutcome) {
+                              console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
+                              setSelectedZone(null);
+                              setSelectedPitchType("");
+                              setSelectedOutcome("");
+                            }
+                          }}
+                          disabled={!selectedPitchType || !selectedOutcome}
+                          size="sm"
+                          className="flex-1 bg-baseball-green-600 hover:bg-baseball-green-700 text-white text-xs"
+                          data-testid="log-pitch-button"
+                        >
+                          Log Pitch
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            setSelectedZone(null);
+                            setSelectedPitchType("");
+                            setSelectedOutcome("");
+                          }}
+                          variant="outline"
+                          size="sm"
+                          className="flex-1 border-gray-400 text-gray-700 hover:bg-gray-50 text-xs"
+                          data-testid="cancel-pitch-button"
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Pitcher's View Strike Zone */}
@@ -287,119 +401,6 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* Pitch Action Panel - Shows when zone is selected */}
-            {selectedZone && (
-              <div className="bg-white rounded-lg shadow-lg p-6 mt-8">
-                <h2 className="text-xl font-bold text-gray-800 mb-4 text-center">
-                  Zone {selectedZone} Selected - Choose Pitch & Outcome
-                </h2>
-                
-                <div className="space-y-6">
-                  {/* Pitch Type Buttons */}
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-700 mb-3">Pitch Type</h3>
-                    <div className="grid grid-cols-3 md:grid-cols-5 gap-3">
-                      {["Fastball", "Curveball", "Slider", "Changeup", "Other"].map((pitch) => (
-                        <Button
-                          key={pitch}
-                          onClick={() => setSelectedPitchType(pitch)}
-                          variant={selectedPitchType === pitch ? "default" : "outline"}
-                          className={`${
-                            selectedPitchType === pitch 
-                              ? 'bg-blue-600 text-white' 
-                              : 'border-blue-300 text-blue-700 hover:bg-blue-50'
-                          }`}
-                          data-testid={`pitch-type-${pitch.toLowerCase()}`}
-                        >
-                          {pitch}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Outcome Buttons */}
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-700 mb-3">Pitch Outcome</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                      {["Called Strike", "Ball", "Foul", "Swing & Miss"].map((outcome) => (
-                        <Button
-                          key={outcome}
-                          onClick={() => setSelectedOutcome(outcome)}
-                          variant={selectedOutcome === outcome ? "default" : "outline"}
-                          className={`${
-                            selectedOutcome === outcome 
-                              ? 'bg-green-600 text-white' 
-                              : 'border-green-300 text-green-700 hover:bg-green-50'
-                          }`}
-                          data-testid={`outcome-${outcome.toLowerCase().replace(/\s+/g, '-').replace('&', 'and')}`}
-                        >
-                          {outcome}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Ball in Play Dropdown */}
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-700 mb-3">Ball in Play (if applicable)</h3>
-                    <Select value={selectedOutcome.startsWith("Ball in Play") ? selectedOutcome : ""} onValueChange={setSelectedOutcome}>
-                      <SelectTrigger className="w-full md:w-64">
-                        <SelectValue placeholder="Select ball in play outcome" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Ball in Play - Single">Single</SelectItem>
-                        <SelectItem value="Ball in Play - Double">Double</SelectItem>
-                        <SelectItem value="Ball in Play - Triple">Triple</SelectItem>
-                        <SelectItem value="Ball in Play - Home Run">Home Run</SelectItem>
-                        <SelectItem value="Ball in Play - Line Out">Line Out</SelectItem>
-                        <SelectItem value="Ball in Play - Fly Out">Fly Out</SelectItem>
-                        <SelectItem value="Ball in Play - Ground Out">Ground Out</SelectItem>
-                        <SelectItem value="Ball in Play - Pop Out">Pop Out</SelectItem>
-                        <SelectItem value="Ball in Play - Error">Error</SelectItem>
-                        <SelectItem value="Ball in Play - Fielder's Choice">Fielder's Choice</SelectItem>
-                        <SelectItem value="Ball in Play - Bunt Single">Bunt Single</SelectItem>
-                        <SelectItem value="Ball in Play - Bunt Out">Bunt Out</SelectItem>
-                        <SelectItem value="Ball in Play - Double Play">Double Play</SelectItem>
-                        <SelectItem value="Ball in Play - Sacrifice Fly">Sacrifice Fly</SelectItem>
-                        <SelectItem value="Ball in Play - Sacrifice Bunt">Sacrifice Bunt</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="flex justify-center space-x-4 pt-4 border-t">
-                    <Button
-                      onClick={() => {
-                        if (selectedPitchType && selectedOutcome) {
-                          console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
-                          // Reset selections
-                          setSelectedZone(null);
-                          setSelectedPitchType("");
-                          setSelectedOutcome("");
-                        }
-                      }}
-                      disabled={!selectedPitchType || !selectedOutcome}
-                      className="bg-baseball-green-600 hover:bg-baseball-green-700 text-white px-8"
-                      data-testid="log-pitch-button"
-                    >
-                      Log Pitch
-                    </Button>
-                    <Button
-                      onClick={() => {
-                        setSelectedZone(null);
-                        setSelectedPitchType("");
-                        setSelectedOutcome("");
-                      }}
-                      variant="outline"
-                      className="border-gray-400 text-gray-700 hover:bg-gray-50 px-8"
-                      data-testid="cancel-pitch-button"
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </main>
       </div>
