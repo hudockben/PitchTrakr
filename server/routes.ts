@@ -1016,6 +1016,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } = req.body;
 
       console.log(`Logging pitch for game ${gameId}: ${pitchType}, ${umpireCall}, result: ${result}`);
+      console.log("Server received pitch data:", {
+        pitchType,
+        batterName,
+        pitcherName,
+        location
+      });
 
       // Get current game state
       const game = await storage.getGame(gameId);
