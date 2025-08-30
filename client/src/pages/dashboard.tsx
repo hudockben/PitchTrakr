@@ -74,9 +74,11 @@ export default function Dashboard() {
 
   // Get pitcher-specific pitch data from database
   const { data: pitcherPitchData } = useQuery<any[]>({
-    queryKey: ["/api/games", currentGame?.id, "pitches", "by-pitcher", currentPitcher],
+    queryKey: ["/api/games", currentGame?.id, "pitches", "by-pitcher", currentPitcher, Date.now()],
     enabled: !!currentGame?.id && !!currentPitcher,
     retry: false,
+    staleTime: 0,
+    gcTime: 0,
     queryFn: async () => {
       if (!currentGame?.id || !currentPitcher) return [];
       
