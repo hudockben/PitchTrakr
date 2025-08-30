@@ -190,7 +190,7 @@ export default function Header() {
               </button>
               
               <Link href="/" className="flex items-center" data-testid="link-home">
-                <img src={pitchtrakrLogo} alt="PitchTrakr" className="h-10" />
+                <span className="text-2xl font-bold text-baseball-green-600">PitchTrakr</span>
               </Link>
               <nav className="hidden md:flex space-x-6 ml-8">
               <Link href="/" className={`pb-2 font-medium ${
