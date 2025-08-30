@@ -79,7 +79,13 @@ export default function Dashboard() {
     retry: false,
     queryFn: async () => {
       if (!currentGame?.id || !currentPitcher) return [];
-      const response = await fetch(`/api/games/${currentGame.id}/pitches?pitcher=${encodeURIComponent(currentPitcher)}`, {
+      
+      // Get the actual pitcher name to send to server
+      const pitcherName = isTeamPitching() 
+        ? (players?.find(p => p.id === currentPitcher)?.playerName || currentPitcher)
+        : currentPitcher;
+      
+      const response = await fetch(`/api/games/${currentGame.id}/pitches?pitcher=${encodeURIComponent(pitcherName)}`, {
         credentials: "include",
       });
       if (!response.ok) return [];
@@ -186,8 +192,8 @@ export default function Dashboard() {
   const getHeatColor = (zone: number) => {
     const flippedZone = getFlippedZone(zone);
     
-    // Use pitcher-specific data from database if available, otherwise fall back to local heatmap
-    if (pitcherPitchData && pitcherPitchData.length > 0) {
+    // Use pitcher-specific data from database if available
+    if (pitcherPitchData && Array.isArray(pitcherPitchData)) {
       const pitcherHeat = pitcherPitchData.filter(pitch => 
         parseInt(pitch.location) === flippedZone
       ).length;
@@ -198,27 +204,27 @@ export default function Dashboard() {
       if (pitcherHeat >= 3) return "bg-red-300";
       return "bg-green-50";
     } else {
-      // Fall back to local heatmap for immediate feedback
-      const heat = heatMap[flippedZone] || 0;
-      if (heat === 0) return "bg-green-50";
-      if (heat === 1) return "bg-yellow-100";
-      if (heat === 2) return "bg-orange-200";
-      if (heat >= 3) return "bg-red-300";
+      // If no pitcher-specific data, show empty heatmap (green)
       return "bg-green-50";
     }
   };
 
-  // Analytics calculations
-  const totalPitches = pitchLog.length;
-  const analyticsStrikes = pitchLog.filter(p => 
+  // Analytics calculations - use pitcher-specific data when available
+  const analyticsPitches = pitcherPitchData && pitcherPitchData.length > 0 ? pitcherPitchData : pitchLog;
+  const totalPitches = analyticsPitches.length;
+  const analyticsStrikes = analyticsPitches.filter(p => 
     p.outcome === "Called Strike" || 
     p.outcome === "Swing & Miss" || 
     p.outcome === "Foul" ||
-    p.outcome.startsWith("Ball in Play")
+    p.outcome?.startsWith("Ball in Play") ||
+    p.umpireCall === "strike" ||
+    p.umpireCall === "called_strike" ||
+    p.umpireCall === "foul" ||
+    p.umpireCall === "in_play"
   ).length;
   const strikePercentage = totalPitches > 0 ? Math.round((analyticsStrikes / totalPitches) * 100) : 0;
 
-  const firstPitches = pitchLog.filter(p => p.isFirstPitch);
+  const firstPitches = analyticsPitches.filter(p => p.isFirstPitch);
   const firstPitchStrikes = firstPitches.filter(p => 
     p.outcome === "Called Strike" || 
     p.outcome === "Swing & Miss" || 
