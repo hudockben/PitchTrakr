@@ -494,95 +494,101 @@ export default function Dashboard() {
                       {/* Action Buttons */}
                       <div className="flex space-x-2 pt-2">
                         <Button
-                          onClick={() => {
-                            if (selectedPitchType && selectedOutcome) {
-                              console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
-                              
-                              // Update heatmap
+                          onClick={async () => {
+                            if (selectedPitchType && selectedOutcome && liveGames && liveGames.length > 0) {
+                              try {
+                                // Parse the outcome to get umpire call and result
+                                let umpireCall = "";
+                                let result = "";
+                                
+                                if (selectedOutcome.startsWith("Ball in Play - ")) {
+                                  umpireCall = "in_play";
+                                  const resultPart = selectedOutcome.replace("Ball in Play - ", "").toLowerCase();
+                                  // Map display names to database values
+                                  const resultMap: { [key: string]: string } = {
+                                    "ground out": "groundout",
+                                    "fly out": "flyout", 
+                                    "pop out": "flyout",
+                                    "line out": "flyout",
+                                    "single": "single",
+                                    "double": "double",
+                                    "triple": "triple",
+                                    "home run": "homerun",
+                                    "sacrifice fly": "sac_fly",
+                                    "double play": "doubleplay",
+                                    "error": "error",
+                                    "fielder's choice": "error"
+                                  };
+                                  result = resultMap[resultPart] || "groundout";
+                                } else {
+                                  // Handle other outcomes
+                                  const outcomeMap: { [key: string]: { call: string, result?: string } } = {
+                                    "Ball": { call: "ball" },
+                                    "Called Strike": { call: "called_strike" },
+                                    "Swing & Miss": { call: "strike" },
+                                    "Foul": { call: "foul" }
+                                  };
+                                  const mapped = outcomeMap[selectedOutcome];
+                                  if (mapped) {
+                                    umpireCall = mapped.call;
+                                    result = mapped.result || "";
+                                  }
+                                }
+
+                                const currentGame = liveGames[0];
+                                if (!currentGame?.id) {
+                                  throw new Error("No live game found");
+                                }
+
+                                // Determine current batter and pitcher names
+                                let batterName = "Unknown Batter";
+                                let pitcherName = currentPitcher || "Unknown Pitcher";
+
+                                // Use the robust server endpoint
+                                const response = await fetch(`/api/games/${currentGame.id}/log-pitch`, {
+                                  method: 'POST',
+                                  headers: {
+                                    'Content-Type': 'application/json',
+                                  },
+                                  body: JSON.stringify({
+                                    pitchType: selectedPitchType.toLowerCase(),
+                                    velocity: selectedVelocity ? parseFloat(selectedVelocity) : null,
+                                    location: selectedZone.toString(),
+                                    umpireCall,
+                                    result: result || null,
+                                    batterName,
+                                    pitcherName,
+                                    currentBatterIndex: 0
+                                  })
+                                });
+
+                                if (!response.ok) {
+                                  throw new Error(`Failed to log pitch: ${response.status}`);
+                                }
+
+                                const data = await response.json();
+                                console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
+                                
+                                // Force refresh game data
+                                queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeamId, "games", "live"] });
+                                
+                              } catch (error) {
+                                console.error("Error logging pitch:", error);
+                                console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome} (local only)`);
+                              }
+
+                              // Always update local state for immediate UI feedback
                               setHeatMap(prev => ({
                                 ...prev,
                                 [selectedZone]: (prev[selectedZone] || 0) + 1
                               }));
                               
-                              // Log pitch for analytics
                               setPitchLog(prev => [...prev, {
                                 zone: selectedZone,
                                 pitchType: selectedPitchType,
                                 outcome: selectedOutcome,
                                 isFirstPitch: isFirstPitch
                               }]);
-                              
-                              // Update first pitch status
-                              if (isFirstPitch) {
-                                setIsFirstPitch(false);
-                              }
-                              
-                              // Update count based on outcome
-                              if (selectedOutcome === "Ball") {
-                                setBalls(prev => {
-                                  const newBalls = prev + 1;
-                                  if (newBalls >= 4) {
-                                    // Walk - reset count
-                                    setTimeout(() => {
-                                      setBalls(0);
-                                      setStrikes(0);
-                                    }, 1000);
-                                  }
-                                  return newBalls;
-                                });
-                              } else if (selectedOutcome === "Called Strike" || selectedOutcome === "Swing & Miss") {
-                                setStrikes(prev => {
-                                  const newStrikes = prev + 1;
-                                  if (newStrikes >= 3) {
-                                    // Strikeout - add out and reset count
-                                    setOuts(prevOuts => {
-                                      const newOuts = prevOuts + 1;
-                                      if (newOuts >= 3) {
-                                        // End of inning - reset outs
-                                        setTimeout(() => setOuts(0), 2000);
-                                      }
-                                      return newOuts;
-                                    });
-                                    setTimeout(() => {
-                                      setBalls(0);
-                                      setStrikes(0);
-                                    }, 1000);
-                                  }
-                                  return newStrikes;
-                                });
-                              } else if (selectedOutcome === "Foul") {
-                                // Foul ball - add strike only if less than 2 strikes
-                                setStrikes(prev => prev < 2 ? prev + 1 : prev);
-                              } else if (selectedOutcome.startsWith("Ball in Play")) {
-                                // Check if it's an out
-                                const outOutcomes = ["Line Out", "Fly Out", "Ground Out", "Pop Out", "Bunt Out", "Double Play"];
-                                const isOut = outOutcomes.some(outcome => selectedOutcome.includes(outcome));
-                                
-                                if (isOut) {
-                                  setOuts(prevOuts => {
-                                    const outsToAdd = selectedOutcome.includes("Double Play") ? 2 : 1;
-                                    const newOuts = prevOuts + outsToAdd;
-                                    if (newOuts >= 3) {
-                                      // End of inning - reset outs
-                                      setTimeout(() => setOuts(0), 2000);
-                                    }
-                                    return newOuts;
-                                  });
-                                }
-                                
-                                // Ball in play - reset count and first pitch
-                                setTimeout(() => {
-                                  setBalls(0);
-                                  setStrikes(0);
-                                  setIsFirstPitch(true);
-                                }, 1000);
-                              }
-                              
-                              // Reset first pitch on walk or strikeout
-                              if ((selectedOutcome === "Ball" && balls + 1 >= 4) || 
-                                  ((selectedOutcome === "Called Strike" || selectedOutcome === "Swing & Miss") && strikes + 1 >= 3)) {
-                                setTimeout(() => setIsFirstPitch(true), 1000);
-                              }
                               
                               setSelectedZone(null);
                               setSelectedPitchType("");
