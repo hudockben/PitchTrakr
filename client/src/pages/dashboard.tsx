@@ -65,6 +65,17 @@ export default function Dashboard() {
     retry: false,
   });
 
+  // Auto-select first pitcher when players load and no pitcher is selected
+  useEffect(() => {
+    if (players && players.length > 0 && !currentPitcher && liveGames && liveGames.length > 0) {
+      // Auto-select the first pitcher in the roster for convenience
+      const firstPitcher = players.find(p => p.position?.toLowerCase().includes('p')) || players[0];
+      if (firstPitcher) {
+        setCurrentPitcher(firstPitcher.id!);
+      }
+    }
+  }, [players, currentPitcher, liveGames]);
+
   // Redirect to home if not authenticated
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
