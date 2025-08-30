@@ -6,6 +6,8 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import type { TeamPlayer, Game } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getNextBatterIndex } from "@/utils/gameLogic";
 
@@ -66,6 +68,9 @@ export default function InteractiveStrikeZone({
   const [selectedResult, setSelectedResult] = useState<string>("");
   const [velocity, setVelocity] = useState<string>("");
   const [showPitchModal, setShowPitchModal] = useState(false);
+  
+  // Manual batter input state
+  const [manualBatterName, setManualBatterName] = useState<string>("");
 
   const { data: players } = useQuery<TeamPlayer[]>({
     queryKey: ["/api/teams", teamId, "players"],
@@ -277,6 +282,11 @@ export default function InteractiveStrikeZone({
   };
 
   const getCurrentBatter = () => {
+    // If manual batter name is set, use it
+    if (manualBatterName.trim()) {
+      return manualBatterName.trim();
+    }
+    
     if (!allPitches || !game) return "Unknown";
     
     // Find the most recent at-bat that's currently ongoing (no result)
@@ -622,6 +632,21 @@ export default function InteractiveStrikeZone({
                   {zone.count}
                 </button>
               ))}
+            </div>
+            {/* Manual Batter Input */}
+            <div className="mt-3 px-2">
+              <Label htmlFor="manual-batter" className="text-xs text-gray-600 block mb-1">
+                Current Batter (manual override):
+              </Label>
+              <Input
+                id="manual-batter"
+                type="text"
+                value={manualBatterName}
+                onChange={(e) => setManualBatterName(e.target.value)}
+                placeholder="Type batter name..."
+                className="text-xs h-7"
+                data-testid="input-manual-batter"
+              />
             </div>
             <p className="text-center text-xs text-gray-600 mt-2">
               Pitches to {getCurrentBatter()} this game
