@@ -344,8 +344,6 @@ export default function InteractiveStrikeZone({
 
   const logPitchMutation = useMutation({
     mutationFn: async () => {
-      console.log("DEBUG ISZ: Starting InteractiveStrikeZone mutation");
-      console.log("DEBUG ISZ: selectedCall:", selectedCall, "selectedResult:", selectedResult);
       if (!selectedPitchType || !selectedCall) {
         throw new Error("Please select pitch type and call");
       }
@@ -354,181 +352,39 @@ export default function InteractiveStrikeZone({
         throw new Error("Game data not available");
       }
 
-
-      const currentLineup = getCurrentBattingLineup();
-      const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
-      const batterIdOrName = currentLineup[currentBatterIndex];
-
-      // At-bat detection logic - check if current at-bat exists
-      const currentBatterName = isTeamBatting 
-        ? (players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName)
-        : batterIdOrName;
-      
-
-      // Check if there's an existing at-bat in progress for this batter/pitcher/inning
-      const existingAtBatResponse = await apiRequest("GET", `/api/games/${gameId}/pitches`);
-      const allGamePitches = await existingAtBatResponse.json();
-      
-      // Find the most recent at-bat for this combination
-      const currentAtBat = allGamePitches
-        .filter((pitch: any) => 
-          pitch.atBat?.batterName === currentBatterName &&
-          pitch.atBat?.pitcherName === currentPitcher &&
-          pitch.atBat?.inning === game.inning &&
-          pitch.atBat?.halfInning === game.halfInning &&
-          pitch.atBat?.outs === game.outs
-        )
-        .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0];
-
-      let atBat;
-      
-      if (currentAtBat?.atBat) {
-        // Use existing at-bat
-        atBat = currentAtBat.atBat;
-      } else {
-        // Create new at-bat
-        const atBatData = {
-          gameId,
-          batterId: null, // Team players are manual entries, not linked user accounts
-          batterName: currentBatterName,
-          pitcherId: null, // Pitchers are also manual entries  
-          pitcherName: currentPitcher,
-          inning: game.inning || 1,
-          halfInning: game.halfInning || "top",
-          outs: game.outs || 0,
-        };
-
-        const atBatResponse = await apiRequest("POST", "/api/at-bats", atBatData);
-        atBat = await atBatResponse.json();
-      }
-
-      // Get current pitch count for this at-bat
-      const existingPitchesInAtBat = allGamePitches.filter((pitch: any) => pitch.atBatId === atBat.id);
-      const pitchNumber = existingPitchesInAtBat.length + 1;
-
-      // Validate that a zone is selected for accurate stats
       if (!selectedZone) {
         throw new Error("Please tap a strike zone location before logging the pitch");
       }
-      
-      // Create pitch
-      const pitchData = {
-        atBatId: atBat.id,
-        pitchNumber,
+
+      // Get current batter info
+      const currentLineup = getCurrentBattingLineup();
+      const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
+      const batterIdOrName = currentLineup[currentBatterIndex];
+      const batterName = isTeamBatting 
+        ? (players?.find(p => p.id === batterIdOrName)?.playerName || batterIdOrName)
+        : batterIdOrName;
+      const pitcherName = isTeamBatting 
+        ? currentPitcher
+        : players?.find(p => p.id === currentPitcher)?.playerName;
+
+      // Use the new comprehensive server endpoint
+      const response = await apiRequest("POST", `/api/games/${gameId}/log-pitch`, {
         pitchType: selectedPitchType,
         velocity: velocity ? parseFloat(velocity) : null,
+        location: selectedZone,
         umpireCall: selectedCall,
         result: selectedResult || null,
-        location: selectedZone,
-      };
+        batterName,
+        pitcherName,
+        currentBatterIndex
+      });
+
+      const data = await response.json();
       
-      await apiRequest("POST", "/api/pitches", pitchData);
-
-      // **AUTOMATIC GAME LOGIC - Update ball/strike counts and auto-determine results**
-      // Get the LATEST at-bat data to ensure we have current balls/strikes
-      const latestAtBatResponse = await apiRequest("GET", `/api/at-bats/${atBat.id}`);
-      const latestAtBat = await latestAtBatResponse.json();
+      // Log for debugging
+      console.log("Pitch logged:", `Zone ${selectedZone}, ${selectedPitchType}, ${selectedCall}${selectedResult ? ' - ' + selectedResult : ''}`);
       
-      let currentBalls = latestAtBat.balls || 0;
-      let currentStrikes = latestAtBat.strikes || 0;
-      let autoResult = selectedResult; // Start with manual result if provided
-      
-      
-      // Update ball/strike counts based on umpire call (if no manual result)
-      if (!autoResult || autoResult === "") {
-        if (selectedCall === "ball") {
-          currentBalls += 1;
-          // Auto-walk on 4 balls
-          if (currentBalls >= 4) {
-            autoResult = "walk";
-          }
-        } else if (selectedCall === "strike" || selectedCall === "called_strike") {
-          currentStrikes += 1;
-          // Auto-strikeout on 3 strikes
-          if (currentStrikes >= 3) {
-            autoResult = "strikeout";
-          }
-        } else if (selectedCall === "foul") {
-          // Foul ball logic: adds strike ONLY if less than 2 strikes
-          if (currentStrikes < 2) {
-            currentStrikes += 1;
-          }
-          // IMPORTANT: Foul with 2 strikes does NOT add a strike or end the at-bat
-          // The batter remains alive with 2 strikes (can't strikeout on a foul)
-        }
-        // "in_play" calls would typically have a manual result provided
-      }
-      
-      // Update the at-bat with new counts and auto-determined result
-      const atBatUpdates: any = {
-        balls: currentBalls,
-        strikes: currentStrikes
-      };
-      
-      // If auto-result was determined, include it
-      if (autoResult && autoResult !== "") {
-        atBatUpdates.result = autoResult;
-      }
-      
-      await apiRequest("PATCH", `/api/at-bats/${atBat.id}`, atBatUpdates);
-      
-      // **END AUTOMATIC LOGIC**
-
-      // **GAME STATE AUTOMATION** - Handle outs, inning changes, and batter advancement
-      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
-      const hitResults = ["single", "double", "triple", "homerun"];
-
-      let gameUpdates: any = {};
-      let teamsSwitched = false;
-
-      // Handle automatic outs from strikeouts and other out results
-      console.log("DEBUG ISZ: Checking outs logic - autoResult:", autoResult, "outResults includes:", outResults.includes(autoResult || ""));
-      if (autoResult && outResults.includes(autoResult)) {
-        const outsToAdd = autoResult === "doubleplay" ? 2 : 1;
-        let newOuts = (game.outs || 0) + outsToAdd;
-        let newHalfInning = game.halfInning || "top";
-        let newInning = game.inning || 1;
-
-        console.log(`DEBUG ISZ: Out recorded! Current outs: ${game.outs || 0}, Adding: ${outsToAdd}, New total: ${newOuts}`);
-
-        // Check if side should change (3 outs)
-        if (newOuts >= 3) {
-          newOuts = 0;
-          teamsSwitched = true;
-          if (newHalfInning === "top") {
-            newHalfInning = "bottom";
-          } else {
-            newHalfInning = "top";
-            newInning += 1;
-          }
-          console.log(`DEBUG ISZ: 3 outs reached! New state - Inning: ${newInning}, Half: ${newHalfInning}, Outs: ${newOuts}`);
-        }
-
-        gameUpdates = {
-          outs: newOuts,
-          halfInning: newHalfInning,
-          inning: newInning
-        };
-      }
-
-      // Simple batter advancement: always advance on any result that ends an at-bat
-      // BUT only if teams didn't switch (to avoid wrong team advancing)
-      if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "hit_by_pitch"].includes(autoResult)) {
-        if (!teamsSwitched) {
-          // Teams didn't switch, advance batter for current team
-          const currentLineup = getCurrentBattingLineup();
-          if (currentLineup.length > 0) {
-            const nextIndex = (currentBatterIndex + 1) % currentLineup.length;
-            onBatterAdvance(nextIndex);
-          }
-        }
-        // If teams switched, the other team continues from their current batter
-      }
-
-      // Update game state if needed
-      if (Object.keys(gameUpdates).length > 0) {
-        await apiRequest("PATCH", `/api/games/${gameId}`, gameUpdates);
-      }
+      return data;
     },
     onSuccess: () => {
       // Force refresh all data immediately

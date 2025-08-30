@@ -1000,6 +1000,161 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // New comprehensive pitch logging endpoint with game logic
+  app.post('/api/games/:gameId/log-pitch', isAuthenticated, async (req, res) => {
+    try {
+      const { gameId } = req.params;
+      const {
+        pitchType,
+        velocity,
+        location,
+        umpireCall,
+        result,
+        batterName,
+        pitcherName,
+        currentBatterIndex
+      } = req.body;
+
+      console.log(`Logging pitch for game ${gameId}: ${pitchType}, ${umpireCall}, result: ${result}`);
+
+      // Get current game state
+      const game = await storage.getGame(gameId);
+      if (!game) {
+        return res.status(404).json({ message: "Game not found" });
+      }
+
+      // Find or create at-bat
+      const atBatData = {
+        gameId,
+        batterId: null,
+        batterName,
+        pitcherId: null,
+        pitcherName,
+        inning: game.inning || 1,
+        halfInning: game.halfInning || "top",
+        outs: game.outs || 0,
+      };
+
+      // Check for existing at-bat
+      const existingAtBats = await storage.getAtBatsByGame(gameId);
+      let atBat = existingAtBats.find((ab: any) => 
+        ab.batterName === batterName &&
+        ab.pitcherName === pitcherName &&
+        ab.inning === (game.inning || 1) &&
+        ab.halfInning === (game.halfInning || "top") &&
+        ab.outs === (game.outs || 0) &&
+        (!ab.result || ab.result === "")
+      );
+
+      if (!atBat) {
+        atBat = await storage.createAtBat(atBatData);
+      }
+
+      // Get pitch count for numbering
+      const atBatPitches = await storage.getPitchesByAtBat(atBat.id);
+      const pitchNumber = atBatPitches.length + 1;
+
+      // Create the pitch
+      const pitchData = {
+        atBatId: atBat.id,
+        pitchNumber,
+        pitchType,
+        velocity: velocity ? velocity.toString() : null,
+        umpireCall,
+        result: result || null,
+        location,
+      };
+
+      const pitch = await storage.createPitch(pitchData);
+
+      // **GAME LOGIC**: Update counts and determine auto-results
+      let currentBalls = atBat.balls || 0;
+      let currentStrikes = atBat.strikes || 0;
+      let autoResult = result;
+
+      // Update ball/strike counts if no manual result
+      if (!autoResult || autoResult === "") {
+        if (umpireCall === "ball") {
+          currentBalls += 1;
+          if (currentBalls >= 4) {
+            autoResult = "walk";
+          }
+        } else if (umpireCall === "strike" || umpireCall === "called_strike") {
+          currentStrikes += 1;
+          if (currentStrikes >= 3) {
+            autoResult = "strikeout";
+          }
+        } else if (umpireCall === "foul") {
+          if (currentStrikes < 2) {
+            currentStrikes += 1;
+          }
+        }
+      }
+
+      // Update at-bat with new counts and result
+      const atBatUpdates: any = {
+        balls: currentBalls,
+        strikes: currentStrikes
+      };
+      if (autoResult && autoResult !== "") {
+        atBatUpdates.result = autoResult;
+      }
+
+      await storage.updateAtBat(atBat.id, atBatUpdates);
+
+      // **OUTS AND INNING LOGIC**
+      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
+      let gameUpdates: any = {};
+
+      if (autoResult && outResults.includes(autoResult)) {
+        const outsToAdd = autoResult === "doubleplay" ? 2 : 1;
+        let newOuts = (game.outs || 0) + outsToAdd;
+        let newHalfInning = game.halfInning || "top";
+        let newInning = game.inning || 1;
+
+        console.log(`Out recorded! Current outs: ${game.outs || 0}, Adding: ${outsToAdd}, New total: ${newOuts}`);
+
+        // Check for inning change (3 outs)
+        if (newOuts >= 3) {
+          newOuts = 0;
+          if (newHalfInning === "top") {
+            newHalfInning = "bottom";
+          } else {
+            newHalfInning = "top";
+            newInning += 1;
+          }
+          console.log(`3 outs reached! New state - Inning: ${newInning}, Half: ${newHalfInning}, Outs: ${newOuts}`);
+          
+          // Clear bases on inning change
+          gameUpdates.firstBase = null;
+          gameUpdates.secondBase = null;
+          gameUpdates.thirdBase = null;
+        }
+
+        gameUpdates.outs = newOuts;
+        gameUpdates.halfInning = newHalfInning;
+        gameUpdates.inning = newInning;
+      }
+
+      // Update game state if needed
+      if (Object.keys(gameUpdates).length > 0) {
+        await storage.updateGame(gameId, gameUpdates);
+        console.log(`Game updated:`, gameUpdates);
+      }
+
+      res.json({
+        pitch,
+        atBat: { ...atBat, ...atBatUpdates },
+        gameState: { ...game, ...gameUpdates },
+        autoResult
+      });
+
+    } catch (error) {
+      console.error("Error in comprehensive pitch logging:", error);
+      res.status(500).json({ message: "Failed to log pitch with game logic" });
+    }
+  });
+
   app.get('/api/at-bats/:atBatId/pitches', isAuthenticated, async (req, res) => {
     try {
       const pitches = await storage.getPitchesByAtBat(req.params.atBatId);
