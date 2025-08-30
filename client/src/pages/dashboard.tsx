@@ -143,9 +143,20 @@ export default function Dashboard() {
                         </span>
                       </div>
                       <div className="h-4 w-px bg-slate-600"></div>
-                      <div>
-                        <span className="text-gray-400">Outs:</span> 
-                        <span className="text-white ml-1 font-medium">{currentGame.outs || 0}</span>
+                      <div className="flex items-center space-x-2">
+                        <span className="text-gray-400">Outs:</span>
+                        <div className="flex items-center space-x-1 ml-2">
+                          {[1, 2, 3].map((dotNumber) => (
+                            <div
+                              key={dotNumber}
+                              className={`w-3 h-3 rounded-full transition-colors duration-200 ${
+                                (currentGame.outs || 0) >= dotNumber
+                                  ? 'bg-red-500'
+                                  : 'bg-gray-500'
+                              }`}
+                            />
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </div>
