@@ -1002,6 +1002,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // New comprehensive pitch logging endpoint with game logic
   app.post('/api/games/:gameId/log-pitch', isAuthenticated, async (req, res) => {
+    console.log("=== LOG-PITCH ENDPOINT HIT ===");
     try {
       const { gameId } = req.params;
       const {
