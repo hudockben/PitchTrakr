@@ -346,11 +346,15 @@ export default function Dashboard() {
                               } else if (selectedOutcome === "Called Strike" || selectedOutcome === "Swing & Miss") {
                                 setStrikes(prev => {
                                   const newStrikes = prev + 1;
+                                  console.log(`Strikes: ${prev} -> ${newStrikes}`);
                                   if (newStrikes >= 3) {
+                                    console.log("STRIKEOUT! Adding out...");
                                     // Strikeout - add out and reset count
                                     setOuts(prevOuts => {
                                       const newOuts = prevOuts + 1;
+                                      console.log(`Outs: ${prevOuts} -> ${newOuts}`);
                                       if (newOuts >= 3) {
+                                        console.log("3 outs! End of inning...");
                                         // End of inning - reset outs
                                         setTimeout(() => setOuts(0), 2000);
                                       }
