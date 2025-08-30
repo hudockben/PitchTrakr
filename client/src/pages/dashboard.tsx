@@ -173,6 +173,43 @@ export default function Dashboard() {
                 </div>
               </div>
             </div>
+
+            {/* Strike Zone Areas */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              {/* Hitters Zone */}
+              <div className="bg-white rounded-lg shadow-lg p-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-4 text-center">Hitters Zone</h2>
+                <div className="grid grid-cols-3 gap-3">
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((zone) => (
+                    <button
+                      key={`hitter-${zone}`}
+                      onClick={() => console.log(`Hitter zone ${zone} clicked`)}
+                      className="aspect-square bg-blue-100 hover:bg-blue-200 border-2 border-blue-300 rounded-lg flex items-center justify-center text-2xl font-bold text-blue-700 transition-colors duration-200"
+                      data-testid={`hitter-zone-${zone}`}
+                    >
+                      {zone}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Pitchers Zone */}
+              <div className="bg-white rounded-lg shadow-lg p-6">
+                <h2 className="text-xl font-bold text-gray-800 mb-4 text-center">Pitchers Zone</h2>
+                <div className="grid grid-cols-3 gap-3">
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((zone) => (
+                    <button
+                      key={`pitcher-${zone}`}
+                      onClick={() => console.log(`Pitcher zone ${zone} clicked`)}
+                      className="aspect-square bg-green-100 hover:bg-green-200 border-2 border-green-300 rounded-lg flex items-center justify-center text-2xl font-bold text-green-700 transition-colors duration-200"
+                      data-testid={`pitcher-zone-${zone}`}
+                    >
+                      {zone}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </main>
       </div>
