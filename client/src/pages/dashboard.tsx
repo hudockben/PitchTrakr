@@ -72,32 +72,8 @@ export default function Dashboard() {
   const opponent = currentGame?.opponent || "No Game";
   const isHomeTeam = currentGame?.homeTeam || false;
 
-  // Get pitcher-specific pitch data from database
-  const { data: pitcherPitchData } = useQuery<any[]>({
-    queryKey: ["/api/games", currentGame?.id, "pitches", "by-pitcher", currentPitcher],
-    enabled: !!currentGame?.id && !!currentPitcher,
-    retry: false,
-    queryFn: async () => {
-      if (!currentGame?.id || !currentPitcher) return [];
-      
-      // Get the actual pitcher name to send to server
-      const pitcherName = isTeamPitching() 
-        ? (players?.find(p => p.id === currentPitcher)?.playerName || currentPitcher)
-        : currentPitcher;
-      
-      console.log("Fetching pitches for pitcher:", pitcherName, "currentPitcher:", currentPitcher, "isTeamPitching:", isTeamPitching());
-      
-      const url = `/api/games/${currentGame.id}/pitches?pitcher=${encodeURIComponent(pitcherName)}`;
-      console.log("Making request to:", url);
-      const response = await fetch(url, {
-        credentials: "include",
-      });
-      if (!response.ok) return [];
-      const data = await response.json();
-      console.log("Pitcher-specific data received:", data);
-      return data;
-    },
-  });
+  // Temporarily disable pitcher-specific queries to prevent infinite loop
+  const pitcherPitchData: any[] = [];
 
   // Determine which team is currently pitching
   const isTeamPitching = () => {
@@ -198,8 +174,8 @@ export default function Dashboard() {
   const getHeatColor = (zone: number) => {
     const flippedZone = getFlippedZone(zone);
     
-    // Use pitcher-specific data from database if available
-    if (pitcherPitchData && Array.isArray(pitcherPitchData)) {
+    // Use pitcher-specific data from database if available, otherwise fall back to local
+    if (pitcherPitchData && Array.isArray(pitcherPitchData) && pitcherPitchData.length > 0) {
       const pitcherHeat = pitcherPitchData.filter(pitch => 
         parseInt(pitch.location) === flippedZone
       ).length;
@@ -210,7 +186,12 @@ export default function Dashboard() {
       if (pitcherHeat >= 3) return "bg-red-300";
       return "bg-green-50";
     } else {
-      // If no pitcher-specific data, show empty heatmap (green)
+      // Fall back to local heatmap data for immediate feedback
+      const heat = heatMap[flippedZone] || 0;
+      if (heat === 0) return "bg-green-50";
+      if (heat === 1) return "bg-yellow-100";
+      if (heat === 2) return "bg-orange-200";
+      if (heat >= 3) return "bg-red-300";
       return "bg-green-50";
     }
   };
