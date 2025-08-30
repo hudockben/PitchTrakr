@@ -47,6 +47,8 @@ export default function Dashboard() {
   
   // State for pitcher selection
   const [currentPitcher, setCurrentPitcher] = useState("");
+  const [teamPitcher, setTeamPitcher] = useState(""); // Team's pitcher
+  const [opponentPitcher, setOpponentPitcher] = useState(""); // Opponent's pitcher
   
   // Query client for cache invalidation
   const queryClient = useQueryClient();
@@ -67,14 +69,33 @@ export default function Dashboard() {
 
   // Auto-select first pitcher when players load and no pitcher is selected
   useEffect(() => {
-    if (players && players.length > 0 && !currentPitcher && liveGames && liveGames.length > 0) {
+    if (players && players.length > 0 && !teamPitcher && liveGames && liveGames.length > 0) {
       // Auto-select the first pitcher in the roster for convenience
       const firstPitcher = players.find(p => p.position?.toLowerCase().includes('p')) || players[0];
       if (firstPitcher) {
-        setCurrentPitcher(firstPitcher.id!);
+        setTeamPitcher(firstPitcher.id!);
       }
     }
-  }, [players, currentPitcher, liveGames]);
+  }, [players, teamPitcher, liveGames]);
+
+  // Auto-select opponent pitcher if not set
+  useEffect(() => {
+    if (liveGames && liveGames.length > 0 && !opponentPitcher) {
+      setOpponentPitcher("Opponent Pitcher");
+    }
+  }, [liveGames, opponentPitcher]);
+
+  // Automatically switch pitcher based on which team is pitching
+  useEffect(() => {
+    if (currentGame) {
+      const teamPitching = isTeamPitching();
+      if (teamPitching && teamPitcher) {
+        setCurrentPitcher(teamPitcher);
+      } else if (!teamPitching && opponentPitcher) {
+        setCurrentPitcher(opponentPitcher);
+      }
+    }
+  }, [currentGame?.halfInning, teamPitcher, opponentPitcher, currentGame]);
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -116,6 +137,18 @@ export default function Dashboard() {
   const currentGame = liveGames?.[0];
   const opponent = currentGame?.opponent || "No Game";
   const isHomeTeam = currentGame?.homeTeam || false;
+
+  // Determine which team is currently pitching
+  const isTeamPitching = () => {
+    if (!currentGame) return true;
+    // Team pitches when opponent bats
+    // Home team bats in bottom, away team bats in top
+    if (isHomeTeam) {
+      return currentGame.halfInning === "top"; // Home team pitches when away team bats (top)
+    } else {
+      return currentGame.halfInning === "bottom"; // Away team pitches when home team bats (bottom)
+    }
+  };
 
   // Helper function to flip zones for pitcher's perspective
   const getFlippedZone = (zone: number) => {
@@ -722,27 +755,49 @@ export default function Dashboard() {
                   )}
 
                   {/* Pitcher Selection */}
-                  {liveGames && liveGames.length > 0 && players && players.length > 0 && (
+                  {liveGames && liveGames.length > 0 && (
                     <div className="mt-4 pt-3 border-t border-gray-100">
                       <div className="font-semibold text-gray-700 text-sm mb-2">
                         <i className="fas fa-baseball-ball mr-1 text-green-600"></i>
-                        Current Pitcher:
+                        Current Pitcher ({isTeamPitching() ? "Your Team" : "Opponent"}):
                       </div>
-                      <Select value={currentPitcher} onValueChange={setCurrentPitcher}>
-                        <SelectTrigger className="text-sm" data-testid="select-dashboard-pitcher">
-                          <SelectValue placeholder="Select pitcher from roster" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {players.map((player) => (
-                            <SelectItem key={player.id} value={player.id!}>
-                              {player.playerName} ({player.position || "N/A"})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      
+                      {isTeamPitching() ? (
+                        // Team pitcher selection
+                        players && players.length > 0 && (
+                          <Select value={teamPitcher} onValueChange={setTeamPitcher}>
+                            <SelectTrigger className="text-sm" data-testid="select-team-pitcher">
+                              <SelectValue placeholder="Select team pitcher" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {players.map((player) => (
+                                <SelectItem key={player.id} value={player.id!}>
+                                  {player.playerName} ({player.position || "N/A"})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )
+                      ) : (
+                        // Opponent pitcher input
+                        <div>
+                          <Input
+                            value={opponentPitcher}
+                            onChange={(e) => setOpponentPitcher(e.target.value)}
+                            placeholder="Enter opponent pitcher name"
+                            className="text-sm"
+                            data-testid="input-opponent-pitcher"
+                          />
+                        </div>
+                      )}
+                      
                       {currentPitcher && (
                         <div className="mt-2 text-xs text-gray-500">
-                          Selected: {players.find(p => p.id === currentPitcher)?.playerName || "Unknown"}
+                          Currently pitching: {
+                            isTeamPitching() 
+                              ? (players?.find(p => p.id === currentPitcher)?.playerName || "Unknown")
+                              : currentPitcher
+                          }
                         </div>
                       )}
                     </div>
