@@ -85,11 +85,15 @@ export default function Dashboard() {
         ? (players?.find(p => p.id === currentPitcher)?.playerName || currentPitcher)
         : currentPitcher;
       
+      console.log("Fetching pitches for pitcher:", pitcherName, "currentPitcher:", currentPitcher, "isTeamPitching:", isTeamPitching());
+      
       const response = await fetch(`/api/games/${currentGame.id}/pitches?pitcher=${encodeURIComponent(pitcherName)}`, {
         credentials: "include",
       });
       if (!response.ok) return [];
-      return response.json();
+      const data = await response.json();
+      console.log("Pitcher-specific data received:", data);
+      return data;
     },
   });
 
