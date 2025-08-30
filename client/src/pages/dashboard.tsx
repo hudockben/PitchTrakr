@@ -340,13 +340,35 @@ export default function Dashboard() {
                       <span className="text-gray-400">Outs:</span>
                       <div className="flex items-center space-x-1 ml-2">
                         {[1, 2, 3].map((dotNumber) => (
-                          <div
+                          <button
                             key={dotNumber}
-                            className={`w-3 h-3 rounded-full transition-colors duration-200 ${
-                              outs >= dotNumber
-                                ? 'bg-red-500'
-                                : 'bg-gray-500'
+                            onClick={async () => {
+                              if (liveGames && liveGames.length > 0) {
+                                try {
+                                  const currentGame = liveGames[0];
+                                  const response = await apiRequest("POST", `/api/games/${currentGame.id}/log-pitch`, {
+                                    pitchType: "other",
+                                    velocity: null,
+                                    location: "5",
+                                    umpireCall: "in_play",
+                                    result: "groundout",
+                                    batterName: "Unknown Batter",
+                                    pitcherName: currentPitcher || "Unknown Pitcher",
+                                    currentBatterIndex: 0
+                                  });
+                                  console.log("Out logged via button");
+                                  queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
+                                } catch (error) {
+                                  console.error("Error logging out:", error);
+                                }
+                              }
+                            }}
+                            className={`w-3 h-3 rounded-full transition-colors duration-200 cursor-pointer hover:scale-110 ${
+                              (currentGame?.outs || outs) >= dotNumber
+                                ? 'bg-red-500 hover:bg-red-600'
+                                : 'bg-gray-500 hover:bg-gray-400'
                             }`}
+                            title={`Record out ${dotNumber}`}
                           />
                         ))}
                       </div>
@@ -357,18 +379,6 @@ export default function Dashboard() {
                       <span className="text-white ml-1 font-bold text-lg">
                         {balls}-{strikes}
                       </span>
-                    </div>
-                    <div className="h-4 w-px bg-slate-600"></div>
-                    <div>
-                      <button
-                        onClick={() => {
-                          setCurrentInning(prev => prev === "top" ? "bottom" : "top");
-                          setHeatMap({}); // Clear heatmap when switching innings
-                        }}
-                        className="text-white text-sm bg-blue-600 hover:bg-blue-700 px-2 py-1 rounded"
-                      >
-                        {currentInning === "top" ? "Top" : "Bottom"} Half
-                      </button>
                     </div>
                   </div>
                 </div>
