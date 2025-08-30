@@ -328,25 +328,13 @@ export default function InteractiveStrikeZone({
       }));
     }
 
-    const currentLineup = getCurrentBattingLineup();
-    const batterIdOrName = currentLineup[currentBatterIndex];
-    const isTeamBatting = game.homeTeam ? game.halfInning === "bottom" : game.halfInning === "top";
-    
-    // Get current batter name
-    let currentBatterName = "";
-    if (isTeamBatting) {
-      const player = players?.find(p => p.id === batterIdOrName);
-      currentBatterName = player?.playerName || batterIdOrName;
-    } else {
-      currentBatterName = batterIdOrName;
-    }
+    // Use manual input batter name instead of complex lineup logic
+    const currentBatterName = getCurrentBatterName();
 
-    // Filter pitches for current batter in ongoing at-bat only (no completed results)
+    // Get ALL pitches to this batter in the game (not just current at-bat)
     const batterPitches = allPitches.filter(pitch => 
-      pitch.atBat?.batterName === currentBatterName &&
-      pitch.atBat?.inning === game.inning &&
-      pitch.atBat?.halfInning === game.halfInning &&
-      (!pitch.atBat?.result || pitch.atBat?.result === "") // Only ongoing at-bats
+      pitch.atBat?.batterName === currentBatterName
+      // Remove inning/halfInning/result filters to show cumulative data
     );
 
     // Count pitches by zone
