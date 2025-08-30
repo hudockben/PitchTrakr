@@ -412,6 +412,9 @@ export default function PitchLoggingModal({
         let newHalfInning = game.halfInning || "top";
         let newInning = game.inning || 1;
         
+        console.log(`DEBUG: Out recorded! Current outs: ${game.outs || 0}, Adding: ${outsToAdd}, New total: ${newOuts}`);
+        console.log(`DEBUG: Current game state - Inning: ${newInning}, Half: ${newHalfInning}`);
+        
         // If 3 or more outs, switch sides
         if (newOuts >= 3) {
           newOuts = 0;
@@ -422,6 +425,7 @@ export default function PitchLoggingModal({
             newHalfInning = "top";
             newInning += 1; // Advance inning when both teams have batted
           }
+          console.log(`DEBUG: 3 outs reached! New state - Inning: ${newInning}, Half: ${newHalfInning}, Outs: ${newOuts}`);
         }
         
         gameUpdates = {
