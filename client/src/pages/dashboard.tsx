@@ -119,13 +119,13 @@ export default function Dashboard() {
 
   // Analytics calculations
   const totalPitches = pitchLog.length;
-  const strikes = pitchLog.filter(p => 
+  const analyticsStrikes = pitchLog.filter(p => 
     p.outcome === "Called Strike" || 
     p.outcome === "Swing & Miss" || 
     p.outcome === "Foul" ||
     p.outcome.startsWith("Ball in Play")
   ).length;
-  const strikePercentage = totalPitches > 0 ? Math.round((strikes / totalPitches) * 100) : 0;
+  const strikePercentage = totalPitches > 0 ? Math.round((analyticsStrikes / totalPitches) * 100) : 0;
 
   const firstPitches = pitchLog.filter(p => p.isFirstPitch);
   const firstPitchStrikes = firstPitches.filter(p => 
