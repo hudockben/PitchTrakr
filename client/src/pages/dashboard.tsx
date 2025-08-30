@@ -174,13 +174,30 @@ export default function Dashboard() {
     // Calculate batter stats for this game
     const batterPitches = gamePitches?.filter(pitch => pitch.atBat?.batterName === currentBatter) || [];
     
-    // For current count, only look at the most recent ongoing at-bat
+    // For current count, find the current ongoing at-bat
     let currentAtBatPitches: any[] = [];
     if (batterPitches.length > 0) {
-      // Find the most recent at-bat (should be ongoing/incomplete)
-      const mostRecentAtBatId = batterPitches[batterPitches.length - 1]?.atBatId;
-      currentAtBatPitches = batterPitches.filter(pitch => pitch.atBatId === mostRecentAtBatId);
+      // Look for ongoing at-bats (those without a final result)
+      const ongoingAtBats = batterPitches.filter(pitch => 
+        !pitch.atBat?.result || pitch.atBat?.result === "" || pitch.atBat?.result === null
+      );
+      
+      if (ongoingAtBats.length > 0) {
+        // Get the most recent ongoing at-bat
+        const mostRecentAtBatId = ongoingAtBats[ongoingAtBats.length - 1]?.atBatId;
+        currentAtBatPitches = batterPitches.filter(pitch => pitch.atBatId === mostRecentAtBatId);
+      } else {
+        // If no ongoing at-bats, start fresh (0-0 count)
+        currentAtBatPitches = [];
+      }
     }
+    
+    // DEBUG: Log current at-bat info
+    console.log("=== COUNT DEBUG ===");
+    console.log("Current batter:", currentBatter);
+    console.log("All batter pitches:", batterPitches.length);
+    console.log("Current at-bat pitches:", currentAtBatPitches.length);
+    console.log("Current at-bat pitch calls:", currentAtBatPitches.map(p => p.umpireCall));
     
     // Count balls and strikes from CURRENT at-bat only (not all time)
     const strikes = currentAtBatPitches.filter(p => {
@@ -194,6 +211,9 @@ export default function Dashboard() {
       return false;
     }).length;
     const balls = currentAtBatPitches.filter(p => p.umpireCall === 'ball').length;
+    
+    console.log("Calculated strikes:", strikes);
+    console.log("Calculated balls:", balls);
     
     // Calculate unique at-bats (simplified - could be more sophisticated)
     const uniqueAtBats = new Set(batterPitches.map(p => p.atBatId)).size;
