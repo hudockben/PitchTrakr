@@ -331,11 +331,22 @@ export default function InteractiveStrikeZone({
     // Use manual input batter name instead of complex lineup logic
     const currentBatterName = getCurrentBatter();
 
+    // DEBUG: Log what we're working with
+    console.log("=== BATTER GRID DEBUG ===");
+    console.log("Current batter name:", currentBatterName);
+    console.log("All pitches count:", allPitches?.length);
+    console.log("All pitches sample:", allPitches?.slice(0, 2));
+
     // Get ALL pitches to this batter in the game (not just current at-bat)
-    const batterPitches = allPitches.filter(pitch => 
-      pitch.atBat?.batterName === currentBatterName
-      // Remove inning/halfInning/result filters to show cumulative data
-    );
+    const batterPitches = allPitches.filter(pitch => {
+      const matches = pitch.atBat?.batterName === currentBatterName;
+      if (matches) {
+        console.log("Found matching pitch:", pitch);
+      }
+      return matches;
+    });
+    
+    console.log("Filtered batter pitches count:", batterPitches.length);
 
     // Count pitches by zone
     const zoneCounts: Record<string, number> = {};
