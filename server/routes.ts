@@ -1172,7 +1172,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Filter by pitcher if pitcher parameter is provided
       if (req.query.pitcher) {
         const pitcherName = decodeURIComponent(req.query.pitcher as string);
-        const filteredPitches = pitches.filter(pitch => pitch.pitcherName === pitcherName);
+        const filteredPitches = pitches.filter(pitch => pitch.atBat?.pitcherName === pitcherName);
         res.json(filteredPitches);
       } else {
         res.json(pitches);
