@@ -340,35 +340,14 @@ export default function Dashboard() {
                       <span className="text-gray-400">Outs:</span>
                       <div className="flex items-center space-x-1 ml-2">
                         {[1, 2, 3].map((dotNumber) => (
-                          <button
+                          <div
                             key={dotNumber}
-                            onClick={async () => {
-                              if (liveGames && liveGames.length > 0) {
-                                try {
-                                  const currentGame = liveGames[0];
-                                  const response = await apiRequest("POST", `/api/games/${currentGame.id}/log-pitch`, {
-                                    pitchType: "other",
-                                    velocity: null,
-                                    location: "5",
-                                    umpireCall: "in_play",
-                                    result: "groundout",
-                                    batterName: "Unknown Batter",
-                                    pitcherName: currentPitcher || "Unknown Pitcher",
-                                    currentBatterIndex: 0
-                                  });
-                                  console.log("Out logged via button");
-                                  queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
-                                } catch (error) {
-                                  console.error("Error logging out:", error);
-                                }
-                              }
-                            }}
-                            className={`w-3 h-3 rounded-full transition-colors duration-200 cursor-pointer hover:scale-110 ${
-                              (currentGame?.outs || outs) >= dotNumber
-                                ? 'bg-red-500 hover:bg-red-600'
-                                : 'bg-gray-500 hover:bg-gray-400'
+                            className={`w-3 h-3 rounded-full transition-colors duration-200 ${
+                              (currentGame?.outs || 0) >= dotNumber
+                                ? 'bg-red-500'
+                                : 'bg-gray-500'
                             }`}
-                            title={`Record out ${dotNumber}`}
+                            title={`Out ${dotNumber}`}
                           />
                         ))}
                       </div>
