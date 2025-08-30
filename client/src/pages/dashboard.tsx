@@ -74,11 +74,9 @@ export default function Dashboard() {
 
   // Get pitcher-specific pitch data from database
   const { data: pitcherPitchData } = useQuery<any[]>({
-    queryKey: ["/api/games", currentGame?.id, "pitches", "by-pitcher", currentPitcher, Date.now()],
+    queryKey: ["/api/games", currentGame?.id, "pitches", "by-pitcher", currentPitcher],
     enabled: !!currentGame?.id && !!currentPitcher,
     retry: false,
-    staleTime: 0,
-    gcTime: 0,
     queryFn: async () => {
       if (!currentGame?.id || !currentPitcher) return [];
       
@@ -625,7 +623,17 @@ export default function Dashboard() {
 
                                 // Determine current batter and pitcher names
                                 let batterName = "Unknown Batter";
-                                let pitcherName = currentPitcher || "Unknown Pitcher";
+                                let pitcherName;
+                                
+                                // Convert pitcher ID to actual name
+                                if (isTeamPitching()) {
+                                  // For team pitchers, find the player name from the players list
+                                  const player = players?.find(p => p.id === currentPitcher);
+                                  pitcherName = player?.playerName || currentPitcher || "Unknown Pitcher";
+                                } else {
+                                  // For opponent pitchers, currentPitcher is already the name
+                                  pitcherName = currentPitcher || "Unknown Pitcher";
+                                }
 
                                 // Use the robust server endpoint with authentication
                                 const response = await apiRequest("POST", `/api/games/${currentGame.id}/log-pitch`, {
