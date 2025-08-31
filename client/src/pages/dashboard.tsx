@@ -948,8 +948,16 @@ export default function Dashboard() {
                                             setTeamBatter(nextBatter.id!);
                                           }
                                         } else {
-                                          const batterNumber = parseInt(opponentBatter.replace(/\D/g, '')) || 1;
-                                          setOpponentBatter(`Opponent Batter ${batterNumber + 1}`);
+                                          // For opponent batters, cycle through custom opponent batters
+                                          if (allOpponentBatters.length > 0) {
+                                            const currentIndex = allOpponentBatters.findIndex(name => name === opponentBatter) || 0;
+                                            const nextIndex = (currentIndex + 1) % allOpponentBatters.length;
+                                            setOpponentBatter(allOpponentBatters[nextIndex]);
+                                          } else {
+                                            // Fallback if no custom batters added yet
+                                            const batterNumber = parseInt(opponentBatter.replace(/\D/g, '')) || 1;
+                                            setOpponentBatter(`Opponent Batter ${batterNumber + 1}`);
+                                          }
                                         }
                                       }, 500); // Small delay to show the 4-ball count briefly
                                       return 0;
@@ -1010,9 +1018,16 @@ export default function Dashboard() {
                                       setTeamBatter(nextBatter.id!);
                                     }
                                   } else {
-                                    // For opponent batters, ask for next batter (simplified)
-                                    const batterNumber = parseInt(opponentBatter.replace(/\D/g, '')) || 1;
-                                    setOpponentBatter(`Opponent Batter ${batterNumber + 1}`);
+                                    // For opponent batters, cycle through custom opponent batters
+                                    if (allOpponentBatters.length > 0) {
+                                      const currentIndex = allOpponentBatters.findIndex(name => name === opponentBatter) || 0;
+                                      const nextIndex = (currentIndex + 1) % allOpponentBatters.length;
+                                      setOpponentBatter(allOpponentBatters[nextIndex]);
+                                    } else {
+                                      // Fallback if no custom batters added yet
+                                      const batterNumber = parseInt(opponentBatter.replace(/\D/g, '')) || 1;
+                                      setOpponentBatter(`Opponent Batter ${batterNumber + 1}`);
+                                    }
                                   }
                                 }
                                 
