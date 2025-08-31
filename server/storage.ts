@@ -43,6 +43,7 @@ export interface IStorage {
   // User operations (supports both Replit Auth and local auth)
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  searchUsers(query: string): Promise<User[]>;
   upsertUser(user: UpsertUser): Promise<User>;
   createLocalUser(userData: {
     email: string;
@@ -137,6 +138,21 @@ export class DatabaseStorage implements IStorage {
   async getUserByEmail(email: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.email, email));
     return user;
+  }
+
+  async searchUsers(query: string): Promise<User[]> {
+    const searchTerms = `%${query}%`;
+    const searchResults = await db
+      .select()
+      .from(users)
+      .where(
+        sql`LOWER(${users.email}) LIKE LOWER(${searchTerms}) OR 
+            LOWER(${users.firstName}) LIKE LOWER(${searchTerms}) OR 
+            LOWER(${users.lastName}) LIKE LOWER(${searchTerms}) OR 
+            LOWER(CONCAT(${users.firstName}, ' ', ${users.lastName})) LIKE LOWER(${searchTerms})`
+      )
+      .limit(20); // Limit results for performance
+    return searchResults;
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {

@@ -37,6 +37,12 @@ const addStaffSchema = z.object({
   permissions: z.enum(["read", "write", "admin"]).default("read"),
 });
 
+const inviteUserSchema = z.object({
+  userId: z.string().min(1, "User selection is required"),
+  role: z.enum(["coach", "assistant_coach", "manager", "staff"]).default("staff"),
+  permissions: z.enum(["read", "write", "admin"]).default("read"),
+});
+
 const addTeamSchema = z.object({
   name: z.string().min(1, "Team name is required"),
   description: z.string().optional(),
@@ -45,6 +51,7 @@ const addTeamSchema = z.object({
 type EditTeamFormData = z.infer<typeof editTeamSchema>;
 type AddPlayerFormData = z.infer<typeof addPlayerSchema>;
 type AddStaffFormData = z.infer<typeof addStaffSchema>;
+type InviteUserFormData = z.infer<typeof inviteUserSchema>;
 type AddTeamFormData = z.infer<typeof addTeamSchema>;
 
 export default function Clubhouse() {
@@ -71,6 +78,9 @@ export default function Clubhouse() {
   const [editingStaff, setEditingStaff] = useState<TeamStaff | null>(null);
   const [isEditStaffDialogOpen, setIsEditStaffDialogOpen] = useState(false);
   const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
+  const [isInviteUserDialogOpen, setIsInviteUserDialogOpen] = useState(false);
+  const [userSearchQuery, setUserSearchQuery] = useState("");
+  const [selectedUser, setSelectedUser] = useState<any>(null);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>("");
   const [isAddTeamDialogOpen, setIsAddTeamDialogOpen] = useState(false);
 
@@ -172,6 +182,22 @@ export default function Clubhouse() {
       name: "",
       description: "",
     },
+  });
+
+  const inviteUserForm = useForm<InviteUserFormData>({
+    resolver: zodResolver(inviteUserSchema),
+    defaultValues: {
+      userId: "",
+      role: "staff",
+      permissions: "read",
+    },
+  });
+
+  // User search query
+  const { data: searchResults = [] } = useQuery<any[]>({
+    queryKey: ["/api/users/search", userSearchQuery],
+    enabled: userSearchQuery.length >= 2,
+    retry: false,
   });
 
   const updateTeamMutation = useMutation({
@@ -541,6 +567,52 @@ export default function Clubhouse() {
     },
   });
 
+  const inviteUserMutation = useMutation({
+    mutationFn: async (data: InviteUserFormData) => {
+      const response = await apiRequest("POST", `/api/teams/${selectedTeam?.id}/invite-user`, data);
+      return response.json();
+    },
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff", "invitations"] });
+      
+      if (result.sentViaRealTime) {
+        toast({
+          title: "Success",
+          description: `Invitation sent to ${selectedUser?.fullName || selectedUser?.email} in real-time!`,
+        });
+      } else {
+        toast({
+          title: "Success", 
+          description: `Invitation sent to ${selectedUser?.fullName || selectedUser?.email} (user offline)`,
+        });
+      }
+      
+      setIsInviteUserDialogOpen(false);
+      setSelectedUser(null);
+      setUserSearchQuery("");
+      inviteUserForm.reset();
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to send invitation",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleAddStaff = (data: AddStaffFormData) => {
     addStaffMutation.mutate(data);
   };
@@ -566,6 +638,15 @@ export default function Clubhouse() {
 
   const handleDeleteStaff = (staffId: string) => {
     deleteStaffMutation.mutate(staffId);
+  };
+
+  const handleInviteUser = (data: InviteUserFormData) => {
+    inviteUserMutation.mutate(data);
+  };
+
+  const handleSelectUser = (user: any) => {
+    setSelectedUser(user);
+    inviteUserForm.setValue("userId", user.id);
   };
 
   const cancelInvitationMutation = useMutation({
@@ -638,6 +719,7 @@ export default function Clubhouse() {
   const selectedPlayer = selectedPlayerId ? players?.find(p => p.id === selectedPlayerId) : null;
 
   return (
+    <>
     <div className="min-h-screen bg-gray-50">
       <Header />
       <div className="flex">
@@ -1139,13 +1221,143 @@ export default function Clubhouse() {
                     <i className="fas fa-user-tie mr-2 text-baseball-green-600"></i>
                     {selectedTeam.name} Staff
                   </h2>
-                  <Dialog open={isAddStaffDialogOpen} onOpenChange={setIsAddStaffDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button className="bg-baseball-green-600 hover:bg-baseball-green-700" data-testid="button-add-staff">
-                        <i className="fas fa-plus mr-2"></i>
-                        Add Staff
-                      </Button>
-                    </DialogTrigger>
+                  <div className="flex gap-2">
+                    <Dialog open={isInviteUserDialogOpen} onOpenChange={setIsInviteUserDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button variant="outline" className="border-baseball-green-600 text-baseball-green-600 hover:bg-baseball-green-50" data-testid="button-invite-user">
+                          <i className="fas fa-user-plus mr-2"></i>
+                          Invite User
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>Invite User to Team</DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          {/* User Search */}
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                              Search Users
+                            </label>
+                            <Input
+                              placeholder="Type name or email..."
+                              value={userSearchQuery}
+                              onChange={(e) => setUserSearchQuery(e.target.value)}
+                              data-testid="input-user-search"
+                            />
+                            
+                            {/* Search Results */}
+                            {searchResults.length > 0 && (
+                              <div className="mt-2 border border-gray-200 rounded-md max-h-48 overflow-y-auto">
+                                {searchResults.map((user) => (
+                                  <div
+                                    key={user.id}
+                                    className={`p-3 border-b border-gray-100 cursor-pointer hover:bg-gray-50 ${
+                                      selectedUser?.id === user.id ? 'bg-blue-50 border-blue-200' : ''
+                                    }`}
+                                    onClick={() => handleSelectUser(user)}
+                                    data-testid={`search-result-${user.id}`}
+                                  >
+                                    <div className="font-medium text-gray-900">{user.fullName}</div>
+                                    <div className="text-sm text-gray-500">{user.email}</div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            
+                            {/* Selected User */}
+                            {selectedUser && (
+                              <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-md">
+                                <div className="text-sm font-medium text-green-800">Selected:</div>
+                                <div className="text-green-700">{selectedUser.fullName}</div>
+                                <div className="text-sm text-green-600">{selectedUser.email}</div>
+                              </div>
+                            )}
+                          </div>
+                          
+                          {/* Role and Permissions Form */}
+                          {selectedUser && (
+                            <Form {...inviteUserForm}>
+                              <form onSubmit={inviteUserForm.handleSubmit(handleInviteUser)} className="space-y-4">
+                                <FormField
+                                  control={inviteUserForm.control}
+                                  name="role"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Role</FormLabel>
+                                      <FormControl>
+                                        <select 
+                                          className="w-full p-2 border border-gray-300 rounded-md"
+                                          data-testid="select-invite-user-role"
+                                          {...field}
+                                        >
+                                          <option value="staff">Staff</option>
+                                          <option value="assistant_coach">Assistant Coach</option>
+                                          <option value="coach">Coach</option>
+                                          <option value="manager">Manager</option>
+                                        </select>
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={inviteUserForm.control}
+                                  name="permissions"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Permissions</FormLabel>
+                                      <FormControl>
+                                        <select 
+                                          className="w-full p-2 border border-gray-300 rounded-md"
+                                          data-testid="select-invite-user-permissions"
+                                          {...field}
+                                        >
+                                          <option value="read">Read Only</option>
+                                          <option value="write">Read & Write</option>
+                                          <option value="admin">Admin</option>
+                                        </select>
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <div className="flex gap-2 pt-4">
+                                  <Button 
+                                    type="submit" 
+                                    disabled={inviteUserMutation.isPending}
+                                    className="flex-1 bg-baseball-green-600 hover:bg-baseball-green-700"
+                                    data-testid="button-send-invitation"
+                                  >
+                                    {inviteUserMutation.isPending ? "Sending..." : "Send Invitation"}
+                                  </Button>
+                                  <Button 
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => {
+                                      setIsInviteUserDialogOpen(false);
+                                      setSelectedUser(null);
+                                      setUserSearchQuery("");
+                                      inviteUserForm.reset();
+                                    }}
+                                    data-testid="button-cancel-invitation"
+                                  >
+                                    Cancel
+                                  </Button>
+                                </div>
+                              </form>
+                            </Form>
+                          )}
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                    <Dialog open={isAddStaffDialogOpen} onOpenChange={setIsAddStaffDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button className="bg-baseball-green-600 hover:bg-baseball-green-700" data-testid="button-add-staff">
+                          <i className="fas fa-plus mr-2"></i>
+                          Add Staff (Email)
+                        </Button>
+                      </DialogTrigger>
                     <DialogContent>
                       <DialogHeader>
                         <DialogTitle>Add New Staff Member</DialogTitle>
@@ -1442,236 +1654,147 @@ export default function Clubhouse() {
               </div>
             )}
 
-            {/* Edit Team Dialog */}
-            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Edit Team</DialogTitle>
-                </DialogHeader>
-                <Form {...editForm}>
-                  <form onSubmit={editForm.handleSubmit(handleUpdateTeam)} className="space-y-4">
-                    <FormField
-                      control={editForm.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Team Name</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="Team name" 
-                              data-testid="input-edit-team-name"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={editForm.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Description (Optional)</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="e.g., High School Varsity Baseball Team" 
-                              data-testid="input-edit-team-description"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <div className="flex justify-end space-x-2">
-                      <Button 
-                        type="button" 
-                        variant="outline" 
-                        onClick={() => setIsEditDialogOpen(false)} 
-                        data-testid="button-edit-team-cancel"
-                      >
-                        Cancel
-                      </Button>
-                      <Button 
-                        type="submit" 
-                        disabled={updateTeamMutation.isPending}
-                        className="bg-baseball-green-600 hover:bg-baseball-green-700"
-                        data-testid="button-update-team-submit"
-                      >
-                        {updateTeamMutation.isPending ? "Updating..." : "Update Team"}
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
 
-            {/* Edit Player Dialog */}
-            <Dialog open={isEditPlayerDialogOpen} onOpenChange={setIsEditPlayerDialogOpen}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Edit Player</DialogTitle>
-                </DialogHeader>
-                <Form {...editPlayerForm}>
-                  <form onSubmit={editPlayerForm.handleSubmit(handleUpdatePlayer)} className="space-y-4">
-                    <FormField
-                      control={editPlayerForm.control}
-                      name="playerName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Player Name</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="text" 
-                              placeholder="John Smith" 
-                              data-testid="input-edit-player-name"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={editPlayerForm.control}
-                      name="position"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Position</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="e.g., 1B, CF, RHP" 
-                              data-testid="input-edit-position"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={editPlayerForm.control}
-                      name="jerseyNumber"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Jersey Number (Optional)</FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="text" 
-                              placeholder="12" 
-                              data-testid="input-edit-jersey-number"
-                              {...field}
-                              onChange={(e) => {
-                                const value = e.target.value.replace(/[^0-9]/g, '');
-                                field.onChange(value ? parseInt(value) : undefined);
-                              }}
-                              value={field.value || ""}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <div className="flex justify-end space-x-2">
-                      <Button 
-                        type="button" 
-                        variant="outline" 
-                        onClick={() => setIsEditPlayerDialogOpen(false)} 
-                        data-testid="button-edit-cancel"
-                      >
-                        Cancel
-                      </Button>
-                      <Button 
-                        type="submit" 
-                        disabled={updatePlayerMutation.isPending}
-                        className="bg-baseball-green-600 hover:bg-baseball-green-700"
-                        data-testid="button-update-player-submit"
-                      >
-                        {updatePlayerMutation.isPending ? "Updating..." : "Update Player"}
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
-
-            {/* Edit Staff Dialog */}
+            {/* All Edit Dialogs */}
             <Dialog open={isEditStaffDialogOpen} onOpenChange={setIsEditStaffDialogOpen}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Edit Staff Member</DialogTitle>
-                </DialogHeader>
-                <Form {...editStaffForm}>
-                  <form onSubmit={editStaffForm.handleSubmit(handleUpdateStaff)} className="space-y-4">
-                    <FormField
-                      control={editStaffForm.control}
-                      name="role"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Role</FormLabel>
-                          <FormControl>
-                            <select 
-                              className="w-full p-2 border border-gray-300 rounded-md"
-                              data-testid="select-edit-staff-role"
-                              {...field} 
-                            >
-                              <option value="staff">Staff</option>
-                              <option value="assistant_coach">Assistant Coach</option>
-                              <option value="manager">Manager</option>
-                              <option value="coach">Coach</option>
-                            </select>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={editStaffForm.control}
-                      name="permissions"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Permissions</FormLabel>
-                          <FormControl>
-                            <select 
-                              className="w-full p-2 border border-gray-300 rounded-md"
-                              data-testid="select-edit-staff-permissions"
-                              {...field} 
-                            >
-                              <option value="read">Read Only</option>
-                              <option value="write">Read & Write</option>
-                              <option value="admin">Admin</option>
-                            </select>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <div className="flex justify-end space-x-2">
-                      <Button 
-                        type="button" 
-                        variant="outline" 
-                        onClick={() => setIsEditStaffDialogOpen(false)} 
-                        data-testid="button-edit-staff-cancel"
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Staff Member</DialogTitle>
+          </DialogHeader>
+          <Form {...editStaffForm}>
+            <form onSubmit={editStaffForm.handleSubmit(handleUpdateStaff)} className="space-y-4">
+              <FormField
+                control={editStaffForm.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Role</FormLabel>
+                    <FormControl>
+                      <select 
+                        className="w-full p-2 border border-gray-300 rounded-md"
+                        data-testid="select-edit-staff-role"
+                        {...field} 
                       >
-                        Cancel
-                      </Button>
-                      <Button 
-                        type="submit" 
-                        disabled={updateStaffMutation.isPending}
-                        className="bg-baseball-green-600 hover:bg-baseball-green-700"
-                        data-testid="button-update-staff-submit"
+                        <option value="staff">Staff</option>
+                        <option value="assistant_coach">Assistant Coach</option>
+                        <option value="manager">Manager</option>
+                        <option value="coach">Coach</option>
+                      </select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editStaffForm.control}
+                name="permissions"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Permissions</FormLabel>
+                    <FormControl>
+                      <select 
+                        className="w-full p-2 border border-gray-300 rounded-md"
+                        data-testid="select-edit-staff-permissions"
+                        {...field} 
                       >
-                        {updateStaffMutation.isPending ? "Updating..." : "Update Staff"}
-                      </Button>
-                    </div>
-                  </form>
-                </Form>
-              </DialogContent>
+                        <option value="read">Read Only</option>
+                        <option value="write">Read & Write</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="flex justify-end space-x-2">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsEditStaffDialogOpen(false)} 
+                  data-testid="button-edit-staff-cancel"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={updateStaffMutation.isPending}
+                  className="bg-baseball-green-600 hover:bg-baseball-green-700"
+                  data-testid="button-update-staff-submit"
+                >
+                  {updateStaffMutation.isPending ? "Updating..." : "Update Staff"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Team</DialogTitle>
+          </DialogHeader>
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(handleUpdateTeam)} className="space-y-4">
+              <FormField
+                control={editForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Team Name</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="Team name" 
+                        data-testid="input-edit-team-name"
+                        {...field} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description (Optional)</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder="e.g., High School Varsity Baseball Team" 
+                        data-testid="input-edit-team-description"
+                        {...field} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="flex justify-end space-x-2">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setIsEditDialogOpen(false)} 
+                  data-testid="button-edit-team-cancel"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={updateTeamMutation.isPending}
+                  className="bg-baseball-green-600 hover:bg-baseball-green-700"
+                  data-testid="button-update-team-submit"
+                >
+                  {updateTeamMutation.isPending ? "Updating..." : "Update Team"}
+                </Button>
+              </div>
+            </form>
+          </Form>
+            </DialogContent>
             </Dialog>
           </div>
         </main>
       </div>
-    </div>
+    </>
   );
 }
