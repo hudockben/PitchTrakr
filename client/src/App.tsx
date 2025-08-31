@@ -5,7 +5,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { TeamProvider } from "@/contexts/TeamContext";
 import { useAuth } from "@/hooks/useAuth";
-import { useNotificationWebSocket } from "@/hooks/useNotificationWebSocket";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Login from "@/pages/login";
@@ -21,9 +20,6 @@ import PracticeTracker from "@/pages/practice-tracker";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
-  
-  // Set up notification WebSocket for authenticated users
-  useNotificationWebSocket();
   
   // Check if authenticated user needs team setup
   const { data: teams } = useQuery<any[]>({

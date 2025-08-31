@@ -39,9 +39,6 @@ const resetPasswordSchema = z.object({
 // Store WebSocket connections by team ID for real-time updates
 const teamConnections = new Map<string, Set<WebSocket>>();
 
-// Store WebSocket connections by user ID for direct notifications
-const userConnections = new Map<string, Set<WebSocket>>();
-
 // Function to broadcast updates to all team members
 function broadcastToTeam(teamId: string, message: any) {
   const connections = teamConnections.get(teamId);
@@ -691,107 +688,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // User search route
-  app.get('/api/users/search', isAuthenticated, async (req: any, res) => {
-    try {
-      const { q: query } = req.query;
-      if (!query || query.length < 2) {
-        return res.json([]);
-      }
-      
-      const users = await storage.searchUsers(query);
-      // Return basic user info only
-      const safeUsers = users.map(user => ({
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        fullName: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email
-      }));
-      
-      res.json(safeUsers);
-    } catch (error) {
-      console.error("Error searching users:", error);
-      res.status(500).json({ message: "Failed to search users" });
-    }
-  });
-
-  // Direct user invitation route (new in-app invitation system)
-  app.post('/api/teams/:teamId/invite-user', isAuthenticated, async (req: any, res) => {
-    try {
-      const { userId, role = "staff", permissions = "read" } = req.body;
-      
-      // Get user details
-      const invitedUser = await storage.getUser(userId);
-      if (!invitedUser) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      // Check if user is already on this team
-      const existingStaff = await storage.getTeamStaff(req.params.teamId);
-      const isAlreadyMember = existingStaff.some(staff => staff.userId === userId);
-      
-      if (isAlreadyMember) {
-        return res.status(400).json({ message: "User is already a member of this team" });
-      }
-
-      // Create invitation
-      const invitationData = {
-        teamId: req.params.teamId,
-        email: invitedUser.email,
-        role,
-        permissions,
-        invitedBy: req.user.id,
-        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
-      };
-
-      const invitation = await storage.createStaffInvitation(invitationData);
-      
-      // Get team and inviter details for notification
-      const team = await storage.getTeam(req.params.teamId);
-      const inviter = await storage.getUser(req.user.id);
-      
-      // Send real-time notification via WebSocket
-      const connections = userConnections.get(userId);
-      if (connections && connections.size > 0) {
-        const notificationMessage = {
-          type: 'team-invitation',
-          data: {
-            invitationId: invitation.id,
-            teamId: req.params.teamId,
-            teamName: team?.name || 'Unknown Team',
-            role: role,
-            inviterName: inviter ? `${inviter.firstName} ${inviter.lastName}` : 'Unknown',
-            expiresAt: invitationData.expiresAt,
-          }
-        };
-        
-        connections.forEach(ws => {
-          if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify(notificationMessage));
-          }
-        });
-        
-        console.log(`Real-time invitation sent to user ${userId} for team ${team?.name}`);
-      }
-      
-      res.json({ 
-        message: "Invitation sent successfully", 
-        invitation: {
-          id: invitation.id,
-          email: invitation.email,
-          role: invitation.role,
-          status: invitation.status
-        },
-        sentViaRealTime: !!(connections && connections.size > 0)
-      });
-    } catch (error) {
-      console.error("Error sending user invitation:", error);
-      res.status(500).json({ message: "Failed to send invitation" });
-    }
-  });
-
-  // Team Staff routes (existing email-based system)
+  // Team Staff routes
   app.post('/api/teams/:teamId/staff', isAuthenticated, async (req: any, res) => {
     try {
       const { email, role = "staff", permissions = "read" } = req.body;
@@ -807,13 +704,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           permissions,
         };
         const newStaff = await storage.addStaffToTeam(staffData);
-        
-        // Broadcast staff update to team members
-        broadcastToTeam(req.params.teamId, {
-          type: 'staff-updated',
-          teamId: req.params.teamId
-        });
-        
         return res.json(newStaff);
       }
 
@@ -895,52 +785,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error removing staff:", error);
       res.status(500).json({ message: "Failed to remove staff member" });
-    }
-  });
-
-  // Get pending invitations for current user
-  app.get('/api/user/invitations', isAuthenticated, async (req: any, res) => {
-    try {
-      const user = await storage.getUser(req.user.id);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      
-      const invitations = await storage.getPendingInvitationsForEmail(user.email);
-      const invitationsWithTeamDetails = await Promise.all(
-        invitations.map(async (invitation) => {
-          const team = await storage.getTeam(invitation.teamId);
-          const inviter = await storage.getUser(invitation.invitedBy);
-          return {
-            ...invitation,
-            teamName: team?.name || 'Unknown Team',
-            inviterName: inviter ? `${inviter.firstName} ${inviter.lastName}` : 'Unknown'
-          };
-        })
-      );
-      
-      res.json(invitationsWithTeamDetails);
-    } catch (error) {
-      console.error("Error fetching user invitations:", error);
-      res.status(500).json({ message: "Failed to fetch invitations" });
-    }
-  });
-
-  // Accept invitation route
-  app.post('/api/invitations/:invitationId/accept', isAuthenticated, async (req: any, res) => {
-    try {
-      const staffRecord = await storage.acceptStaffInvitation(req.params.invitationId, req.user.id);
-      
-      // Broadcast staff update to team members
-      broadcastToTeam(staffRecord.teamId, {
-        type: 'staff-updated',
-        teamId: staffRecord.teamId
-      });
-      
-      res.json({ message: "Invitation accepted successfully", staff: staffRecord });
-    } catch (error) {
-      console.error("Error accepting invitation:", error);
-      res.status(500).json({ message: "Failed to accept invitation" });
     }
   });
 
@@ -1381,19 +1225,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           console.log(`Client joined team: ${data.teamId}`);
         }
-        
-        if (data.type === 'join-user' && data.userId) {
-          // Add this connection to the user's connection set
-          if (!userConnections.has(data.userId)) {
-            userConnections.set(data.userId, new Set());
-          }
-          userConnections.get(data.userId)!.add(ws);
-          
-          // Store userId on the connection for cleanup
-          (ws as any).userId = data.userId;
-          
-          console.log(`Client joined user channel: ${data.userId}`);
-        }
       } catch (error) {
         console.error('Error processing WebSocket message:', error);
       }
@@ -1408,16 +1239,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           teamConnections.delete(teamId);
         }
       }
-      
-      // Clean up connection from user sets
-      const userId = (ws as any).userId;
-      if (userId && userConnections.has(userId)) {
-        userConnections.get(userId)!.delete(ws);
-        if (userConnections.get(userId)!.size === 0) {
-          userConnections.delete(userId);
-        }
-      }
-      
       console.log('WebSocket connection closed');
     });
     
