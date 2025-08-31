@@ -799,8 +799,18 @@ export default function Dashboard() {
                                 }
 
                                 // Determine current batter and pitcher names
-                                let batterName = "Unknown Batter";
+                                let batterName;
                                 let pitcherName;
+                                
+                                // Convert batter ID to actual name (similar to pitcher logic)
+                                if (isTeamBatting()) {
+                                  // For team batters, find the player name from the players list
+                                  const player = players?.find(p => p.id === currentBatter);
+                                  batterName = player?.playerName || currentBatter || "Unknown Batter";
+                                } else {
+                                  // For opponent batters, currentBatter is already the name
+                                  batterName = currentBatter || "Unknown Batter";
+                                }
                                 
                                 // Convert pitcher ID to actual name
                                 if (isTeamPitching()) {
@@ -827,9 +837,29 @@ export default function Dashboard() {
                                 const data = await response.json();
                                 console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
                                 
-                                // Force refresh game data and pitcher-specific queries
+                                // Force refresh game data and pitcher/batter-specific queries
                                 queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
                                 queryClient.invalidateQueries({ queryKey: ["/api/games", currentGame.id, "pitches"] });
+                                
+                                // Check if result indicates an out and advance batter
+                                const outResults = ["Ground Out", "Strikeout", "Fly Out", "Foul Out"];
+                                if (outResults.includes(selectedOutcome)) {
+                                  console.log("Out recorded, advancing to next batter");
+                                  // Simple advancement logic - in a real game this would be more complex
+                                  if (isTeamBatting()) {
+                                    // For team batters, cycle through players (simplified)
+                                    const currentIndex = players?.findIndex(p => p.id === teamBatter) || 0;
+                                    const nextIndex = (currentIndex + 1) % (players?.length || 1);
+                                    const nextBatter = players?.[nextIndex];
+                                    if (nextBatter) {
+                                      setTeamBatter(nextBatter.id!);
+                                    }
+                                  } else {
+                                    // For opponent batters, ask for next batter (simplified)
+                                    const batterNumber = parseInt(opponentBatter.replace(/\D/g, '')) || 1;
+                                    setOpponentBatter(`Opponent Batter ${batterNumber + 1}`);
+                                  }
+                                }
                                 
                               } catch (error) {
                                 console.error("Error logging pitch:", error);
