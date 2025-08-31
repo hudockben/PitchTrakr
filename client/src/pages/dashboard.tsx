@@ -979,17 +979,23 @@ export default function Dashboard() {
                                 queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
                                 queryClient.invalidateQueries({ queryKey: ["/api/games", currentGame.id, "pitches"] });
                                 
-                                // Check if server response indicates an out and advance batter
+                                // Check if server response indicates an out or hit that advances batter
                                 const serverResult = data?.autoResult;
                                 const outResults = ["strikeout", "groundout", "flyout", "lineout", "sac_fly", "doubleplay"];
                                 const manualOutResults = ["Ground Out", "Strikeout", "Fly Out", "Foul Out"];
+                                const hitResults = ["Single", "Double", "Triple", "Home Run"];
                                 
                                 const isOut = (serverResult && outResults.includes(serverResult.toLowerCase())) || 
                                              manualOutResults.includes(selectedOutcome);
+                                             
+                                const isHit = selectedOutcome.includes("Ball in Play - Single") || 
+                                             selectedOutcome.includes("Ball in Play - Double") || 
+                                             selectedOutcome.includes("Ball in Play - Triple") || 
+                                             selectedOutcome.includes("Ball in Play - Home Run");
                                 
-                                if (isOut) {
-                                  console.log("Out recorded, advancing to next batter");
-                                  // Reset count for new batter
+                                if (isOut || isHit) {
+                                  console.log(isOut ? "Out recorded, advancing to next batter" : "Hit recorded, advancing to next batter");
+                                  // Reset count for new batter (already done above for hits, but ensuring it's reset for outs too)
                                   setBalls(0);
                                   setStrikes(0);
                                   
