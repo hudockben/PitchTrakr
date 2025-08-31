@@ -54,6 +54,7 @@ export default function Dashboard() {
   const [currentBatter, setCurrentBatter] = useState("");
   const [teamBatter, setTeamBatter] = useState(""); // Team's batter
   const [opponentBatter, setOpponentBatter] = useState(""); // Opponent's batter
+  const [isEditingOpponentBatter, setIsEditingOpponentBatter] = useState(false); // Track if user is editing
   
   // Query client for cache invalidation
   const queryClient = useQueryClient();
@@ -186,12 +187,12 @@ export default function Dashboard() {
     }
   }, [players, teamBatter, liveGames]);
 
-  // Auto-select opponent batter if not set
+  // Auto-select opponent batter if not set (only when not actively editing)
   useEffect(() => {
-    if (liveGames && liveGames.length > 0 && !opponentBatter) {
+    if (liveGames && liveGames.length > 0 && !opponentBatter && !isEditingOpponentBatter) {
       setOpponentBatter("Opponent Batter");
     }
-  }, [liveGames, opponentBatter]);
+  }, [liveGames, opponentBatter, isEditingOpponentBatter]);
 
   // Automatically switch batter based on which team is batting
   useEffect(() => {
@@ -1006,6 +1007,8 @@ export default function Dashboard() {
                           <Input
                             value={opponentBatter}
                             onChange={(e) => setOpponentBatter(e.target.value)}
+                            onFocus={() => setIsEditingOpponentBatter(true)}
+                            onBlur={() => setIsEditingOpponentBatter(false)}
                             placeholder="Enter opponent batter name"
                             className="text-sm"
                             data-testid="input-opponent-batter"
