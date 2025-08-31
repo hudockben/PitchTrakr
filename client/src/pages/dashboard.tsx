@@ -991,7 +991,8 @@ export default function Dashboard() {
                                 const isHit = selectedOutcome.includes("Ball in Play - Single") || 
                                              selectedOutcome.includes("Ball in Play - Double") || 
                                              selectedOutcome.includes("Ball in Play - Triple") || 
-                                             selectedOutcome.includes("Ball in Play - Home Run");
+                                             selectedOutcome.includes("Ball in Play - Home Run") ||
+                                             (serverResult && ["single", "double", "triple", "homerun"].includes(serverResult.toLowerCase()));
                                 
                                 if (isOut || isHit) {
                                   console.log(isOut ? "Out recorded, advancing to next batter" : "Hit recorded, advancing to next batter");
