@@ -160,7 +160,7 @@ export default function Dashboard() {
   // Auto-select opponent pitcher if not set
   useEffect(() => {
     if (liveGames && liveGames.length > 0 && !opponentPitcher) {
-      setOpponentPitcher("Opponent Pitcher");
+      setOpponentPitcher("Rodon");
     }
   }, [liveGames, opponentPitcher]);
 
@@ -190,7 +190,7 @@ export default function Dashboard() {
   // Auto-select opponent batter if not set (only when not actively editing)
   useEffect(() => {
     if (liveGames && liveGames.length > 0 && !opponentBatter && !isEditingOpponentBatter) {
-      setOpponentBatter("Opponent Batter");
+      setOpponentBatter("Rodriguez");
     }
   }, [liveGames, opponentBatter, isEditingOpponentBatter]);
 
@@ -273,7 +273,6 @@ export default function Dashboard() {
     
     // Use pitcher-specific data from database if available, otherwise fall back to local
     if (pitcherPitchData && Array.isArray(pitcherPitchData) && pitcherPitchData.length > 0) {
-      console.log(`Zone ${zone}: Pitcher data (${currentPitcher}):`, pitcherPitchData.length, 'pitches');
       const pitcherHeat = pitcherPitchData.filter(pitch => 
         parseInt(pitch.location) === flippedZone
       ).length;
@@ -284,7 +283,6 @@ export default function Dashboard() {
       if (pitcherHeat >= 3) return "bg-red-300";
       return "bg-green-50";
     } else {
-      console.log(`Zone ${zone}: No pitcher data, using local fallback for ${currentPitcher}`);
       // Fall back to local heatmap data for immediate feedback
       const heat = heatMap[flippedZone] || 0;
       if (heat === 0) return "bg-green-50";
@@ -295,8 +293,6 @@ export default function Dashboard() {
     }
   };
 
-  // Debug: Log current pitcher state
-  console.log('Current Pitcher:', currentPitcher, 'Team Pitching:', isTeamPitching(), 'Pitcher Data Length:', pitcherPitchData?.length || 0);
 
   // Analytics calculations - use pitcher-specific data when available
   const analyticsPitches = pitcherPitchData && pitcherPitchData.length > 0 ? pitcherPitchData : pitchLog;
@@ -1046,18 +1042,32 @@ export default function Dashboard() {
                           </Select>
                         )
                       ) : (
-                        // Opponent batter input
-                        <div>
-                          <Input
-                            value={opponentBatter}
-                            onChange={(e) => setOpponentBatter(e.target.value)}
-                            onFocus={() => setIsEditingOpponentBatter(true)}
-                            onBlur={() => setIsEditingOpponentBatter(false)}
-                            placeholder="Enter opponent batter name"
-                            className="text-sm"
-                            data-testid="input-opponent-batter"
-                          />
-                        </div>
+                        // Opponent batter selection
+                        <Select value={opponentBatter} onValueChange={(value) => {
+                          setOpponentBatter(value);
+                          setIsEditingOpponentBatter(false);
+                        }}>
+                          <SelectTrigger className="text-sm" data-testid="select-opponent-batter">
+                            <SelectValue placeholder="Select opponent batter" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Rodriguez">Rodriguez</SelectItem>
+                            <SelectItem value="Johnson">Johnson</SelectItem>
+                            <SelectItem value="Williams">Williams</SelectItem>
+                            <SelectItem value="Brown">Brown</SelectItem>
+                            <SelectItem value="Davis">Davis</SelectItem>
+                            <SelectItem value="Miller">Miller</SelectItem>
+                            <SelectItem value="Wilson">Wilson</SelectItem>
+                            <SelectItem value="Moore">Moore</SelectItem>
+                            <SelectItem value="Taylor">Taylor</SelectItem>
+                            <SelectItem value="Anderson">Anderson</SelectItem>
+                            <SelectItem value="Thomas">Thomas</SelectItem>
+                            <SelectItem value="Jackson">Jackson</SelectItem>
+                            <SelectItem value="White">White</SelectItem>
+                            <SelectItem value="Harris">Harris</SelectItem>
+                            <SelectItem value="Martin">Martin</SelectItem>
+                          </SelectContent>
+                        </Select>
                       )}
                       
                       {currentBatter && (
@@ -1206,16 +1216,29 @@ export default function Dashboard() {
                           </Select>
                         )
                       ) : (
-                        // Opponent pitcher input
-                        <div>
-                          <Input
-                            value={opponentPitcher}
-                            onChange={(e) => setOpponentPitcher(e.target.value)}
-                            placeholder="Enter opponent pitcher name"
-                            className="text-sm"
-                            data-testid="input-opponent-pitcher"
-                          />
-                        </div>
+                        // Opponent pitcher selection
+                        <Select value={opponentPitcher} onValueChange={setOpponentPitcher}>
+                          <SelectTrigger className="text-sm" data-testid="select-opponent-pitcher">
+                            <SelectValue placeholder="Select opponent pitcher" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Rodon">Rodon</SelectItem>
+                            <SelectItem value="Verlander">Verlander</SelectItem>
+                            <SelectItem value="Cole">Cole</SelectItem>
+                            <SelectItem value="Scherzer">Scherzer</SelectItem>
+                            <SelectItem value="DeGrom">DeGrom</SelectItem>
+                            <SelectItem value="Burnes">Burnes</SelectItem>
+                            <SelectItem value="Wheeler">Wheeler</SelectItem>
+                            <SelectItem value="Nola">Nola</SelectItem>
+                            <SelectItem value="Valdez">Valdez</SelectItem>
+                            <SelectItem value="Manoah">Manoah</SelectItem>
+                            <SelectItem value="Giolito">Giolito</SelectItem>
+                            <SelectItem value="Cease">Cease</SelectItem>
+                            <SelectItem value="Ray">Ray</SelectItem>
+                            <SelectItem value="Strider">Strider</SelectItem>
+                            <SelectItem value="Woodruff">Woodruff</SelectItem>
+                          </SelectContent>
+                        </Select>
                       )}
                       
                       {currentPitcher && (
