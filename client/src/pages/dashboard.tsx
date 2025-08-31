@@ -273,6 +273,7 @@ export default function Dashboard() {
     
     // Use pitcher-specific data from database if available, otherwise fall back to local
     if (pitcherPitchData && Array.isArray(pitcherPitchData) && pitcherPitchData.length > 0) {
+      console.log(`Zone ${zone}: Pitcher data (${currentPitcher}):`, pitcherPitchData.length, 'pitches');
       const pitcherHeat = pitcherPitchData.filter(pitch => 
         parseInt(pitch.location) === flippedZone
       ).length;
@@ -283,6 +284,7 @@ export default function Dashboard() {
       if (pitcherHeat >= 3) return "bg-red-300";
       return "bg-green-50";
     } else {
+      console.log(`Zone ${zone}: No pitcher data, using local fallback for ${currentPitcher}`);
       // Fall back to local heatmap data for immediate feedback
       const heat = heatMap[flippedZone] || 0;
       if (heat === 0) return "bg-green-50";
@@ -292,6 +294,9 @@ export default function Dashboard() {
       return "bg-green-50";
     }
   };
+
+  // Debug: Log current pitcher state
+  console.log('Current Pitcher:', currentPitcher, 'Team Pitching:', isTeamPitching(), 'Pitcher Data Length:', pitcherPitchData?.length || 0);
 
   // Analytics calculations - use pitcher-specific data when available
   const analyticsPitches = pitcherPitchData && pitcherPitchData.length > 0 ? pitcherPitchData : pitchLog;
