@@ -34,7 +34,7 @@ export async function sendStaffInvitationEmail(params: InvitationEmailParams): P
         <div style="padding: 20px; background: #f8fafc; border-radius: 10px; margin-bottom: 30px;">
           <h2 style="color: #1e40af; margin-top: 0;">Team Invitation for ${teamName}</h2>
           <p style="font-size: 16px; line-height: 1.6; color: #374151;">
-            ${inviterName ? `${inviterName} has` : 'You have been'} invited you to join <strong>${teamName}</strong> as a <strong>${role.replace('_', ' ').toUpperCase()}</strong> member on the PitchTrak platform.
+            ${inviterName ? `${inviterName} has invited` : 'You have been invited to'} you to join <strong>${teamName}</strong> as a <strong>${role.replace('_', ' ').toUpperCase()}</strong> member on the PitchTrak platform.
           </p>
           
           <div style="background: #e0f2fe; padding: 15px; border-radius: 8px; border-left: 4px solid #0369a1; margin: 20px 0;">
@@ -83,7 +83,7 @@ export async function sendStaffInvitationEmail(params: InvitationEmailParams): P
     const textContent = `
 You're invited to join ${teamName}!
 
-${inviterName ? `${inviterName} has` : 'You have been'} invited you to join ${teamName} as a ${role.replace('_', ' ').toUpperCase()} member.
+${inviterName ? `${inviterName} has invited` : 'You have been invited to'} you to join ${teamName} as a ${role.replace('_', ' ').toUpperCase()} member.
 
 What's Next:
 1. Visit: https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}

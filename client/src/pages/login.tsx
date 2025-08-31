@@ -68,6 +68,13 @@ export default function Login() {
     }
   }, [urlResetToken]);
 
+  // Automatically switch to register tab if invite token is present
+  useEffect(() => {
+    if (inviteToken) {
+      setActiveTab("register");
+    }
+  }, [inviteToken]);
+
   const loginForm = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
