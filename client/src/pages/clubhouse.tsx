@@ -719,14 +719,14 @@ export default function Clubhouse() {
   const selectedPlayer = selectedPlayerId ? players?.find(p => p.id === selectedPlayerId) : null;
 
   return (
-    <>
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      <div className="flex">
-        <Sidebar />
-        <main className="flex-1 overflow-auto">
-          <div className="p-6 max-w-7xl mx-auto">
-            <div className="flex justify-between items-center mb-8">
+    <div>
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="flex">
+          <Sidebar />
+          <main className="flex-1 overflow-auto">
+            <div className="p-6 max-w-7xl mx-auto">
+              <div className="flex justify-between items-center mb-8">
               <div>
                 <h1 className="text-3xl font-bold text-gray-900 mb-2">
                   <i className="fas fa-home mr-3 text-baseball-green-600"></i>
@@ -1653,10 +1653,13 @@ export default function Clubhouse() {
                 )}
               </div>
             )}
+            </div>
+          </main>
+        </div>
+      </div>
 
-
-            {/* All Edit Dialogs */}
-            <Dialog open={isEditStaffDialogOpen} onOpenChange={setIsEditStaffDialogOpen}>
+      {/* All Edit Dialogs */}
+      <Dialog open={isEditStaffDialogOpen} onOpenChange={setIsEditStaffDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Staff Member</DialogTitle>
@@ -1790,11 +1793,8 @@ export default function Clubhouse() {
               </div>
             </form>
           </Form>
-            </DialogContent>
-            </Dialog>
-          </div>
-        </main>
-      </div>
-    </>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
