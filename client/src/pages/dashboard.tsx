@@ -934,6 +934,50 @@ export default function Dashboard() {
                                 const data = await response.json();
                                 console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
                                 
+                                // Update count based on outcome
+                                if (selectedOutcome === "Ball") {
+                                  setBalls(prev => {
+                                    const newBalls = prev + 1;
+                                    if (newBalls >= 4) {
+                                      // Walk - advance batter and reset count
+                                      setStrikes(0);
+                                      setTimeout(() => {
+                                        // Advance to next batter on walk
+                                        if (isTeamBatting()) {
+                                          const currentIndex = players?.findIndex(p => p.id === teamBatter) || 0;
+                                          const nextIndex = (currentIndex + 1) % (players?.length || 1);
+                                          const nextBatter = players?.[nextIndex];
+                                          if (nextBatter) {
+                                            setTeamBatter(nextBatter.id!);
+                                          }
+                                        } else {
+                                          const batterNumber = parseInt(opponentBatter.replace(/\D/g, '')) || 1;
+                                          setOpponentBatter(`Opponent Batter ${batterNumber + 1}`);
+                                        }
+                                      }, 500); // Small delay to show the 4-ball count briefly
+                                      return 0;
+                                    }
+                                    return newBalls;
+                                  });
+                                } else if (selectedOutcome === "Called Strike" || selectedOutcome === "Swing & Miss") {
+                                  setStrikes(prev => {
+                                    const newStrikes = prev + 1;
+                                    if (newStrikes >= 3) {
+                                      // Strikeout - reset count
+                                      setBalls(0);
+                                      return 0;
+                                    }
+                                    return newStrikes;
+                                  });
+                                } else if (selectedOutcome === "Foul") {
+                                  // Foul only adds a strike if less than 2 strikes
+                                  setStrikes(prev => prev < 2 ? prev + 1 : prev);
+                                } else if (selectedOutcome.includes("Ball in Play") || selectedOutcome.includes("Out")) {
+                                  // Ball in play or any out - reset count
+                                  setBalls(0);
+                                  setStrikes(0);
+                                }
+                                
                                 // Force refresh game data and pitcher/batter-specific queries
                                 queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
                                 queryClient.invalidateQueries({ queryKey: ["/api/games", currentGame.id, "pitches"] });
@@ -948,6 +992,10 @@ export default function Dashboard() {
                                 
                                 if (isOut) {
                                   console.log("Out recorded, advancing to next batter");
+                                  // Reset count for new batter
+                                  setBalls(0);
+                                  setStrikes(0);
+                                  
                                   // Simple advancement logic - in a real game this would be more complex
                                   if (isTeamBatting()) {
                                     // For team batters, cycle through players (simplified)
