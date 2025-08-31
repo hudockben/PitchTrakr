@@ -841,9 +841,15 @@ export default function Dashboard() {
                                 queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
                                 queryClient.invalidateQueries({ queryKey: ["/api/games", currentGame.id, "pitches"] });
                                 
-                                // Check if result indicates an out and advance batter
-                                const outResults = ["Ground Out", "Strikeout", "Fly Out", "Foul Out"];
-                                if (outResults.includes(selectedOutcome)) {
+                                // Check if server response indicates an out and advance batter
+                                const serverResult = data?.autoResult;
+                                const outResults = ["strikeout", "groundout", "flyout", "lineout", "sac_fly", "doubleplay"];
+                                const manualOutResults = ["Ground Out", "Strikeout", "Fly Out", "Foul Out"];
+                                
+                                const isOut = (serverResult && outResults.includes(serverResult.toLowerCase())) || 
+                                             manualOutResults.includes(selectedOutcome);
+                                
+                                if (isOut) {
                                   console.log("Out recorded, advancing to next batter");
                                   // Simple advancement logic - in a real game this would be more complex
                                   if (isTeamBatting()) {
