@@ -727,14 +727,14 @@ export default function Clubhouse() {
           <main className="flex-1 overflow-auto">
             <div className="p-6 max-w-7xl mx-auto">
               <div className="flex justify-between items-center mb-8">
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                  <i className="fas fa-home mr-3 text-baseball-green-600"></i>
-                  Clubhouse
-                </h1>
-                <p className="text-gray-600">Manage your teams and roster</p>
+                <div>
+                  <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                    <i className="fas fa-home mr-3 text-baseball-green-600"></i>
+                    Clubhouse
+                  </h1>
+                  <p className="text-gray-600">Manage your teams and roster</p>
+                </div>
               </div>
-            </div>
 
             {/* Team Statistics Section */}
             {selectedTeam && teamStats && (
