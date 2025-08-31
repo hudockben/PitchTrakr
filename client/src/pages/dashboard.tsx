@@ -930,6 +930,7 @@ export default function Dashboard() {
 
                                 const data = await response.json();
                                 console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
+                                console.log("FULL RESPONSE DATA:", data);
                                 
                                 // Update count based on outcome
                                 if (selectedOutcome === "Ball") {
