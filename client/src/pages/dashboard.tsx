@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import type { Game, TeamPlayer } from "@shared/schema";
 
 export default function Dashboard() {
@@ -55,6 +56,13 @@ export default function Dashboard() {
   const [teamBatter, setTeamBatter] = useState(""); // Team's batter
   const [opponentBatter, setOpponentBatter] = useState(""); // Opponent's batter
   const [isEditingOpponentBatter, setIsEditingOpponentBatter] = useState(false); // Track if user is editing
+  
+  // State for adding new players
+  const [isAddingTeamPlayer, setIsAddingTeamPlayer] = useState(false);
+  const [isAddingOpponentPlayer, setIsAddingOpponentPlayer] = useState(false);
+  const [newPlayerName, setNewPlayerName] = useState("");
+  const [newPlayerPosition, setNewPlayerPosition] = useState("");
+  const [addPlayerType, setAddPlayerType] = useState<"pitcher" | "batter">("pitcher"); // Track what type of player we're adding
   
   // Query client for cache invalidation
   const queryClient = useQueryClient();
@@ -213,6 +221,70 @@ export default function Dashboard() {
       setStrikes(0);
     }
   }, [currentGame?.inning, currentGame?.halfInning]);
+
+  // Function to handle adding new team player
+  const handleAddTeamPlayer = async () => {
+    if (!newPlayerName.trim() || !selectedTeam?.id) return;
+    
+    try {
+      const playerData = {
+        playerName: newPlayerName.trim(),
+        position: newPlayerPosition.trim() || "Unknown",
+      };
+      
+      const newPlayer = await apiRequest("POST", `/api/teams/${selectedTeam.id}/players`, playerData);
+      
+      // Invalidate the players query to refetch the updated list
+      queryClient.invalidateQueries({
+        queryKey: ["/api/teams", selectedTeam.id, "players"],
+      });
+      
+      // Set the new player as the current selection
+      if (addPlayerType === "pitcher") {
+        setTeamPitcher(newPlayer.id);
+      } else {
+        setTeamBatter(newPlayer.id);
+      }
+      
+      // Reset form
+      setIsAddingTeamPlayer(false);
+      setNewPlayerName("");
+      setNewPlayerPosition("");
+      
+      toast({
+        title: "Player Added",
+        description: `${newPlayerName} has been added to your team.`,
+      });
+    } catch (error) {
+      console.error("Error adding player:", error);
+      toast({
+        title: "Error",
+        description: "Failed to add player to team.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Function to handle adding new opponent player
+  const handleAddOpponentPlayer = () => {
+    if (!newPlayerName.trim()) return;
+    
+    // For opponents, we just set the name directly
+    if (addPlayerType === "pitcher") {
+      setOpponentPitcher(newPlayerName.trim());
+    } else {
+      setOpponentBatter(newPlayerName.trim());
+    }
+    
+    // Reset form
+    setIsAddingOpponentPlayer(false);
+    setNewPlayerName("");
+    
+    toast({
+      title: "Opponent Added",
+      description: `${newPlayerName} has been added as an opponent ${addPlayerType}.`,
+    });
+  };
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -1028,7 +1100,16 @@ export default function Dashboard() {
                       {isTeamBatting() ? (
                         // Team batter selection
                         players && players.length > 0 && (
-                          <Select value={teamBatter} onValueChange={setTeamBatter}>
+                          <Select value={teamBatter} onValueChange={(value) => {
+                            if (value === "add-new-batter") {
+                              setAddPlayerType("batter");
+                              setIsAddingTeamPlayer(true);
+                              setNewPlayerName("");
+                              setNewPlayerPosition("");
+                            } else {
+                              setTeamBatter(value);
+                            }
+                          }}>
                             <SelectTrigger className="text-sm" data-testid="select-team-batter">
                               <SelectValue placeholder="Select team batter" />
                             </SelectTrigger>
@@ -1038,14 +1119,23 @@ export default function Dashboard() {
                                   {player.playerName} ({player.position || "N/A"})
                                 </SelectItem>
                               ))}
+                              <SelectItem value="add-new-batter" className="text-blue-600 font-medium">
+                                <i className="fas fa-plus mr-2"></i>Add Player
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                         )
                       ) : (
                         // Opponent batter selection
                         <Select value={opponentBatter} onValueChange={(value) => {
-                          setOpponentBatter(value);
-                          setIsEditingOpponentBatter(false);
+                          if (value === "add-new-opponent-batter") {
+                            setAddPlayerType("batter");
+                            setIsAddingOpponentPlayer(true);
+                            setNewPlayerName("");
+                          } else {
+                            setOpponentBatter(value);
+                            setIsEditingOpponentBatter(false);
+                          }
                         }}>
                           <SelectTrigger className="text-sm" data-testid="select-opponent-batter">
                             <SelectValue placeholder="Select opponent batter" />
@@ -1066,6 +1156,9 @@ export default function Dashboard() {
                             <SelectItem value="White">White</SelectItem>
                             <SelectItem value="Harris">Harris</SelectItem>
                             <SelectItem value="Martin">Martin</SelectItem>
+                            <SelectItem value="add-new-opponent-batter" className="text-blue-600 font-medium">
+                              <i className="fas fa-plus mr-2"></i>Add Player
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       )}
@@ -1202,7 +1295,16 @@ export default function Dashboard() {
                       {isTeamPitching() ? (
                         // Team pitcher selection
                         players && players.length > 0 && (
-                          <Select value={teamPitcher} onValueChange={setTeamPitcher}>
+                          <Select value={teamPitcher} onValueChange={(value) => {
+                            if (value === "add-new-pitcher") {
+                              setAddPlayerType("pitcher");
+                              setIsAddingTeamPlayer(true);
+                              setNewPlayerName("");
+                              setNewPlayerPosition("");
+                            } else {
+                              setTeamPitcher(value);
+                            }
+                          }}>
                             <SelectTrigger className="text-sm" data-testid="select-team-pitcher">
                               <SelectValue placeholder="Select team pitcher" />
                             </SelectTrigger>
@@ -1212,12 +1314,23 @@ export default function Dashboard() {
                                   {player.playerName} ({player.position || "N/A"})
                                 </SelectItem>
                               ))}
+                              <SelectItem value="add-new-pitcher" className="text-blue-600 font-medium">
+                                <i className="fas fa-plus mr-2"></i>Add Player
+                              </SelectItem>
                             </SelectContent>
                           </Select>
                         )
                       ) : (
                         // Opponent pitcher selection
-                        <Select value={opponentPitcher} onValueChange={setOpponentPitcher}>
+                        <Select value={opponentPitcher} onValueChange={(value) => {
+                          if (value === "add-new-opponent-pitcher") {
+                            setAddPlayerType("pitcher");
+                            setIsAddingOpponentPlayer(true);
+                            setNewPlayerName("");
+                          } else {
+                            setOpponentPitcher(value);
+                          }
+                        }}>
                           <SelectTrigger className="text-sm" data-testid="select-opponent-pitcher">
                             <SelectValue placeholder="Select opponent pitcher" />
                           </SelectTrigger>
@@ -1237,6 +1350,9 @@ export default function Dashboard() {
                             <SelectItem value="Ray">Ray</SelectItem>
                             <SelectItem value="Strider">Strider</SelectItem>
                             <SelectItem value="Woodruff">Woodruff</SelectItem>
+                            <SelectItem value="add-new-opponent-pitcher" className="text-blue-600 font-medium">
+                              <i className="fas fa-plus mr-2"></i>Add Player
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       )}
@@ -1259,6 +1375,95 @@ export default function Dashboard() {
           </div>
         </main>
       </div>
+
+      {/* Add Team Player Dialog */}
+      <Dialog open={isAddingTeamPlayer} onOpenChange={setIsAddingTeamPlayer}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Team {addPlayerType === "pitcher" ? "Pitcher" : "Batter"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="playerName">Player Name</Label>
+              <Input
+                id="playerName"
+                value={newPlayerName}
+                onChange={(e) => setNewPlayerName(e.target.value)}
+                placeholder="Enter player name"
+                data-testid="input-new-player-name"
+              />
+            </div>
+            <div>
+              <Label htmlFor="playerPosition">Position</Label>
+              <Input
+                id="playerPosition"
+                value={newPlayerPosition}
+                onChange={(e) => setNewPlayerPosition(e.target.value)}
+                placeholder="Enter position (e.g., P, 1B, CF)"
+                data-testid="input-new-player-position"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsAddingTeamPlayer(false);
+                setNewPlayerName("");
+                setNewPlayerPosition("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddTeamPlayer}
+              disabled={!newPlayerName.trim()}
+              data-testid="button-save-team-player"
+            >
+              Add Player
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Opponent Player Dialog */}
+      <Dialog open={isAddingOpponentPlayer} onOpenChange={setIsAddingOpponentPlayer}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Opponent {addPlayerType === "pitcher" ? "Pitcher" : "Batter"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="opponentName">Player Name</Label>
+              <Input
+                id="opponentName"
+                value={newPlayerName}
+                onChange={(e) => setNewPlayerName(e.target.value)}
+                placeholder="Enter opponent player name"
+                data-testid="input-new-opponent-name"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsAddingOpponentPlayer(false);
+                setNewPlayerName("");
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddOpponentPlayer}
+              disabled={!newPlayerName.trim()}
+              data-testid="button-save-opponent-player"
+            >
+              Add Player
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
