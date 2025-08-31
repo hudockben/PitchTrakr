@@ -981,7 +981,9 @@ export default function Dashboard() {
                                 
                                 // Check if server response indicates an out or hit that advances batter
                                 const serverResult = data?.autoResult;
-                                console.log("DEBUG: serverResult =", serverResult, "selectedOutcome =", selectedOutcome);
+                                console.log("=== HIT DEBUG START ===");
+                                console.log("serverResult:", serverResult);
+                                console.log("selectedOutcome:", selectedOutcome);
                                 
                                 const outResults = ["strikeout", "groundout", "flyout", "lineout", "sac_fly", "doubleplay"];
                                 const manualOutResults = ["Ground Out", "Strikeout", "Fly Out", "Foul Out"];
@@ -996,7 +998,8 @@ export default function Dashboard() {
                                              selectedOutcome.includes("Ball in Play - Home Run") ||
                                              (serverResult && ["single", "double", "triple", "homerun"].includes(serverResult.toLowerCase()));
                                 
-                                console.log("DEBUG: isOut =", isOut, "isHit =", isHit);
+                                console.log("isOut:", isOut, "isHit:", isHit);
+                                console.log("=== HIT DEBUG END ===");
                                 
                                 if (isOut || isHit) {
                                   console.log(isOut ? "Out recorded, advancing to next batter" : "Hit recorded, advancing to next batter");
