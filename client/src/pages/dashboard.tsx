@@ -380,12 +380,9 @@ export default function Dashboard() {
   };
 
 
-  // Create combined opponent lists (predefined + custom)
-  const defaultOpponentPitchers = ["Rodon", "Verlander", "Cole", "Scherzer", "DeGrom", "Burnes", "Wheeler", "Nola", "Valdez", "Manoah", "Giolito", "Cease", "Ray", "Strider", "Woodruff"];
-  const allOpponentPitchers = [...defaultOpponentPitchers, ...customOpponentPitchers.filter(name => !defaultOpponentPitchers.includes(name))];
-  
-  const defaultOpponentBatters = ["Rodriguez", "Johnson", "Williams", "Brown", "Davis", "Miller", "Wilson", "Moore", "Taylor", "Anderson", "Thomas", "Jackson", "White", "Harris", "Martin"];
-  const allOpponentBatters = [...defaultOpponentBatters, ...customOpponentBatters.filter(name => !defaultOpponentBatters.includes(name))];
+  // Create combined opponent lists (only custom players, no predefined names)
+  const allOpponentPitchers = [...customOpponentPitchers];
+  const allOpponentBatters = [...customOpponentBatters];
 
   // Analytics calculations - use pitcher-specific data when available
   const analyticsPitches = pitcherPitchData && pitcherPitchData.length > 0 ? pitcherPitchData : pitchLog;
