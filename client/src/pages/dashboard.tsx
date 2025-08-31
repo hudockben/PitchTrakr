@@ -327,10 +327,13 @@ export default function Dashboard() {
   }).length;
   const firstPitchStrikePercentage = firstPitches.length > 0 ? Math.round((firstPitchStrikes / firstPitches.length) * 100) : 0;
 
-  // Pitch mix calculations
+  // Pitch mix calculations - use pitcher-specific data
   const pitchTypes = ["Fastball", "Curveball", "Slider", "Changeup", "Other"];
   const pitchMix = pitchTypes.map(type => {
-    const count = pitchLog.filter(p => p.pitchType === type).length;
+    const count = analyticsPitches.filter(p => {
+      const pitchType = p.pitchType || p.pitch_type;
+      return pitchType?.toLowerCase() === type.toLowerCase();
+    }).length;
     const percentage = totalPitches > 0 ? Math.round((count / totalPitches) * 100) : 0;
     return { type, count, percentage };
   });
