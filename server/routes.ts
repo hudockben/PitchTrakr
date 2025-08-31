@@ -8,6 +8,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { sendStaffInvitationEmail, sendPasswordResetEmail } from "./emailService";
+import { resolveShortUrl } from "./urlShortener";
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -71,6 +72,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   
   app.get('/healthz', (req, res) => {
     res.status(200).json({ status: 'ok', message: 'PitchTrak API is running' });
+  });
+
+  // Short URL redirect route (must be before auth middleware)
+  app.get('/s/:shortCode', async (req, res) => {
+    try {
+      const { shortCode } = req.params;
+      const originalUrl = await resolveShortUrl(shortCode);
+      
+      if (!originalUrl) {
+        return res.status(404).send('Short URL not found or expired');
+      }
+      
+      // Redirect to the original URL
+      res.redirect(302, originalUrl);
+    } catch (error) {
+      console.error('Error resolving short URL:', error);
+      res.status(500).send('Internal server error');
+    }
   });
 
   // Auth middleware

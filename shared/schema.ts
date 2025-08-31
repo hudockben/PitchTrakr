@@ -90,6 +90,14 @@ export const staffInvitations = pgTable("staff_invitations", {
   expiresAt: timestamp("expires_at").notNull(), // Invitations expire after 30 days
 });
 
+export const shortUrls = pgTable("short_urls", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  shortCode: varchar("short_code", { length: 8 }).notNull().unique(),
+  originalUrl: text("original_url").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  expiresAt: timestamp("expires_at"), // Optional expiration
+});
+
 export const games = pgTable("games", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   teamId: varchar("team_id").references(() => teams.id).notNull(),
@@ -364,6 +372,11 @@ export const insertPasswordResetTokenSchema = createInsertSchema(passwordResetTo
   usedAt: true 
 });
 
+export const insertShortUrlSchema = createInsertSchema(shortUrls).omit({ 
+  id: true,
+  createdAt: true 
+});
+
 // Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -389,3 +402,5 @@ export type PracticePitch = typeof practicePitches.$inferSelect;
 export type InsertPracticePitch = z.infer<typeof insertPracticePitchSchema>;
 export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
 export type InsertPasswordResetToken = z.infer<typeof insertPasswordResetTokenSchema>;
+export type ShortUrl = typeof shortUrls.$inferSelect;
+export type InsertShortUrl = z.infer<typeof insertShortUrlSchema>;

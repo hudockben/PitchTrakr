@@ -11,6 +11,7 @@ import {
   practiceAtBats,
   practicePitches,
   passwordResetTokens,
+  shortUrls,
   type User,
   type UpsertUser,
   type Team,
@@ -35,6 +36,8 @@ import {
   type InsertPracticePitch,
   type PasswordResetToken,
   type InsertPasswordResetToken,
+  type ShortUrl,
+  type InsertShortUrl,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, count, avg, sql } from "drizzle-orm";
@@ -123,6 +126,10 @@ export interface IStorage {
   createPasswordResetToken(data: InsertPasswordResetToken): Promise<PasswordResetToken>;
   getPasswordResetToken(token: string): Promise<PasswordResetToken | undefined>;
   markPasswordResetTokenAsUsed(tokenId: string): Promise<void>;
+
+  // URL shortener operations
+  createShortUrl(data: InsertShortUrl): Promise<ShortUrl>;
+  getShortUrl(shortCode: string): Promise<ShortUrl | undefined>;
   cleanExpiredPasswordResetTokens(): Promise<void>;
   updateUserPassword(userId: string, passwordHash: string): Promise<User>;
 }
@@ -1417,6 +1424,23 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, userId))
       .returning();
     return user;
+  }
+
+  // URL shortener operations
+  async createShortUrl(data: InsertShortUrl): Promise<ShortUrl> {
+    const [shortUrl] = await db
+      .insert(shortUrls)
+      .values(data)
+      .returning();
+    return shortUrl;
+  }
+
+  async getShortUrl(shortCode: string): Promise<ShortUrl | undefined> {
+    const [shortUrl] = await db
+      .select()
+      .from(shortUrls)
+      .where(eq(shortUrls.shortCode, shortCode));
+    return shortUrl;
   }
 }
 

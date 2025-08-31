@@ -1,4 +1,5 @@
 import Mailjet from 'node-mailjet';
+import { createShortUrl } from './urlShortener';
 
 if (!process.env.MAILJET_API_KEY || !process.env.MAILJET_SECRET_KEY) {
   throw new Error("MAILJET_API_KEY and MAILJET_SECRET_KEY environment variables must be set");
@@ -21,6 +22,10 @@ interface InvitationEmailParams {
 export async function sendStaffInvitationEmail(params: InvitationEmailParams): Promise<boolean> {
   try {
     const { to, teamName, role, inviterName, expiresAt, invitationId } = params;
+    
+    // Create short URL for the invitation
+    const originalUrl = `https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}`;
+    const shortUrl = await createShortUrl(originalUrl);
     
     const subject = `You're invited to join ${teamName} as ${role.replace('_', ' ')}`;
     
@@ -65,7 +70,7 @@ export async function sendStaffInvitationEmail(params: InvitationEmailParams): P
                 🔗 Your Secure Invitation Link:
               </p>
               <p style="margin: 10px 0 0 0;">
-                <a href="https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}" style="color: #1e40af; text-decoration: underline; font-size: 14px; word-break: break-all;">https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}</a>
+                <a href="${shortUrl}" style="color: #1e40af; text-decoration: underline; font-size: 14px; word-break: break-all;">${shortUrl}</a>
               </p>
               <p style="color: #6b7280; font-size: 12px; margin: 5px 0 0 0;">
                 (Copy and paste this link into your browser if needed)
@@ -94,7 +99,7 @@ You're invited to join ${teamName}!
 ${inviterName ? `${inviterName} has invited` : 'You have been invited to'} you to join ${teamName} as a ${role.replace('_', ' ').toUpperCase()} member.
 
 What's Next:
-1. Visit: https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}
+1. Visit: ${shortUrl}
 2. Create your account (any email address is fine)
 3. You'll automatically be added to ${teamName} upon registration
 
