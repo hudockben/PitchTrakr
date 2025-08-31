@@ -987,49 +987,7 @@ export default function Dashboard() {
                                 queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
                                 queryClient.invalidateQueries({ queryKey: ["/api/games", currentGame.id, "pitches"] });
                                 
-                                // Check if result advances batter (outs OR hits)
-                                const serverResult = data?.autoResult;
-                                const outResults = ["strikeout", "groundout", "flyout", "lineout", "sac_fly", "doubleplay"];
-                                const hitResults = ["single", "double", "triple", "homerun"];
-                                const manualOutResults = ["Ground Out", "Strikeout", "Fly Out", "Foul Out"];
-                                const manualHitResults = ["Ball in Play - Single", "Ball in Play - Double", "Ball in Play - Triple", "Ball in Play - Home Run"];
-                                
-                                const isOut = (serverResult && outResults.includes(serverResult.toLowerCase())) || 
-                                             manualOutResults.includes(selectedOutcome);
-                                             
-                                const isHit = (serverResult && hitResults.includes(serverResult.toLowerCase())) || 
-                                             manualHitResults.includes(selectedOutcome);
-                                
-                                if (isOut || isHit) {
-                                  const resultType = isOut ? "Out" : "Hit";
-                                  console.log(`${resultType} recorded, advancing to next batter`);
-                                  
-                                  // Reset count for new batter
-                                  setBalls(0);
-                                  setStrikes(0);
-                                  
-                                  // Simple advancement logic - in a real game this would be more complex
-                                  if (isTeamBatting()) {
-                                    // For team batters, cycle through players (simplified)
-                                    const currentIndex = players?.findIndex(p => p.id === teamBatter) || 0;
-                                    const nextIndex = (currentIndex + 1) % (players?.length || 1);
-                                    const nextBatter = players?.[nextIndex];
-                                    if (nextBatter) {
-                                      setTeamBatter(nextBatter.id!);
-                                    }
-                                  } else {
-                                    // For opponent batters, cycle through custom opponent batters
-                                    if (allOpponentBatters.length > 0) {
-                                      const currentIndex = allOpponentBatters.findIndex(name => name === opponentBatter) || 0;
-                                      const nextIndex = (currentIndex + 1) % allOpponentBatters.length;
-                                      setOpponentBatter(allOpponentBatters[nextIndex]);
-                                    } else {
-                                      // Fallback if no custom batters added yet
-                                      const batterNumber = parseInt(opponentBatter.replace(/\D/g, '')) || 1;
-                                      setOpponentBatter(`Opponent Batter ${batterNumber + 1}`);
-                                    }
-                                  }
-                                }
+                                // Note: Batter advancement is handled manually by coaches using the dropdown selectors
                                 
                               } catch (error) {
                                 console.error("Error logging pitch:", error);
