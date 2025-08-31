@@ -54,21 +54,23 @@ export async function sendStaffInvitationEmail(params: InvitationEmailParams): P
           </div>
           
           <div style="text-align: center; margin: 30px 0;">
-            <table cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto;">
-              <tr>
-                <td style="background-color: #1e40af; border-radius: 5px;">
-                  <a href="https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}" target="_blank" style="display: block; background-color: #1e40af; color: #ffffff; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; font-family: Arial, sans-serif; font-size: 16px; line-height: 1.2; text-align: center; border: none; mso-hide: none;">Join ${teamName} →</a>
-                </td>
-              </tr>
-            </table>
-          </div>
-          
-          <div style="text-align: center; margin: 20px 0;">
-            <p style="color: #374151; font-size: 14px;">
-              <strong>Secure Link:</strong> <br>
-              <a href="https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}" style="color: #1e40af; text-decoration: underline;">https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}</a><br>
-              <span style="color: #6b7280; font-size: 12px;">(Hosted securely on Replit's platform)</span>
-            </p>
+            <div style="background: #1e40af; color: white; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <p style="color: white; margin: 0; font-size: 18px; font-weight: bold;">
+                👆 Click the link below to join the team
+              </p>
+            </div>
+            
+            <div style="background: #f8fafc; padding: 20px; border-radius: 8px; border: 2px solid #1e40af;">
+              <p style="margin: 0; font-size: 16px; font-weight: bold; color: #1e40af;">
+                🔗 Your Secure Invitation Link:
+              </p>
+              <p style="margin: 10px 0 0 0;">
+                <a href="https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}" style="color: #1e40af; text-decoration: underline; font-size: 14px; word-break: break-all;">https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}</a>
+              </p>
+              <p style="color: #6b7280; font-size: 12px; margin: 5px 0 0 0;">
+                (Copy and paste this link into your browser if needed)
+              </p>
+            </div>
           </div>
           
           <div style="background: #fef3c7; padding: 15px; border-radius: 8px; margin-top: 20px;">
