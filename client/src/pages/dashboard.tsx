@@ -64,6 +64,10 @@ export default function Dashboard() {
   const [newPlayerPosition, setNewPlayerPosition] = useState("");
   const [addPlayerType, setAddPlayerType] = useState<"pitcher" | "batter">("pitcher"); // Track what type of player we're adding
   
+  // State for custom opponent players
+  const [customOpponentPitchers, setCustomOpponentPitchers] = useState<string[]>([]);
+  const [customOpponentBatters, setCustomOpponentBatters] = useState<string[]>([]);
+  
   // Query client for cache invalidation
   const queryClient = useQueryClient();
   
@@ -269,11 +273,21 @@ export default function Dashboard() {
   const handleAddOpponentPlayer = () => {
     if (!newPlayerName.trim()) return;
     
-    // For opponents, we just set the name directly
+    const playerName = newPlayerName.trim();
+    
+    // For opponents, we just set the name directly and add to custom lists
     if (addPlayerType === "pitcher") {
-      setOpponentPitcher(newPlayerName.trim());
+      setOpponentPitcher(playerName);
+      // Add to custom pitchers list if not already there
+      if (!customOpponentPitchers.includes(playerName)) {
+        setCustomOpponentPitchers(prev => [...prev, playerName]);
+      }
     } else {
-      setOpponentBatter(newPlayerName.trim());
+      setOpponentBatter(playerName);
+      // Add to custom batters list if not already there
+      if (!customOpponentBatters.includes(playerName)) {
+        setCustomOpponentBatters(prev => [...prev, playerName]);
+      }
     }
     
     // Reset form
@@ -282,7 +296,7 @@ export default function Dashboard() {
     
     toast({
       title: "Opponent Added",
-      description: `${newPlayerName} has been added as an opponent ${addPlayerType}.`,
+      description: `${playerName} has been added as an opponent ${addPlayerType}.`,
     });
   };
 
@@ -365,6 +379,13 @@ export default function Dashboard() {
     }
   };
 
+
+  // Create combined opponent lists (predefined + custom)
+  const defaultOpponentPitchers = ["Rodon", "Verlander", "Cole", "Scherzer", "DeGrom", "Burnes", "Wheeler", "Nola", "Valdez", "Manoah", "Giolito", "Cease", "Ray", "Strider", "Woodruff"];
+  const allOpponentPitchers = [...defaultOpponentPitchers, ...customOpponentPitchers.filter(name => !defaultOpponentPitchers.includes(name))];
+  
+  const defaultOpponentBatters = ["Rodriguez", "Johnson", "Williams", "Brown", "Davis", "Miller", "Wilson", "Moore", "Taylor", "Anderson", "Thomas", "Jackson", "White", "Harris", "Martin"];
+  const allOpponentBatters = [...defaultOpponentBatters, ...customOpponentBatters.filter(name => !defaultOpponentBatters.includes(name))];
 
   // Analytics calculations - use pitcher-specific data when available
   const analyticsPitches = pitcherPitchData && pitcherPitchData.length > 0 ? pitcherPitchData : pitchLog;
@@ -1141,21 +1162,14 @@ export default function Dashboard() {
                             <SelectValue placeholder="Select opponent batter" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="Rodriguez">Rodriguez</SelectItem>
-                            <SelectItem value="Johnson">Johnson</SelectItem>
-                            <SelectItem value="Williams">Williams</SelectItem>
-                            <SelectItem value="Brown">Brown</SelectItem>
-                            <SelectItem value="Davis">Davis</SelectItem>
-                            <SelectItem value="Miller">Miller</SelectItem>
-                            <SelectItem value="Wilson">Wilson</SelectItem>
-                            <SelectItem value="Moore">Moore</SelectItem>
-                            <SelectItem value="Taylor">Taylor</SelectItem>
-                            <SelectItem value="Anderson">Anderson</SelectItem>
-                            <SelectItem value="Thomas">Thomas</SelectItem>
-                            <SelectItem value="Jackson">Jackson</SelectItem>
-                            <SelectItem value="White">White</SelectItem>
-                            <SelectItem value="Harris">Harris</SelectItem>
-                            <SelectItem value="Martin">Martin</SelectItem>
+                            {allOpponentBatters.map((name) => (
+                              <SelectItem key={name} value={name}>
+                                {name}
+                                {customOpponentBatters.includes(name) && (
+                                  <span className="ml-2 text-xs text-blue-600">(Custom)</span>
+                                )}
+                              </SelectItem>
+                            ))}
                             <SelectItem value="add-new-opponent-batter" className="text-blue-600 font-medium">
                               <i className="fas fa-plus mr-2"></i>Add Player
                             </SelectItem>
@@ -1335,21 +1349,14 @@ export default function Dashboard() {
                             <SelectValue placeholder="Select opponent pitcher" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="Rodon">Rodon</SelectItem>
-                            <SelectItem value="Verlander">Verlander</SelectItem>
-                            <SelectItem value="Cole">Cole</SelectItem>
-                            <SelectItem value="Scherzer">Scherzer</SelectItem>
-                            <SelectItem value="DeGrom">DeGrom</SelectItem>
-                            <SelectItem value="Burnes">Burnes</SelectItem>
-                            <SelectItem value="Wheeler">Wheeler</SelectItem>
-                            <SelectItem value="Nola">Nola</SelectItem>
-                            <SelectItem value="Valdez">Valdez</SelectItem>
-                            <SelectItem value="Manoah">Manoah</SelectItem>
-                            <SelectItem value="Giolito">Giolito</SelectItem>
-                            <SelectItem value="Cease">Cease</SelectItem>
-                            <SelectItem value="Ray">Ray</SelectItem>
-                            <SelectItem value="Strider">Strider</SelectItem>
-                            <SelectItem value="Woodruff">Woodruff</SelectItem>
+                            {allOpponentPitchers.map((name) => (
+                              <SelectItem key={name} value={name}>
+                                {name}
+                                {customOpponentPitchers.includes(name) && (
+                                  <span className="ml-2 text-xs text-blue-600">(Custom)</span>
+                                )}
+                              </SelectItem>
+                            ))}
                             <SelectItem value="add-new-opponent-pitcher" className="text-blue-600 font-medium">
                               <i className="fas fa-plus mr-2"></i>Add Player
                             </SelectItem>
