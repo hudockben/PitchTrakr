@@ -54,7 +54,13 @@ export async function sendStaffInvitationEmail(params: InvitationEmailParams): P
           </div>
           
           <div style="text-align: center; margin: 30px 0;">
-            <a href="https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}" style="background: #1e40af; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Join ${teamName} →</a>
+            <table cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto;">
+              <tr>
+                <td style="background: #1e40af; border-radius: 5px; padding: 0;">
+                  <a href="https://${process.env.REPLIT_DEV_DOMAIN}?invite=${invitationId}" style="display: block; background: #1e40af; color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; font-family: Arial, sans-serif; font-size: 16px;">Join ${teamName} →</a>
+                </td>
+              </tr>
+            </table>
           </div>
           
           <div style="text-align: center; margin: 20px 0;">
