@@ -1168,14 +1168,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/games/:gameId/pitches', isAuthenticated, async (req, res) => {
     try {
       const pitches = await storage.getPitchesByGame(req.params.gameId);
+      let filteredPitches = pitches;
+      
       // Filter by pitcher if pitcher parameter is provided
       if (req.query.pitcher) {
         const pitcherName = decodeURIComponent(req.query.pitcher as string);
-        const filteredPitches = pitches.filter(pitch => pitch.atBat?.pitcherName === pitcherName);
-        res.json(filteredPitches);
-      } else {
-        res.json(pitches);
+        filteredPitches = filteredPitches.filter(pitch => pitch.atBat?.pitcherName === pitcherName);
       }
+      
+      // Filter by batter if batter parameter is provided
+      if (req.query.batter) {
+        const batterName = decodeURIComponent(req.query.batter as string);
+        filteredPitches = filteredPitches.filter(pitch => pitch.atBat?.batterName === batterName);
+      }
+      
+      res.json(filteredPitches);
     } catch (error) {
       console.error("Error fetching game pitches:", error);
       res.status(500).json({ message: "Failed to fetch game pitches" });

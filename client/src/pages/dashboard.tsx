@@ -50,6 +50,11 @@ export default function Dashboard() {
   const [teamPitcher, setTeamPitcher] = useState(""); // Team's pitcher
   const [opponentPitcher, setOpponentPitcher] = useState(""); // Opponent's pitcher
   
+  // State for batter selection
+  const [currentBatter, setCurrentBatter] = useState("");
+  const [teamBatter, setTeamBatter] = useState(""); // Team's batter
+  const [opponentBatter, setOpponentBatter] = useState(""); // Opponent's batter
+  
   // Query client for cache invalidation
   const queryClient = useQueryClient();
   
@@ -94,6 +99,28 @@ export default function Dashboard() {
     },
   });
 
+  // Get batter-specific pitch data from database
+  const { data: batterPitchData } = useQuery<any[]>({
+    queryKey: ["/api/games", currentGame?.id, "pitches", "by-batter", currentBatter],
+    enabled: !!currentGame?.id && !!currentBatter && currentBatter !== "No Batter",
+    retry: false,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      if (!currentGame?.id || !currentBatter || currentBatter === "No Batter") return [];
+      
+      // Get the actual batter name to send to server
+      const batterName = isTeamBatting() 
+        ? (players?.find(p => p.id === currentBatter)?.playerName || currentBatter)
+        : currentBatter;
+      
+      const response = await fetch(`/api/games/${currentGame.id}/pitches?batter=${encodeURIComponent(batterName)}`, {
+        credentials: "include",
+      });
+      if (!response.ok) return [];
+      return response.json();
+    },
+  });
+
   // Determine which team is currently pitching
   const isTeamPitching = () => {
     if (!currentGame) return true;
@@ -103,6 +130,18 @@ export default function Dashboard() {
       return currentGame.halfInning === "top"; // Home team pitches when away team bats (top)
     } else {
       return currentGame.halfInning === "bottom"; // Away team pitches when home team bats (bottom)
+    }
+  };
+
+  // Determine which team is currently batting (opposite of pitching)
+  const isTeamBatting = () => {
+    if (!currentGame) return false;
+    // Team bats when opponent pitches
+    // Home team bats in bottom, away team bats in top
+    if (isHomeTeam) {
+      return currentGame.halfInning === "bottom"; // Home team bats in bottom inning
+    } else {
+      return currentGame.halfInning === "top"; // Away team bats in top inning
     }
   };
 
@@ -135,6 +174,36 @@ export default function Dashboard() {
       }
     }
   }, [currentGame?.halfInning, teamPitcher, opponentPitcher, currentGame]);
+
+  // Auto-select first batter when players load and no batter is selected
+  useEffect(() => {
+    if (players && players.length > 0 && !teamBatter && liveGames && liveGames.length > 0) {
+      // Auto-select the first non-pitcher for convenience
+      const firstBatter = players.find(p => !p.position?.toLowerCase().includes('p')) || players[0];
+      if (firstBatter) {
+        setTeamBatter(firstBatter.id!);
+      }
+    }
+  }, [players, teamBatter, liveGames]);
+
+  // Auto-select opponent batter if not set
+  useEffect(() => {
+    if (liveGames && liveGames.length > 0 && !opponentBatter) {
+      setOpponentBatter("Opponent Batter");
+    }
+  }, [liveGames, opponentBatter]);
+
+  // Automatically switch batter based on which team is batting
+  useEffect(() => {
+    if (currentGame) {
+      const teamBatting = isTeamBatting();
+      if (teamBatting && teamBatter) {
+        setCurrentBatter(teamBatter);
+      } else if (!teamBatting && opponentBatter) {
+        setCurrentBatter(opponentBatter);
+      }
+    }
+  }, [currentGame?.halfInning, teamBatter, opponentBatter, currentGame]);
 
   // Reset count when inning changes
   useEffect(() => {
@@ -273,6 +342,92 @@ export default function Dashboard() {
     }).length;
     const percentage = firstPitches.length > 0 ? Math.round((count / firstPitches.length) * 100) : 0;
     return { type, count, percentage };
+  });
+
+  // BATTER ANALYTICS - Independent calculations for current batter
+  const batterAnalyticsPitches = batterPitchData && batterPitchData.length > 0 ? batterPitchData : [];
+  const batterTotalPitches = batterAnalyticsPitches.length;
+
+  // Batter contact rate - pitches that resulted in contact
+  const batterContactPitches = batterAnalyticsPitches.filter(p => 
+    p.umpireCall === "in_play" || 
+    p.umpireCall === "foul" ||
+    p.outcome === "Foul" ||
+    p.outcome?.startsWith("Ball in Play")
+  ).length;
+  const batterContactRate = batterTotalPitches > 0 ? Math.round((batterContactPitches / batterTotalPitches) * 100) : 0;
+
+  // Batter swing & miss rate
+  const batterSwingMisses = batterAnalyticsPitches.filter(p => 
+    p.umpireCall === "strike" || 
+    p.outcome === "Swing & Miss"
+  ).length;
+  const batterSwingMissRate = batterTotalPitches > 0 ? Math.round((batterSwingMisses / batterTotalPitches) * 100) : 0;
+
+  // Batter strike zone heatmap
+  const getBatterHeatColor = (zone: number) => {
+    if (batterAnalyticsPitches.length === 0) return "bg-blue-50";
+    
+    const batterHeat = batterAnalyticsPitches.filter(pitch => 
+      parseInt(pitch.location) === zone
+    ).length;
+    
+    if (batterHeat === 0) return "bg-blue-50";
+    if (batterHeat === 1) return "bg-blue-100";
+    if (batterHeat === 2) return "bg-blue-200";
+    if (batterHeat >= 3) return "bg-blue-300";
+    return "bg-blue-50";
+  };
+
+  // Batter's at-bat history from this game
+  const batterAtBatHistory = batterAnalyticsPitches.reduce((atBats: any[], pitch: any, index: number) => {
+    // Group pitches by at-bat number or similar logic
+    const atBatNumber = pitch.atBatNumber || Math.floor(index / 4) + 1; // Rough grouping
+    
+    if (!atBats[atBatNumber - 1]) {
+      atBats[atBatNumber - 1] = {
+        number: atBatNumber,
+        pitches: [],
+        result: null
+      };
+    }
+    
+    atBats[atBatNumber - 1].pitches.push({
+      type: pitch.pitchType || pitch.pitch_type,
+      outcome: pitch.umpireCall || pitch.outcome,
+      zone: pitch.location
+    });
+    
+    // Mark result on final outcome
+    if (pitch.result || pitch.outcome?.startsWith("Ball in Play")) {
+      atBats[atBatNumber - 1].result = pitch.result || pitch.outcome;
+    }
+    
+    return atBats;
+  }, []);
+
+  // Batter's performance against different pitch types
+  const batterVsPitchTypes = pitchTypes.map(type => {
+    const pitchesOfType = batterAnalyticsPitches.filter(p => {
+      const pitchType = p.pitchType || p.pitch_type;
+      return pitchType?.toLowerCase() === type.toLowerCase();
+    });
+    
+    const contacts = pitchesOfType.filter(p => 
+      p.umpireCall === "in_play" || 
+      p.umpireCall === "foul" ||
+      p.outcome === "Foul" ||
+      p.outcome?.startsWith("Ball in Play")
+    ).length;
+    
+    const contactRate = pitchesOfType.length > 0 ? Math.round((contacts / pitchesOfType.length) * 100) : 0;
+    
+    return { 
+      type, 
+      count: pitchesOfType.length, 
+      contactRate,
+      struggles: contactRate < 30 && pitchesOfType.length >= 3 // Mark as struggle if low contact rate
+    };
   });
 
   // Count-based insights
@@ -722,6 +877,154 @@ export default function Dashboard() {
                     </div>
                   </div>
                 )}
+
+                {/* Batter Analytics */}
+                <div className="mt-6 pt-4 border-t border-gray-200">
+                  <h3 className="text-lg font-bold text-gray-800 mb-3 text-center">
+                    Batter Analytics
+                    {currentBatter && currentBatter !== "No Batter" && (
+                      <span className="block text-sm font-normal text-gray-600">
+                        {isTeamBatting() 
+                          ? (players?.find(p => p.id === currentBatter)?.playerName || currentBatter)
+                          : currentBatter
+                        }
+                      </span>
+                    )}
+                  </h3>
+                  
+                  {batterTotalPitches > 0 ? (
+                    <div className="grid grid-cols-2 gap-4 text-sm">
+                      {/* Key Hitting Stats */}
+                      <div className="space-y-2">
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Contact %:</span>
+                          <span className="font-semibold">{batterContactRate}%</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Swing & Miss %:</span>
+                          <span className="font-semibold">{batterSwingMissRate}%</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Pitches Seen:</span>
+                          <span className="font-semibold">{batterTotalPitches}</span>
+                        </div>
+                      </div>
+
+                      {/* Pitch Type Struggles */}
+                      <div className="space-y-1">
+                        <div className="font-semibold text-gray-700 text-xs mb-1">Struggles Against:</div>
+                        {batterVsPitchTypes.filter(p => p.struggles).length > 0 ? (
+                          batterVsPitchTypes.filter(p => p.struggles).map(pitch => (
+                            <div key={`struggle-${pitch.type}`} className="flex justify-between text-xs">
+                              <span className="text-red-600">{pitch.type}:</span>
+                              <span className="text-red-600">{pitch.contactRate}% contact</span>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="text-xs text-gray-500">No obvious struggles</div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center text-gray-500 text-sm">
+                      No pitch data available for this batter
+                    </div>
+                  )}
+
+                  {/* Batter Strike Zone Heatmap */}
+                  {batterTotalPitches > 0 && (
+                    <div className="mt-4 pt-3 border-t border-gray-100">
+                      <div className="font-semibold text-gray-700 text-sm mb-2 text-center">Where Pitchers Attack This Batter:</div>
+                      <div className="grid grid-cols-3 gap-1 w-32 h-24 mx-auto border-2 border-gray-400 bg-white">
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((zone) => (
+                          <div
+                            key={`batter-heat-${zone}`}
+                            className={`${getBatterHeatColor(zone)} border border-gray-300 flex items-center justify-center text-xs font-bold text-blue-800`}
+                            title={`Zone ${zone}`}
+                          >
+                            {zone}
+                          </div>
+                        ))}
+                      </div>
+                      <div className="text-xs text-gray-500 text-center mt-1">
+                        Darker = More pitches thrown here
+                      </div>
+                    </div>
+                  )}
+
+                  {/* At-Bat History */}
+                  {batterAtBatHistory.length > 0 && (
+                    <div className="mt-4 pt-3 border-t border-gray-100">
+                      <div className="font-semibold text-gray-700 text-sm mb-2">Today's At-Bats:</div>
+                      <div className="space-y-2 max-h-32 overflow-y-auto">
+                        {batterAtBatHistory.slice(0, 3).map((atBat, index) => (
+                          <div key={index} className="text-xs bg-blue-50 p-2 rounded">
+                            <div className="font-medium text-blue-800">AB #{atBat.number}:</div>
+                            <div className="text-blue-600">
+                              {atBat.pitches.map((pitch: any, pitchIndex: number) => (
+                                <span key={pitchIndex}>
+                                  {pitch.type} ({pitch.outcome}){pitchIndex < atBat.pitches.length - 1 ? ', ' : ''}
+                                </span>
+                              ))}
+                            </div>
+                            {atBat.result && (
+                              <div className="font-medium text-blue-800">Result: {atBat.result}</div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Batter Selection */}
+                  {liveGames && liveGames.length > 0 && (
+                    <div className="mt-4 pt-3 border-t border-gray-100">
+                      <div className="font-semibold text-gray-700 text-sm mb-2">
+                        <i className="fas fa-baseball-ball mr-1 text-blue-600"></i>
+                        Current Batter ({isTeamBatting() ? "Your Team" : "Opponent"}):
+                      </div>
+                      
+                      {isTeamBatting() ? (
+                        // Team batter selection
+                        players && players.length > 0 && (
+                          <Select value={teamBatter} onValueChange={setTeamBatter}>
+                            <SelectTrigger className="text-sm" data-testid="select-team-batter">
+                              <SelectValue placeholder="Select team batter" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {players.map((player) => (
+                                <SelectItem key={player.id} value={player.id!}>
+                                  {player.playerName} ({player.position || "N/A"})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )
+                      ) : (
+                        // Opponent batter input
+                        <div>
+                          <Input
+                            value={opponentBatter}
+                            onChange={(e) => setOpponentBatter(e.target.value)}
+                            placeholder="Enter opponent batter name"
+                            className="text-sm"
+                            data-testid="input-opponent-batter"
+                          />
+                        </div>
+                      )}
+                      
+                      {currentBatter && (
+                        <div className="mt-2 text-xs text-gray-500">
+                          Currently batting: {
+                            isTeamBatting() 
+                              ? (players?.find(p => p.id === currentBatter)?.playerName || "Unknown")
+                              : currentBatter
+                          }
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Pitcher's View Strike Zone */}
