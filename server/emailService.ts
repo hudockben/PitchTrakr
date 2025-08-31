@@ -59,21 +59,15 @@ export async function sendStaffInvitationEmail(params: InvitationEmailParams): P
           </div>
           
           <div style="text-align: center; margin: 30px 0;">
-            <div style="background: #1e40af; color: white; padding: 20px; border-radius: 8px; margin: 20px 0;">
-              <p style="color: white; margin: 0; font-size: 18px; font-weight: bold;">
-                👆 Click the link below to join the team
-              </p>
-            </div>
-            
             <div style="background: #f8fafc; padding: 20px; border-radius: 8px; border: 2px solid #1e40af;">
               <p style="margin: 0; font-size: 16px; font-weight: bold; color: #1e40af;">
-                🔗 Your Secure Invitation Link:
+                🔗 Click here to join the team:
               </p>
-              <p style="margin: 10px 0 0 0;">
-                <a href="${shortUrl}" style="color: #1e40af; text-decoration: underline; font-size: 14px; word-break: break-all;">${shortUrl}</a>
+              <p style="margin: 15px 0;">
+                <a href="${shortUrl}" style="color: #1e40af; text-decoration: underline; font-size: 16px; font-weight: bold;">${shortUrl}</a>
               </p>
               <p style="color: #6b7280; font-size: 12px; margin: 5px 0 0 0;">
-                (Copy and paste this link into your browser if needed)
+                (Copy and paste this link into your browser if the link doesn't work)
               </p>
             </div>
           </div>
