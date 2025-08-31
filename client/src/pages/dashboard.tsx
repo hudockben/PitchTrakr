@@ -930,7 +930,6 @@ export default function Dashboard() {
 
                                 const data = await response.json();
                                 console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
-                                console.log("FULL RESPONSE DATA:", data);
                                 
                                 // Update count based on outcome
                                 if (selectedOutcome === "Ball") {
@@ -980,31 +979,24 @@ export default function Dashboard() {
                                 queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
                                 queryClient.invalidateQueries({ queryKey: ["/api/games", currentGame.id, "pitches"] });
                                 
-                                // Check if server response indicates an out or hit that advances batter
+                                // Check if result advances batter (outs OR hits)
                                 const serverResult = data?.autoResult;
-                                console.log("=== HIT DEBUG START ===");
-                                console.log("serverResult:", serverResult);
-                                console.log("selectedOutcome:", selectedOutcome);
-                                
                                 const outResults = ["strikeout", "groundout", "flyout", "lineout", "sac_fly", "doubleplay"];
+                                const hitResults = ["single", "double", "triple", "homerun"];
                                 const manualOutResults = ["Ground Out", "Strikeout", "Fly Out", "Foul Out"];
-                                const hitResults = ["Single", "Double", "Triple", "Home Run"];
+                                const manualHitResults = ["Ball in Play - Single", "Ball in Play - Double", "Ball in Play - Triple", "Ball in Play - Home Run"];
                                 
                                 const isOut = (serverResult && outResults.includes(serverResult.toLowerCase())) || 
                                              manualOutResults.includes(selectedOutcome);
                                              
-                                const isHit = selectedOutcome.includes("Ball in Play - Single") || 
-                                             selectedOutcome.includes("Ball in Play - Double") || 
-                                             selectedOutcome.includes("Ball in Play - Triple") || 
-                                             selectedOutcome.includes("Ball in Play - Home Run") ||
-                                             (serverResult && ["single", "double", "triple", "homerun"].includes(serverResult.toLowerCase()));
-                                
-                                console.log("isOut:", isOut, "isHit:", isHit);
-                                console.log("=== HIT DEBUG END ===");
+                                const isHit = (serverResult && hitResults.includes(serverResult.toLowerCase())) || 
+                                             manualHitResults.includes(selectedOutcome);
                                 
                                 if (isOut || isHit) {
-                                  console.log(isOut ? "Out recorded, advancing to next batter" : "Hit recorded, advancing to next batter");
-                                  // Reset count for new batter (already done above for hits, but ensuring it's reset for outs too)
+                                  const resultType = isOut ? "Out" : "Hit";
+                                  console.log(`${resultType} recorded, advancing to next batter`);
+                                  
+                                  // Reset count for new batter
                                   setBalls(0);
                                   setStrikes(0);
                                   
