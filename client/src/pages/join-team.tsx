@@ -23,10 +23,8 @@ export default function JoinTeam() {
 
   const joinTeamMutation = useMutation({
     mutationFn: async (data: { joinCode: string; role: string }) => {
-      return apiRequest("/api/join-team", {
-        method: "POST",
-        body: JSON.stringify(data),
-      });
+      const response = await apiRequest("POST", "/api/join-team", data);
+      return response.json();
     },
     onSuccess: (data) => {
       toast({
