@@ -17,6 +17,7 @@ import Reports from "@/pages/reports";
 import BullpenReports from "@/pages/bullpen-reports";
 import Practice from "@/pages/practice";
 import PracticeTracker from "@/pages/practice-tracker";
+import JoinTeam from "@/pages/join-team";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -56,6 +57,7 @@ function Router() {
           <Route path="/practice" component={Practice} />
           <Route path="/practice/:practiceId/track" component={PracticeTracker} />
           <Route path="/clubhouse" component={Clubhouse} />
+          <Route path="/join-team" component={JoinTeam} />
           <Route path="/reports" component={Reports} />
           <Route path="/bullpen-reports" component={BullpenReports} />
         </>

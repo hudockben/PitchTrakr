@@ -59,6 +59,15 @@ export const teams = pgTable("teams", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const teamJoinCodes = pgTable("team_join_codes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  teamId: varchar("team_id").references(() => teams.id).notNull(),
+  joinCode: varchar("join_code", { length: 12 }).notNull().unique(),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const teamPlayers = pgTable("team_players", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   teamId: varchar("team_id").references(() => teams.id).notNull(),
@@ -377,6 +386,12 @@ export const insertShortUrlSchema = createInsertSchema(shortUrls).omit({
   createdAt: true 
 });
 
+export const insertTeamJoinCodeSchema = createInsertSchema(teamJoinCodes).omit({ 
+  id: true,
+  createdAt: true,
+  updatedAt: true 
+});
+
 // Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -404,3 +419,5 @@ export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
 export type InsertPasswordResetToken = z.infer<typeof insertPasswordResetTokenSchema>;
 export type ShortUrl = typeof shortUrls.$inferSelect;
 export type InsertShortUrl = z.infer<typeof insertShortUrlSchema>;
+export type TeamJoinCode = typeof teamJoinCodes.$inferSelect;
+export type InsertTeamJoinCode = z.infer<typeof insertTeamJoinCodeSchema>;

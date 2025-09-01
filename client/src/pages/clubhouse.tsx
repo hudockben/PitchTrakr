@@ -73,6 +73,7 @@ export default function Clubhouse() {
   const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>("");
   const [isAddTeamDialogOpen, setIsAddTeamDialogOpen] = useState(false);
+  const [isJoinCodesExpanded, setIsJoinCodesExpanded] = useState(false);
 
   const editForm = useForm<EditTeamFormData>({
     resolver: zodResolver(editTeamSchema),
@@ -144,6 +145,13 @@ export default function Clubhouse() {
     strikePercentage: number;
   }>({
     queryKey: ["/api/teams", selectedTeam?.id, "stats"],
+    enabled: !!selectedTeam?.id,
+    retry: false,
+  });
+
+  // Get team join codes for selected team
+  const { data: joinCodes } = useQuery<any[]>({
+    queryKey: ["/api/teams", selectedTeam?.id, "join-codes"],
     enabled: !!selectedTeam?.id,
     retry: false,
   });
@@ -273,6 +281,67 @@ export default function Clubhouse() {
       toast({
         title: "Error",
         description: "Failed to create team",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Join code mutations
+  const createJoinCodeMutation = useMutation({
+    mutationFn: async (teamId: string) => {
+      return await apiRequest("POST", `/api/teams/${teamId}/join-codes`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "join-codes"] });
+      toast({
+        title: "Success",
+        description: "Join code created successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to create join code",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleJoinCodeMutation = useMutation({
+    mutationFn: async (data: { teamId: string; id: string; isActive: boolean }) => {
+      return await apiRequest("PUT", `/api/teams/${data.teamId}/join-codes/${data.id}`, { isActive: data.isActive });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "join-codes"] });
+      toast({
+        title: "Success",
+        description: "Join code updated successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to update join code",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteJoinCodeMutation = useMutation({
+    mutationFn: async (data: { teamId: string; id: string }) => {
+      return await apiRequest("DELETE", `/api/teams/${data.teamId}/join-codes/${data.id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "join-codes"] });
+      toast({
+        title: "Success",
+        description: "Join code deleted successfully",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to delete join code",
         variant: "destructive",
       });
     },
@@ -1438,6 +1507,158 @@ export default function Clubhouse() {
                       </div>
                     )}
                   </div>
+                )}
+              </div>
+            )}
+
+            {/* Team Join Codes Section */}
+            {selectedTeam && (
+              <div className="mt-12">
+                <div className="flex justify-between items-center mb-6">
+                  <h2 className="text-2xl font-bold text-gray-900">
+                    <i className="fas fa-key mr-2 text-baseball-green-600"></i>
+                    Team Join Codes
+                  </h2>
+                  <Button 
+                    onClick={() => createJoinCodeMutation.mutate(selectedTeam.id)} 
+                    disabled={createJoinCodeMutation.isPending}
+                    className="bg-baseball-green-600 hover:bg-baseball-green-700" 
+                    data-testid="button-create-join-code"
+                  >
+                    {createJoinCodeMutation.isPending ? (
+                      <>
+                        <i className="fas fa-spinner fa-spin mr-2"></i>
+                        Creating...
+                      </>
+                    ) : (
+                      <>
+                        <i className="fas fa-plus mr-2"></i>
+                        Create Join Code
+                      </>
+                    )}
+                  </Button>
+                </div>
+                
+                <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 mb-6">
+                  <div className="flex items-start gap-3">
+                    <i className="fas fa-info-circle text-blue-500 mt-1"></i>
+                    <div>
+                      <h4 className="font-medium text-blue-900 mb-1">How Join Codes Work:</h4>
+                      <ul className="text-sm text-blue-800 space-y-1">
+                        <li>• Share join codes with new team members so they can join your team</li>
+                        <li>• Users can enter the code on the "Join Team" page to automatically join</li>
+                        <li>• You can activate/deactivate codes or delete them anytime</li>
+                        <li>• Each code is unique and only works for your team</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                {joinCodes && joinCodes.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {joinCodes.map((joinCode) => (
+                      <Card key={joinCode.id} data-testid={`card-join-code-${joinCode.id}`} className={`${joinCode.isActive ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50'}`}>
+                        <CardContent className="p-6">
+                          <div className="flex items-center justify-between mb-4">
+                            <div className="flex items-center gap-2">
+                              <div className={`w-3 h-3 rounded-full ${joinCode.isActive ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+                              <span className="text-sm font-medium text-gray-600">
+                                {joinCode.isActive ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => navigator.clipboard.writeText(joinCode.joinCode)}
+                              className="text-gray-500 hover:text-gray-700"
+                              data-testid={`button-copy-code-${joinCode.id}`}
+                            >
+                              <i className="fas fa-copy"></i>
+                            </Button>
+                          </div>
+                          
+                          <div className="text-center mb-4">
+                            <div className="font-mono text-2xl font-bold text-gray-900 bg-white p-3 rounded border-2 border-dashed border-gray-300">
+                              {joinCode.joinCode}
+                            </div>
+                            <p className="text-xs text-gray-500 mt-1">Click copy button to share</p>
+                          </div>
+                          
+                          <div className="text-xs text-gray-500 mb-4">
+                            Created {new Date(joinCode.createdAt).toLocaleDateString()}
+                          </div>
+                          
+                          <div className="flex space-x-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => toggleJoinCodeMutation.mutate({
+                                teamId: selectedTeam.id,
+                                id: joinCode.id,
+                                isActive: !joinCode.isActive
+                              })}
+                              disabled={toggleJoinCodeMutation.isPending}
+                              className={`flex-1 ${joinCode.isActive ? 'text-orange-600 hover:bg-orange-50' : 'text-green-600 hover:bg-green-50'}`}
+                              data-testid={`button-toggle-code-${joinCode.id}`}
+                            >
+                              {joinCode.isActive ? (
+                                <>
+                                  <i className="fas fa-pause mr-1"></i>
+                                  Deactivate
+                                </>
+                              ) : (
+                                <>
+                                  <i className="fas fa-play mr-1"></i>
+                                  Activate
+                                </>
+                              )}
+                            </Button>
+                            
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                  data-testid={`button-delete-code-${joinCode.id}`}
+                                >
+                                  <i className="fas fa-trash"></i>
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Delete Join Code</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Are you sure you want to delete the join code "{joinCode.joinCode}"? This will permanently remove the code and no one will be able to use it to join your team.
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Keep Code</AlertDialogCancel>
+                                  <AlertDialogAction 
+                                    onClick={() => deleteJoinCodeMutation.mutate({
+                                      teamId: selectedTeam.id,
+                                      id: joinCode.id
+                                    })}
+                                    className="bg-red-600 hover:bg-red-700"
+                                  >
+                                    Delete Code
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <Card>
+                    <CardContent className="p-8 text-center text-gray-500">
+                      <i className="fas fa-key text-4xl text-gray-300 mb-4"></i>
+                      <p className="text-lg font-medium mb-2">No Join Codes Yet</p>
+                      <p className="text-sm">Create a join code to allow new members to join your team easily.</p>
+                    </CardContent>
+                  </Card>
                 )}
               </div>
             )}

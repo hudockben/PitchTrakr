@@ -1,6 +1,7 @@
 import {
   users,
   teams,
+  teamJoinCodes,
   games,
   atBats,
   pitches,
@@ -38,6 +39,8 @@ import {
   type InsertPasswordResetToken,
   type ShortUrl,
   type InsertShortUrl,
+  type TeamJoinCode,
+  type InsertTeamJoinCode,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, count, avg, sql } from "drizzle-orm";
@@ -132,6 +135,13 @@ export interface IStorage {
   getShortUrl(shortCode: string): Promise<ShortUrl | undefined>;
   cleanExpiredPasswordResetTokens(): Promise<void>;
   updateUserPassword(userId: string, passwordHash: string): Promise<User>;
+
+  // Team join code operations
+  createTeamJoinCode(data: InsertTeamJoinCode): Promise<TeamJoinCode>;
+  getTeamJoinCode(joinCode: string): Promise<TeamJoinCode | undefined>;
+  getTeamJoinCodes(teamId: string): Promise<TeamJoinCode[]>;
+  updateTeamJoinCode(id: string, updates: Partial<TeamJoinCode>): Promise<TeamJoinCode>;
+  deleteTeamJoinCode(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1441,6 +1451,51 @@ export class DatabaseStorage implements IStorage {
       .from(shortUrls)
       .where(eq(shortUrls.shortCode, shortCode));
     return shortUrl;
+  }
+
+  // Team join code operations
+  async createTeamJoinCode(data: InsertTeamJoinCode): Promise<TeamJoinCode> {
+    const [joinCode] = await db
+      .insert(teamJoinCodes)
+      .values(data)
+      .returning();
+    return joinCode;
+  }
+
+  async getTeamJoinCode(joinCode: string): Promise<TeamJoinCode | undefined> {
+    const [teamJoinCode] = await db
+      .select()
+      .from(teamJoinCodes)
+      .where(and(
+        eq(teamJoinCodes.joinCode, joinCode),
+        eq(teamJoinCodes.isActive, true)
+      ));
+    return teamJoinCode;
+  }
+
+  async getTeamJoinCodes(teamId: string): Promise<TeamJoinCode[]> {
+    return await db
+      .select()
+      .from(teamJoinCodes)
+      .where(eq(teamJoinCodes.teamId, teamId));
+  }
+
+  async updateTeamJoinCode(id: string, updates: Partial<TeamJoinCode>): Promise<TeamJoinCode> {
+    const [updated] = await db
+      .update(teamJoinCodes)
+      .set({
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(eq(teamJoinCodes.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteTeamJoinCode(id: string): Promise<void> {
+    await db
+      .delete(teamJoinCodes)
+      .where(eq(teamJoinCodes.id, id));
   }
 }
 

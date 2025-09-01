@@ -60,6 +60,7 @@ export default function Sidebar() {
     { name: "Schedule", href: "/games", icon: "fas fa-gamepad" },
     { name: "Bullpen Mode", href: "/practice", icon: "fas fa-dumbbell" },
     { name: "Clubhouse", href: "/clubhouse", icon: "fas fa-home" },
+    { name: "Join Team", href: "/join-team", icon: "fas fa-user-plus" },
   ];
 
   const analytics = [

@@ -828,6 +828,126 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Team join code routes
+  app.post('/api/teams/:teamId/join-codes', isAuthenticated, async (req, res) => {
+    try {
+      const teamId = req.params.teamId;
+      
+      // Generate a random join code
+      const generateJoinCode = () => {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        let code = '';
+        for (let i = 0; i < 8; i++) {
+          code += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return code;
+      };
+
+      let joinCode = generateJoinCode();
+      let attempts = 0;
+      
+      // Ensure unique join code
+      while (attempts < 5) {
+        const existing = await storage.getTeamJoinCode(joinCode);
+        if (!existing) break;
+        joinCode = generateJoinCode();
+        attempts++;
+      }
+
+      if (attempts >= 5) {
+        return res.status(500).json({ message: "Failed to generate unique join code" });
+      }
+
+      const teamJoinCode = await storage.createTeamJoinCode({
+        teamId,
+        joinCode,
+        isActive: true,
+      });
+
+      res.json(teamJoinCode);
+    } catch (error) {
+      console.error("Error creating join code:", error);
+      res.status(500).json({ message: "Failed to create join code" });
+    }
+  });
+
+  app.get('/api/teams/:teamId/join-codes', isAuthenticated, async (req, res) => {
+    try {
+      const joinCodes = await storage.getTeamJoinCodes(req.params.teamId);
+      res.json(joinCodes);
+    } catch (error) {
+      console.error("Error fetching join codes:", error);
+      res.status(500).json({ message: "Failed to fetch join codes" });
+    }
+  });
+
+  app.post('/api/join-team', isAuthenticated, async (req: any, res) => {
+    try {
+      const { joinCode, role = 'staff' } = req.body;
+      
+      if (!joinCode) {
+        return res.status(400).json({ message: "Join code is required" });
+      }
+
+      // Find the team by join code
+      const teamJoinCode = await storage.getTeamJoinCode(joinCode.toUpperCase());
+      if (!teamJoinCode) {
+        return res.status(404).json({ message: "Invalid or expired join code" });
+      }
+
+      // Check if user is already a member of this team
+      const existingMembership = await storage.getUserTeamStaff(req.user.id);
+      const isAlreadyMember = existingMembership.some(staff => staff.teamId === teamJoinCode.teamId);
+
+      if (isAlreadyMember) {
+        return res.status(400).json({ message: "You are already a member of this team" });
+      }
+
+      // Add user to team
+      const staffData = {
+        teamId: teamJoinCode.teamId,
+        userId: req.user.id,
+        role,
+        permissions: 'read',
+      };
+
+      const newStaff = await storage.addStaffToTeam(staffData);
+      
+      // Get team details for response
+      const team = await storage.getTeam(teamJoinCode.teamId);
+
+      res.json({ 
+        message: `Successfully joined ${team?.name || 'team'}!`, 
+        team: team,
+        staff: newStaff 
+      });
+    } catch (error) {
+      console.error("Error joining team:", error);
+      res.status(500).json({ message: "Failed to join team" });
+    }
+  });
+
+  app.put('/api/teams/:teamId/join-codes/:id', isAuthenticated, async (req, res) => {
+    try {
+      const { isActive } = req.body;
+      const updatedJoinCode = await storage.updateTeamJoinCode(req.params.id, { isActive });
+      res.json(updatedJoinCode);
+    } catch (error) {
+      console.error("Error updating join code:", error);
+      res.status(500).json({ message: "Failed to update join code" });
+    }
+  });
+
+  app.delete('/api/teams/:teamId/join-codes/:id', isAuthenticated, async (req, res) => {
+    try {
+      await storage.deleteTeamJoinCode(req.params.id);
+      res.json({ message: "Join code deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting join code:", error);
+      res.status(500).json({ message: "Failed to delete join code" });
+    }
+  });
+
   app.get('/api/teams/:id/stats', isAuthenticated, async (req, res) => {
     try {
       const stats = await storage.getTeamStats(req.params.id);
