@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import type { Team, TeamPlayer, TeamStaff } from "@shared/schema";
+import type { Team, TeamPlayer, TeamStaff, CreateStaffAccount } from "@shared/schema";
+import { createStaffAccountSchema } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
@@ -46,6 +47,7 @@ type EditTeamFormData = z.infer<typeof editTeamSchema>;
 type AddPlayerFormData = z.infer<typeof addPlayerSchema>;
 type AddStaffFormData = z.infer<typeof addStaffSchema>;
 type AddTeamFormData = z.infer<typeof addTeamSchema>;
+type CreateStaffAccountFormData = z.infer<typeof createStaffAccountSchema>;
 
 export default function Clubhouse() {
   const { toast } = useToast();
@@ -71,6 +73,7 @@ export default function Clubhouse() {
   const [editingStaff, setEditingStaff] = useState<TeamStaff | null>(null);
   const [isEditStaffDialogOpen, setIsEditStaffDialogOpen] = useState(false);
   const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
+  const [isCreateStaffAccountDialogOpen, setIsCreateStaffAccountDialogOpen] = useState(false);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>("");
   const [isAddTeamDialogOpen, setIsAddTeamDialogOpen] = useState(false);
 
@@ -171,6 +174,18 @@ export default function Clubhouse() {
     defaultValues: {
       name: "",
       description: "",
+    },
+  });
+
+  const createStaffAccountForm = useForm<CreateStaffAccountFormData>({
+    resolver: zodResolver(createStaffAccountSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      password: "",
+      role: "staff",
+      permissions: "read",
     },
   });
 
@@ -476,6 +491,43 @@ export default function Clubhouse() {
     },
   });
 
+  const createStaffAccountMutation = useMutation({
+    mutationFn: async (data: CreateStaffAccountFormData) => {
+      const response = await apiRequest("POST", `/api/teams/${selectedTeam?.id}/staff/create-account`, data);
+      return response;
+    },
+    onSuccess: (response: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff", "invitations"] });
+      
+      toast({
+        title: "Success",
+        description: `Staff account created for ${response.user.firstName} ${response.user.lastName}. They can now log in directly.`,
+      });
+      setIsCreateStaffAccountDialogOpen(false);
+      createStaffAccountForm.reset();
+    },
+    onError: (error: any) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      const message = error?.message || "Failed to create staff account";
+      toast({
+        title: "Error",
+        description: message,
+        variant: "destructive",
+      });
+    },
+  });
+
   const updateStaffMutation = useMutation({
     mutationFn: async (data: { id: string; updates: Partial<AddStaffFormData> }) => {
       await apiRequest("PUT", `/api/staff/${data.id}`, data.updates);
@@ -543,6 +595,10 @@ export default function Clubhouse() {
 
   const handleAddStaff = (data: AddStaffFormData) => {
     addStaffMutation.mutate(data);
+  };
+
+  const handleCreateStaffAccount = (data: CreateStaffAccountFormData) => {
+    createStaffAccountMutation.mutate(data);
   };
 
   const handleEditStaff = (staffMember: TeamStaff) => {
@@ -638,11 +694,12 @@ export default function Clubhouse() {
   const selectedPlayer = selectedPlayerId ? players?.find(p => p.id === selectedPlayerId) : null;
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <Header />
-      <div className="flex">
-        <Sidebar />
-        <main className="flex-1 overflow-auto">
+    <>
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="flex">
+          <Sidebar />
+          <main className="flex-1 overflow-auto">
           <div className="p-6 max-w-7xl mx-auto">
             <div className="flex justify-between items-center mb-8">
               <div>
@@ -1139,13 +1196,177 @@ export default function Clubhouse() {
                     <i className="fas fa-user-tie mr-2 text-baseball-green-600"></i>
                     {selectedTeam.name} Staff
                   </h2>
-                  <Dialog open={isAddStaffDialogOpen} onOpenChange={setIsAddStaffDialogOpen}>
-                    <DialogTrigger asChild>
-                      <Button className="bg-baseball-green-600 hover:bg-baseball-green-700" data-testid="button-add-staff">
-                        <i className="fas fa-plus mr-2"></i>
-                        Add Staff
-                      </Button>
-                    </DialogTrigger>
+                  <div className="flex space-x-3">
+                    <Dialog open={isCreateStaffAccountDialogOpen} onOpenChange={setIsCreateStaffAccountDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button className="bg-blue-600 hover:bg-blue-700" data-testid="button-create-staff-account">
+                          <i className="fas fa-user-plus mr-2"></i>
+                          Create Account
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Create Staff Account</DialogTitle>
+                        </DialogHeader>
+                        <Form {...createStaffAccountForm}>
+                          <form onSubmit={createStaffAccountForm.handleSubmit(handleCreateStaffAccount)} className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                              <FormField
+                                control={createStaffAccountForm.control}
+                                name="firstName"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>First Name</FormLabel>
+                                    <FormControl>
+                                      <Input 
+                                        type="text" 
+                                        placeholder="John" 
+                                        data-testid="input-staff-first-name"
+                                        {...field} 
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={createStaffAccountForm.control}
+                                name="lastName"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Last Name</FormLabel>
+                                    <FormControl>
+                                      <Input 
+                                        type="text" 
+                                        placeholder="Smith" 
+                                        data-testid="input-staff-last-name"
+                                        {...field} 
+                                      />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                            </div>
+                            <FormField
+                              control={createStaffAccountForm.control}
+                              name="email"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Email Address</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="email" 
+                                      placeholder="john.smith@example.com" 
+                                      data-testid="input-staff-account-email"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={createStaffAccountForm.control}
+                              name="password"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Password</FormLabel>
+                                  <FormControl>
+                                    <Input 
+                                      type="password" 
+                                      placeholder="Minimum 6 characters" 
+                                      data-testid="input-staff-password"
+                                      {...field} 
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <div className="grid grid-cols-2 gap-4">
+                              <FormField
+                                control={createStaffAccountForm.control}
+                                name="role"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Role</FormLabel>
+                                    <FormControl>
+                                      <select 
+                                        className="w-full p-2 border border-gray-300 rounded-md"
+                                        data-testid="select-staff-account-role"
+                                        {...field} 
+                                      >
+                                        <option value="staff">Staff</option>
+                                        <option value="assistant_coach">Assistant Coach</option>
+                                        <option value="manager">Manager</option>
+                                        <option value="coach">Coach</option>
+                                      </select>
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={createStaffAccountForm.control}
+                                name="permissions"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Permissions</FormLabel>
+                                    <FormControl>
+                                      <select 
+                                        className="w-full p-2 border border-gray-300 rounded-md"
+                                        data-testid="select-staff-account-permissions"
+                                        {...field} 
+                                      >
+                                        <option value="read">Read Only</option>
+                                        <option value="write">Read & Write</option>
+                                        <option value="admin">Admin</option>
+                                      </select>
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                            </div>
+                            <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
+                              <div className="flex items-start space-x-2">
+                                <i className="fas fa-info-circle text-blue-600 mt-0.5"></i>
+                                <div className="text-sm text-blue-800">
+                                  <p className="font-medium">Account will be created immediately</p>
+                                  <p>The staff member can log in right away with their email and password. No email invitation required.</p>
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex justify-end space-x-2">
+                              <Button 
+                                type="button" 
+                                variant="outline" 
+                                onClick={() => setIsCreateStaffAccountDialogOpen(false)} 
+                                data-testid="button-cancel-staff-account"
+                              >
+                                Cancel
+                              </Button>
+                              <Button 
+                                type="submit" 
+                                disabled={createStaffAccountMutation.isPending}
+                                className="bg-blue-600 hover:bg-blue-700"
+                                data-testid="button-create-staff-account-submit"
+                              >
+                                {createStaffAccountMutation.isPending ? "Creating..." : "Create Account"}
+                              </Button>
+                            </div>
+                          </form>
+                        </Form>
+                      </DialogContent>
+                    </Dialog>
+                    <Dialog open={isAddStaffDialogOpen} onOpenChange={setIsAddStaffDialogOpen}>
+                      <DialogTrigger asChild>
+                        <Button className="bg-baseball-green-600 hover:bg-baseball-green-700" data-testid="button-add-staff">
+                          <i className="fas fa-envelope mr-2"></i>
+                          Send Invite
+                        </Button>
+                      </DialogTrigger>
                     <DialogContent>
                       <DialogHeader>
                         <DialogTitle>Add New Staff Member</DialogTitle>
@@ -1441,54 +1662,59 @@ export default function Clubhouse() {
                 )}
               </div>
             )}
+          </div>
+        </main>
+      </div>
+    </div>
 
-            {/* Edit Team Dialog */}
-            <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Edit Team</DialogTitle>
-                </DialogHeader>
-                <Form {...editForm}>
-                  <form onSubmit={editForm.handleSubmit(handleUpdateTeam)} className="space-y-4">
-                    <FormField
-                      control={editForm.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Team Name</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="Team name" 
-                              data-testid="input-edit-team-name"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+    {/* All Dialogs */}
+    {/* Edit Team Dialog */}
+    <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit Team</DialogTitle>
+        </DialogHeader>
+        <Form {...editForm}>
+          <form onSubmit={editForm.handleSubmit(handleUpdateTeam)} className="space-y-4">
+            <FormField
+              control={editForm.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Team Name</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="Team name" 
+                      data-testid="input-edit-team-name"
+                      {...field} 
                     />
-                    <FormField
-                      control={editForm.control}
-                      name="description"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Description (Optional)</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="e.g., High School Varsity Baseball Team" 
-                              data-testid="input-edit-team-description"
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={editForm.control}
+              name="description"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Description (Optional)</FormLabel>
+                  <FormControl>
+                    <Input 
+                      placeholder="e.g., High School Varsity Baseball Team" 
+                      data-testid="input-edit-team-description"
+                      {...field} 
                     />
-                    <div className="flex justify-end space-x-2">
-                      <Button 
-                        type="button" 
-                        variant="outline" 
-                        onClick={() => setIsEditDialogOpen(false)} 
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="flex justify-end space-x-2">
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => setIsEditDialogOpen(false)} 
                         data-testid="button-edit-team-cancel"
                       >
                         Cancel
@@ -1669,9 +1895,6 @@ export default function Clubhouse() {
                 </Form>
               </DialogContent>
             </Dialog>
-          </div>
-        </main>
-      </div>
-    </div>
+    </>
   );
 }

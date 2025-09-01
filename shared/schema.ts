@@ -377,6 +377,16 @@ export const insertShortUrlSchema = createInsertSchema(shortUrls).omit({
   createdAt: true 
 });
 
+// Direct staff account creation schema
+export const createStaffAccountSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  email: z.string().email("Valid email is required"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  role: z.enum(["coach", "assistant_coach", "manager", "staff"]).default("staff"),
+  permissions: z.enum(["read", "write", "admin"]).default("read"),
+});
+
 // Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -404,3 +414,4 @@ export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
 export type InsertPasswordResetToken = z.infer<typeof insertPasswordResetTokenSchema>;
 export type ShortUrl = typeof shortUrls.$inferSelect;
 export type InsertShortUrl = z.infer<typeof insertShortUrlSchema>;
+export type CreateStaffAccount = z.infer<typeof createStaffAccountSchema>;
