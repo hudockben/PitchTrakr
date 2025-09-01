@@ -132,19 +132,6 @@ export interface IStorage {
   getShortUrl(shortCode: string): Promise<ShortUrl | undefined>;
   cleanExpiredPasswordResetTokens(): Promise<void>;
   updateUserPassword(userId: string, passwordHash: string): Promise<User>;
-  
-  // Direct staff account creation
-  createStaffAccountAndAddToTeam(
-    teamId: string, 
-    accountData: {
-      firstName: string;
-      lastName: string;
-      email: string;
-      passwordHash: string;
-      role: string;
-      permissions: string;
-    }
-  ): Promise<{ user: User; teamStaff: TeamStaff }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1454,43 +1441,6 @@ export class DatabaseStorage implements IStorage {
       .from(shortUrls)
       .where(eq(shortUrls.shortCode, shortCode));
     return shortUrl;
-  }
-
-  // Direct staff account creation
-  async createStaffAccountAndAddToTeam(
-    teamId: string, 
-    accountData: {
-      firstName: string;
-      lastName: string;
-      email: string;
-      passwordHash: string;
-      role: string;
-      permissions: string;
-    }
-  ): Promise<{ user: User; teamStaff: TeamStaff }> {
-    // Check if user already exists
-    const existingUser = await this.getUserByEmail(accountData.email);
-    if (existingUser) {
-      throw new Error("Email already in use");
-    }
-
-    // Create the user account
-    const user = await this.createLocalUser({
-      email: accountData.email,
-      passwordHash: accountData.passwordHash,
-      firstName: accountData.firstName,
-      lastName: accountData.lastName,
-    });
-
-    // Add user to team staff
-    const teamStaff = await this.addStaffToTeam({
-      teamId,
-      userId: user.id,
-      role: accountData.role as any,
-      permissions: accountData.permissions,
-    });
-
-    return { user, teamStaff };
   }
 }
 

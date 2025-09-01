@@ -828,51 +828,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Direct staff account creation route
-  app.post('/api/teams/:teamId/staff/create-account', isAuthenticated, async (req: any, res) => {
-    try {
-      const { firstName, lastName, email, password, role = "staff", permissions = "read" } = req.body;
-      
-      // Hash password
-      const saltRounds = 12;
-      const passwordHash = await bcrypt.hash(password, saltRounds);
-
-      const accountData = {
-        firstName,
-        lastName,
-        email,
-        passwordHash,
-        role,
-        permissions,
-      };
-
-      const result = await storage.createStaffAccountAndAddToTeam(req.params.teamId, accountData);
-      
-      // Broadcast staff update to team members
-      broadcastToTeam(req.params.teamId, {
-        type: 'staff-updated',
-        teamId: req.params.teamId
-      });
-
-      res.json({ 
-        message: "Staff account created successfully", 
-        user: { 
-          id: result.user.id, 
-          email: result.user.email,
-          firstName: result.user.firstName,
-          lastName: result.user.lastName
-        },
-        staff: result.teamStaff
-      });
-    } catch (error: any) {
-      console.error("Error creating staff account:", error);
-      if (error.message === "Email already in use") {
-        return res.status(400).json({ message: "Email already in use" });
-      }
-      res.status(500).json({ message: "Failed to create staff account" });
-    }
-  });
-
   app.get('/api/teams/:id/stats', isAuthenticated, async (req, res) => {
     try {
       const stats = await storage.getTeamStats(req.params.id);
