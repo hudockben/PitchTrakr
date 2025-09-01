@@ -700,7 +700,7 @@ export default function Clubhouse() {
         <div className="flex">
           <Sidebar />
           <main className="flex-1 overflow-auto">
-          <div className="p-6 max-w-7xl mx-auto">
+            <div className="p-6 max-w-7xl mx-auto">
             <div className="flex justify-between items-center mb-8">
               <div>
                 <h1 className="text-3xl font-bold text-gray-900 mb-2">
