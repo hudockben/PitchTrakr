@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import pitchtrakrLogo from "/icon-192.png";
+import pitchtrakrLogo from "@/assets/pitchtrakr-logo.png";
 
 export default function Landing() {
   return (

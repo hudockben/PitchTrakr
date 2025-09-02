@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
 import TeamSelector from "@/components/TeamSelector";
-import pitchtrakrLogo from "/icon-192.png";
+import pitchtrakrLogo from "@/assets/pitchtrakr-logo.png";
 
 // Mobile Baseball Icon Component  
 function MobileBaseballIcon({ className }: { className?: string }) {
