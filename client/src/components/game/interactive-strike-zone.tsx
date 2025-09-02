@@ -329,15 +329,47 @@ export default function InteractiveStrikeZone({
       }));
     }
 
-    // Use manual input batter name instead of complex lineup logic
+    // Get current batter name (manual override or lineup)
     const currentBatterName = getCurrentBatter();
+    
+    // Filter pitches for this specific batter across all games
+    const batterPitches = allPitches.filter((pitch: any) => 
+      pitch.atBat?.batterName === currentBatterName
+    );
 
-      // Simple zone grid - just for clicking to log pitches
-    return Array.from({ length: 9 }, (_, i) => ({
-      zone: i + 1,
-      count: 0,
-      intensity: "very-low" as const
-    }));
+    // Count pitches by zone for this batter
+    const zoneCounts: Record<number, number> = {};
+    batterPitches.forEach((pitch: any) => {
+      const zone = parseInt(pitch.location);
+      if (zone >= 1 && zone <= 9) {
+        zoneCounts[zone] = (zoneCounts[zone] || 0) + 1;
+      }
+    });
+
+    // Find max count to normalize intensity
+    const maxCount = Math.max(...Object.values(zoneCounts), 1);
+
+    // Generate heatmap data
+    return Array.from({ length: 9 }, (_, i) => {
+      const zone = i + 1;
+      const count = zoneCounts[zone] || 0;
+      
+      let intensity: "very-low" | "low" | "medium" | "high" | "very-high" = "very-low";
+      if (count > 0) {
+        const ratio = count / maxCount;
+        if (ratio >= 0.8) intensity = "very-high";
+        else if (ratio >= 0.6) intensity = "high";
+        else if (ratio >= 0.4) intensity = "medium";
+        else if (ratio >= 0.2) intensity = "low";
+        else intensity = "very-low";
+      }
+
+      return {
+        zone,
+        count,
+        intensity
+      };
+    });
   };
 
   const batterHeatmapData = generateBatterHeatmapData();
@@ -462,7 +494,7 @@ export default function InteractiveStrikeZone({
                     setSelectedZone(zone.zone.toString());
                     setShowPitchModal(true);
                   }}
-                  className="w-14 h-14 rounded border-2 border-gray-400 bg-white hover:bg-blue-50 hover:border-blue-500 flex items-center justify-center text-lg font-bold transition-all duration-200 active:scale-95"
+                  className={`w-14 h-14 rounded border-2 border-gray-400 ${getIntensityColor(zone.intensity)} hover:bg-blue-50 hover:border-blue-500 flex items-center justify-center text-lg font-bold transition-all duration-200 active:scale-95`}
                   data-testid={`zone-${zone.zone}`}
                   title={`Click to log pitch in zone ${zone.zone}`}
                 >
@@ -492,6 +524,25 @@ export default function InteractiveStrikeZone({
           </div>
         </div>
 
+        {/* Current Batter Stats */}
+        <div className="bg-white rounded-lg border p-4">
+          <h5 className="font-semibold text-gray-900 mb-3">Current Batter: {getCurrentBatter()}</h5>
+          <div className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <span className="text-gray-600">Total Pitches Seen:</span>
+              <span className="ml-2 font-semibold">{batterHeatmapData.reduce((sum, zone) => sum + zone.count, 0)}</span>
+            </div>
+            <div>
+              <span className="text-gray-600">Most Pitched Zone:</span>
+              <span className="ml-2 font-semibold">
+                {batterHeatmapData.find(zone => zone.count === Math.max(...batterHeatmapData.map(z => z.count)))?.zone || "None"}
+              </span>
+            </div>
+          </div>
+          <div className="mt-2 text-xs text-gray-500">
+            Heatmap shows pitch frequency by zone for this batter
+          </div>
+        </div>
 
       </div>
 
