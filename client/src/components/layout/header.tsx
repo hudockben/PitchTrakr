@@ -68,6 +68,7 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
 
   const analytics = [
     { name: "Game Reports", href: "/reports", icon: "fas fa-chart-bar" },
+    { name: "Bullpen Reports", href: "/bullpen-reports", icon: "fas fa-dumbbell" },
   ];
 
   return (
