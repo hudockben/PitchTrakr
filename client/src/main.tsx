@@ -3,14 +3,19 @@ import App from "./App";
 import "./index.css";
 
 // Register service worker for PWA functionality
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && 'PushManager' in window) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
+    navigator.serviceWorker.register('/sw.js', { scope: '/' })
       .then((registration) => {
-        console.log('SW registered: ', registration);
+        console.log('SW registered successfully:', registration.scope);
+        
+        // Update service worker when available
+        registration.addEventListener('updatefound', () => {
+          console.log('SW update found');
+        });
       })
       .catch((registrationError) => {
-        console.log('SW registration failed: ', registrationError);
+        console.error('SW registration failed:', registrationError);
       });
   });
 }
