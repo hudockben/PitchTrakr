@@ -3,8 +3,42 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
+
+// Configure proper MIME types for static assets
+express.static.mime.define({
+  'application/javascript': ['js'],
+  'text/css': ['css'],
+  'application/json': ['json'],
+  'image/png': ['png'],
+  'image/jpeg': ['jpg', 'jpeg'],
+  'image/svg+xml': ['svg'],
+  'text/html': ['html']
+});
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Middleware to set correct MIME types for static assets
+app.use((req, res, next) => {
+  const path = req.path;
+  
+  // Set correct MIME types for JavaScript modules
+  if (path.endsWith('.js')) {
+    res.set('Content-Type', 'application/javascript');
+  } else if (path.endsWith('.css')) {
+    res.set('Content-Type', 'text/css');
+  } else if (path.endsWith('.json')) {
+    res.set('Content-Type', 'application/json');
+  } else if (path.endsWith('.png')) {
+    res.set('Content-Type', 'image/png');
+  } else if (path.endsWith('.jpg') || path.endsWith('.jpeg')) {
+    res.set('Content-Type', 'image/jpeg');
+  } else if (path.endsWith('.svg')) {
+    res.set('Content-Type', 'image/svg+xml');
+  }
+  
+  next();
+});
 
 app.use((req, res, next) => {
   const start = Date.now();
