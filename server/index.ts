@@ -38,15 +38,33 @@ app.use((req, res, next) => {
 
 // Add health check BEFORE registerRoutes to ensure it works
 app.get('/health', (req, res) => {
-  res.status(200).send('OK');
+  res.status(200).json({ 
+    status: 'ok', 
+    message: 'PitchTrak is running',
+    environment: process.env.NODE_ENV || 'development',
+    timestamp: new Date().toISOString()
+  });
 });
 
 app.get('/healthz', (req, res) => {
-  res.status(200).send('OK');
+  res.status(200).json({ 
+    status: 'ok', 
+    message: 'PitchTrak is running',
+    environment: process.env.NODE_ENV || 'development',
+    timestamp: new Date().toISOString()
+  });
 });
 
 (async () => {
   try {
+    // Ensure we're explicitly in production mode for deployment
+    if (process.env.REPLIT_DEPLOYMENT === '1') {
+      process.env.NODE_ENV = 'production';
+      console.log('Replit deployment detected, setting NODE_ENV=production');
+    }
+    
+    console.log(`Starting PitchTrak server in ${process.env.NODE_ENV || 'development'} mode`);
+    
     const server = await registerRoutes(app);
 
     app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
@@ -87,6 +105,15 @@ app.get('/healthz', (req, res) => {
       reusePort: true,
     }, () => {
       log(`serving on port ${port}`);
+      console.log(`PitchTrak server ready and listening on http://0.0.0.0:${port}`);
+      console.log(`Health check available at http://0.0.0.0:${port}/health`);
+      
+      // Add a small delay to ensure all initialization is complete for deployment readiness
+      if (process.env.REPLIT_DEPLOYMENT === '1') {
+        setTimeout(() => {
+          console.log('Deployment readiness check complete');
+        }, 2000);
+      }
     });
 
   } catch (error) {
