@@ -18,27 +18,29 @@ express.static.mime.define({
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
-// Middleware to set correct MIME types for static assets
-app.use((req, res, next) => {
-  const path = req.path;
-  
-  // Set correct MIME types for JavaScript modules
-  if (path.endsWith('.js')) {
-    res.set('Content-Type', 'application/javascript');
-  } else if (path.endsWith('.css')) {
-    res.set('Content-Type', 'text/css');
-  } else if (path.endsWith('.json')) {
-    res.set('Content-Type', 'application/json');
-  } else if (path.endsWith('.png')) {
-    res.set('Content-Type', 'image/png');
-  } else if (path.endsWith('.jpg') || path.endsWith('.jpeg')) {
-    res.set('Content-Type', 'image/jpeg');
-  } else if (path.endsWith('.svg')) {
-    res.set('Content-Type', 'image/svg+xml');
-  }
-  
-  next();
-});
+// Add MIME type middleware only in production
+if (process.env.NODE_ENV === 'production') {
+  app.use((req, res, next) => {
+    const path = req.path;
+    
+    // Set correct MIME types for static assets in production
+    if (path.endsWith('.js')) {
+      res.set('Content-Type', 'application/javascript');
+    } else if (path.endsWith('.css')) {
+      res.set('Content-Type', 'text/css');
+    } else if (path.endsWith('.json')) {
+      res.set('Content-Type', 'application/json');
+    } else if (path.endsWith('.png')) {
+      res.set('Content-Type', 'image/png');
+    } else if (path.endsWith('.jpg') || path.endsWith('.jpeg')) {
+      res.set('Content-Type', 'image/jpeg');
+    } else if (path.endsWith('.svg')) {
+      res.set('Content-Type', 'image/svg+xml');
+    }
+    
+    next();
+  });
+}
 
 app.use((req, res, next) => {
   const start = Date.now();
