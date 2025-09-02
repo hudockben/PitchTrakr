@@ -18,6 +18,7 @@ import BullpenReports from "@/pages/bullpen-reports";
 import Practice from "@/pages/practice";
 import PracticeTracker from "@/pages/practice-tracker";
 import JoinTeam from "@/pages/join-team";
+import InstallPrompt from "@/components/pwa/install-prompt";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -74,6 +75,7 @@ function App() {
         <TeamProvider>
           <Toaster />
           <Router />
+          <InstallPrompt />
         </TeamProvider>
       </TooltipProvider>
     </QueryClientProvider>
