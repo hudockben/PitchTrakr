@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import pitchtrakrLogo from "@/assets/pitchtrakr-logo.png";
+import pitchtrakrLogo from "/icon-192.png";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
