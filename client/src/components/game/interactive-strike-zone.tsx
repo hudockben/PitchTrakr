@@ -386,7 +386,25 @@ export default function InteractiveStrikeZone({
       
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      // Check if the pitch resulted in an at-bat ending (and advance batter if needed)
+      const { autoResult } = data;
+      if (autoResult && ["strikeout", "walk", "single", "double", "triple", "home run", "groundout", "flyout", "lineout", "hit by pitch", "sac_fly", "doubleplay"].includes(autoResult)) {
+        // Only advance batter if it's NOT an inning change (3 outs)
+        // The inning change detection will handle resetting to 0
+        if (!data.gameState || data.gameState.outs > 0) {
+          const currentLineup = getCurrentBattingLineup();
+          if (currentLineup && currentLineup.length > 0) {
+            const nextIndex = (currentBatterIndex + 1) % currentLineup.length;
+            console.log(`At-bat ended with ${autoResult}, advancing batter from ${currentBatterIndex} to ${nextIndex}`);
+            
+            if (onBatterAdvance) {
+              onBatterAdvance(nextIndex);
+            }
+          }
+        }
+      }
+      
       // Force refresh all data immediately
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "pitches"] });
       queryClient.invalidateQueries({ queryKey: ["/api/games", gameId, "stats"] });

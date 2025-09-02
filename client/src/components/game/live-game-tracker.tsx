@@ -70,6 +70,7 @@ export default function LiveGameTracker({
   const [teamBatterIndex, setTeamBatterIndex] = useState(0);
   const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
   const [gameInitialized, setGameInitialized] = useState(false);
+  const [lastGameState, setLastGameState] = useState<{inning?: number, halfInning?: string, outs?: number}>({});
   
   
   // Reset pitcher if current selection is invalid (only for team pitchers)
@@ -87,6 +88,35 @@ export default function LiveGameTracker({
       // For opponent pitchers (when team is batting), don't validate against team roster
     }
   }, [currentPitcher, players, currentGame?.halfInning]);
+
+  // Detect inning/half-inning changes and reset batter indices
+  useEffect(() => {
+    if (!currentGame) return;
+    
+    const currentState = {
+      inning: currentGame.inning || undefined,
+      halfInning: currentGame.halfInning || undefined,
+      outs: currentGame.outs || undefined
+    };
+    
+    // Check if half inning changed (indicating 3 outs were reached)
+    if (lastGameState.halfInning && lastGameState.halfInning !== currentState.halfInning) {
+      console.log('Half inning changed! Resetting batter indices to 0');
+      console.log(`Previous: ${lastGameState.halfInning}, Current: ${currentState.halfInning}`);
+      
+      // Reset both batter indices when innings change (new batting team starts from position 1)
+      setTeamBatterIndex(0);
+      setOpponentBatterIndex(0);
+      
+      toast({
+        title: "Inning Change",
+        description: `Now ${currentState.halfInning === "top" ? "Top" : "Bottom"} ${currentState.inning}`,
+      });
+    }
+    
+    // Update the last known game state
+    setLastGameState(currentState);
+  }, [currentGame?.inning, currentGame?.halfInning, currentGame?.outs, lastGameState.halfInning, toast]);
 
   // Use shared helper function for team batting check
 
