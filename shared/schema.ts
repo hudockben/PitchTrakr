@@ -126,9 +126,6 @@ export const games = pgTable("games", {
   // Scoring
   teamScore: integer("team_score").default(0), // Team's runs
   opponentScore: integer("opponent_score").default(0), // Opponent's runs
-  // Batter tracking
-  teamBatterIndex: integer("team_batter_index").default(0), // Current batter index for team
-  opponentBatterIndex: integer("opponent_batter_index").default(0), // Current batter index for opponent
   createdAt: timestamp("created_at").defaultNow(),
 });
 

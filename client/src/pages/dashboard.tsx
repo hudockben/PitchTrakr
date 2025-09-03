@@ -896,42 +896,18 @@ export default function Dashboard() {
                                   throw new Error("No live game found");
                                 }
 
-                                // Determine current batter and pitcher names using GAME STATE, not manual selection
+                                // Determine current batter and pitcher names
                                 let batterName;
                                 let pitcherName;
                                 
-                                // **FIX**: Use game's batter indices with fallback to manual selection
+                                // Convert batter ID to actual name (similar to pitcher logic)
                                 if (isTeamBatting()) {
-                                  // For team batters, try game state first, fallback to manual selection
-                                  const teamLineup = (currentGame as any)?.lineup?.team?.battingOrder || [];
-                                  const batterIndex = currentGame?.teamBatterIndex || 0;
-                                  
-                                  if (teamLineup.length > 0 && teamLineup[batterIndex]) {
-                                    // Use lineup-based batter
-                                    const batterIdOrName = teamLineup[batterIndex];
-                                    const player = players?.find(p => p.id === batterIdOrName);
-                                    batterName = player?.playerName || batterIdOrName;
-                                    console.log(`DASHBOARD: Team batting from LINEUP - index ${batterIndex}, batter: ${batterName}`);
-                                  } else {
-                                    // Fallback to manual selection
-                                    const player = players?.find(p => p.id === currentBatter);
-                                    batterName = player?.playerName || currentBatter || "Unknown Batter";
-                                    console.log(`DASHBOARD: Team batting from MANUAL selection - batter: ${batterName} (no lineup configured)`);
-                                  }
+                                  // For team batters, find the player name from the players list
+                                  const player = players?.find(p => p.id === currentBatter);
+                                  batterName = player?.playerName || currentBatter || "Unknown Batter";
                                 } else {
-                                  // For opponent batters, try game state first, fallback to manual selection
-                                  const opponentLineup = (currentGame as any)?.lineup?.opponent?.battingOrder || [];
-                                  const batterIndex = currentGame?.opponentBatterIndex || 0;
-                                  
-                                  if (opponentLineup.length > 0 && opponentLineup[batterIndex]) {
-                                    // Use lineup-based batter
-                                    batterName = opponentLineup[batterIndex];
-                                    console.log(`DASHBOARD: Opponent batting from LINEUP - index ${batterIndex}, batter: ${batterName}`);
-                                  } else {
-                                    // Fallback to manual selection  
-                                    batterName = currentBatter || "Unknown Batter";
-                                    console.log(`DASHBOARD: Opponent batting from MANUAL selection - batter: ${batterName} (no lineup configured)`);
-                                  }
+                                  // For opponent batters, currentBatter is already the name
+                                  batterName = currentBatter || "Unknown Batter";
                                 }
                                 
                                 // Convert pitcher ID to actual name
@@ -945,12 +921,6 @@ export default function Dashboard() {
                                 }
 
                                 // Use the robust server endpoint with authentication
-                                const currentBatterIndex = isTeamBatting() 
-                                  ? (currentGame?.teamBatterIndex || 0)
-                                  : (currentGame?.opponentBatterIndex || 0);
-                                
-                                console.log(`DASHBOARD: Sending batter index ${currentBatterIndex} for ${batterName}`);
-                                
                                 const response = await apiRequest("POST", `/api/games/${currentGame.id}/log-pitch`, {
                                   pitchType: selectedPitchType.toLowerCase(),
                                   velocity: selectedVelocity ? parseFloat(selectedVelocity) : null,
@@ -959,29 +929,10 @@ export default function Dashboard() {
                                   result: result || null,
                                   batterName,
                                   pitcherName,
-                                  currentBatterIndex
+                                  currentBatterIndex: 0
                                 });
 
-                                const pitchResult = await response.json();
-                                console.log(`DASHBOARD: Full server response:`, pitchResult);
-                                const autoResult = pitchResult.autoResult;
-                                console.log(`DASHBOARD: Extracted autoResult='${autoResult}'`);
-
-                                // **BATTER ADVANCEMENT LOGIC**: Check if at-bat ended and advance batter
-                                const atBatEndingResults = [
-                                  "strikeout", "walk", "single", "double", "triple", "homerun", 
-                                  "groundout", "flyout", "sac_fly", "doubleplay", "hit_by_pitch"
-                                ];
-                                
-                                console.log(`DASHBOARD: Checking if '${autoResult}' is in:`, atBatEndingResults);
-                                
-                                if (autoResult && atBatEndingResults.includes(autoResult)) {
-                                  console.log(`Dashboard: At-bat ended with ${autoResult}, need to advance batter`);
-                                  // TODO: Add batter advancement logic here
-                                  // For now, just log that we need to implement this
-                                } else {
-                                  console.log(`DASHBOARD: No batter advancement needed for result: '${autoResult}'`);
-                                }
+                                const data = await response.json();
                                 console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
                                 
                                 // Update count based on outcome

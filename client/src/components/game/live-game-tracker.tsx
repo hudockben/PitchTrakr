@@ -66,17 +66,9 @@ export default function LiveGameTracker({
     },
   });
 
-  // Simple approach: Track batter indices for each team separately - sync with game state
-  const [teamBatterIndex, setTeamBatterIndex] = useState(currentGame?.teamBatterIndex || 0);
-  const [opponentBatterIndex, setOpponentBatterIndex] = useState(currentGame?.opponentBatterIndex || 0);
-  
-  // Sync batter indices with game state when game updates
-  useEffect(() => {
-    if (currentGame) {
-      setTeamBatterIndex(currentGame.teamBatterIndex || 0);
-      setOpponentBatterIndex(currentGame.opponentBatterIndex || 0);
-    }
-  }, [currentGame?.teamBatterIndex, currentGame?.opponentBatterIndex]);
+  // Simple approach: Track batter indices for each team separately
+  const [teamBatterIndex, setTeamBatterIndex] = useState(0);
+  const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
   const [gameInitialized, setGameInitialized] = useState(false);
   const [lastGameState, setLastGameState] = useState<{inning?: number, halfInning?: string, outs?: number}>({});
   
