@@ -1195,29 +1195,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`DEBUG: Current game state - Inning: ${game.inning}, Half: ${game.halfInning}, Outs: ${game.outs}`);
       console.log(`DEBUG: Found ${existingAtBats.length} existing at-bats`);
       
-      let atBat = existingAtBats.find((ab: any) => 
-        ab.batterName === batterName &&
-        ab.pitcherName === pitcherName &&
-        ab.inning === (game.inning || 1) &&
-        ab.halfInning === (game.halfInning || "top") &&
-        ab.outs === (game.outs || 0) &&
-        (!ab.result || ab.result === "")
-      );
-
-      console.log(`DEBUG: Initial at-bat search result: ${atBat ? `Found at-bat ${atBat.id}` : 'No matching at-bat'}`);
-
-      if (atBat) {
-        // Additional check: Make sure this at-bat doesn't have any pitches that ended the at-bat
-        const atBatPitches = await storage.getPitchesByAtBat(atBat.id);
-        const hasResultPitch = atBatPitches.some((pitch: any) => pitch.result && pitch.result !== "");
-        
-        console.log(`DEBUG: At-bat ${atBat.id} has ${atBatPitches.length} pitches, hasResultPitch: ${hasResultPitch}, at-bat result: ${atBat.result}`);
-        
-        if (hasResultPitch || (atBat.result && atBat.result !== "")) {
-          console.log(`DEBUG: Rejecting completed at-bat ${atBat.id}, will create new one`);
-          atBat = null;
+      // Find ONLY truly ongoing at-bats (no completed results)
+      let atBat = null;
+      
+      for (const ab of existingAtBats) {
+        if (ab.batterName === batterName &&
+            ab.pitcherName === pitcherName &&
+            ab.inning === (game.inning || 1) &&
+            ab.halfInning === (game.halfInning || "top") &&
+            (!ab.result || ab.result === "")) {
+          
+          // Double-check: make sure no pitches in this at-bat have results
+          const atBatPitches = await storage.getPitchesByAtBat(ab.id);
+          const hasResultPitch = atBatPitches.some((pitch: any) => pitch.result && pitch.result !== "");
+          
+          if (!hasResultPitch) {
+            atBat = ab;
+            console.log(`DEBUG: Found truly ongoing at-bat ${ab.id} for ${batterName}`);
+            break;
+          } else {
+            console.log(`DEBUG: Skipping completed at-bat ${ab.id} for ${batterName} (has result pitch)`);
+          }
         }
       }
+
+      console.log(`DEBUG: Final at-bat search result: ${atBat ? `Found ongoing at-bat ${atBat.id}` : 'No ongoing at-bat found'}`);
+
+      // atBat is already verified to be truly ongoing (no results) from the loop above
 
       if (!atBat) {
         console.log(`DEBUG: Creating new at-bat for ${batterName} - Inning: ${atBatData.inning}, Half: ${atBatData.halfInning}, Outs: ${atBatData.outs}`);
