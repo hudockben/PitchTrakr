@@ -480,16 +480,6 @@ export default function Dashboard() {
   const batterAtBatHistory = (() => {
     if (!batterAnalyticsPitches || batterAnalyticsPitches.length === 0) return [];
     
-    // Debug: Log the raw pitch data
-    console.log(`Debug: ${currentBatter} has ${batterAnalyticsPitches.length} pitches:`, 
-      batterAnalyticsPitches.map(p => ({ 
-        atBatId: p.atBatId, 
-        pitchNum: p.pitchNumber, 
-        result: p.result,
-        call: p.umpireCall 
-      }))
-    );
-    
     // Group pitches by atBatId
     const atBatGroups: Record<string, any[]> = {};
     batterAnalyticsPitches.forEach(pitch => {
@@ -501,36 +491,38 @@ export default function Dashboard() {
       }
     });
 
-    console.log(`Debug: Grouped into ${Object.keys(atBatGroups).length} at-bats:`, Object.keys(atBatGroups));
-
     // Convert to array format with proper at-bat numbering
-    const result = Object.entries(atBatGroups).map(([atBatId, pitches], index) => {
-      const sortedPitches = pitches.sort((a, b) => a.pitchNumber - b.pitchNumber);
-      
-      // Find the result from the last pitch or any pitch with a result
-      let result = null;
-      for (const pitch of sortedPitches.reverse()) {
-        if (pitch.result) {
-          result = pitch.result;
-          break;
+    return Object.entries(atBatGroups)
+      .sort(([, pitchesA], [, pitchesB]) => {
+        // Sort at-bats by the earliest pitch timestamp to ensure chronological order
+        const earliestA = Math.min(...pitchesA.map(p => p.pitchNumber || 0));
+        const earliestB = Math.min(...pitchesB.map(p => p.pitchNumber || 0));
+        return earliestA - earliestB;
+      })
+      .map(([atBatId, pitches], index) => {
+        const sortedPitches = pitches.sort((a, b) => a.pitchNumber - b.pitchNumber);
+        
+        // Find the result from the last pitch or any pitch with a result
+        let result = null;
+        for (const pitch of sortedPitches.reverse()) {
+          if (pitch.result) {
+            result = pitch.result;
+            break;
+          }
         }
-      }
-      sortedPitches.reverse(); // Restore original order
-      
-      return {
-        number: index + 1,
-        atBatId,
-        pitches: sortedPitches.map(pitch => ({
-          type: pitch.pitchType || pitch.pitch_type,
-          outcome: pitch.umpireCall || pitch.outcome,
-          zone: pitch.location
-        })),
-        result
-      };
-    });
-
-    console.log(`Debug: Final at-bat history:`, result);
-    return result;
+        sortedPitches.reverse(); // Restore original order
+        
+        return {
+          number: index + 1,
+          atBatId,
+          pitches: sortedPitches.map(pitch => ({
+            type: pitch.pitchType || pitch.pitch_type,
+            outcome: pitch.umpireCall || pitch.outcome,
+            zone: pitch.location
+          })),
+          result
+        };
+      });
   })();
 
   // Batter's performance against different pitch types
