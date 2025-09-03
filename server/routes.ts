@@ -1327,40 +1327,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         "groundout", "flyout", "sac_fly", "doubleplay", "hit_by_pitch"
       ];
       
-      console.log(`Checking batter advancement: autoResult='${autoResult}', isAtBatEnding=${atBatEndingResults.includes(autoResult || '')}`);
-      console.log(`About to check condition: autoResult=${!!autoResult}, includes=${atBatEndingResults.includes(autoResult || '')}`);
-      
       if (autoResult && atBatEndingResults.includes(autoResult)) {
-        console.log(`INSIDE BATTER ADVANCEMENT BLOCK - autoResult: ${autoResult}`);
-        
         const isTeamBatting = game.homeTeam ? 
           (game.halfInning === "bottom") : 
           (game.halfInning === "top");
         
-        console.log(`Batter advancement: isTeamBatting=${isTeamBatting}`);
-        console.log(`Game lineup structure:`, JSON.stringify(game.lineup));
-        
         if (isTeamBatting) {
           // Advance team batter
           const teamLineup = (game.lineup as any)?.team?.battingOrder || [];
-          console.log(`Team lineup length: ${teamLineup.length}, current index: ${game.teamBatterIndex || 0}`);
           if (teamLineup.length > 0) {
             const nextTeamBatterIndex = ((game.teamBatterIndex || 0) + 1) % teamLineup.length;
             gameUpdates.teamBatterIndex = nextTeamBatterIndex;
             console.log(`Team batter advanced from ${game.teamBatterIndex || 0} to ${nextTeamBatterIndex}`);
-          } else {
-            console.log(`No team lineup found - cannot advance batter`);
           }
         } else {
           // Advance opponent batter
           const opponentLineup = (game.lineup as any)?.opponent?.battingOrder || [];
-          console.log(`Opponent lineup length: ${opponentLineup.length}, current index: ${game.opponentBatterIndex || 0}`);
           if (opponentLineup.length > 0) {
             const nextOpponentBatterIndex = ((game.opponentBatterIndex || 0) + 1) % opponentLineup.length;
             gameUpdates.opponentBatterIndex = nextOpponentBatterIndex;
             console.log(`Opponent batter advanced from ${game.opponentBatterIndex || 0} to ${nextOpponentBatterIndex}`);
-          } else {
-            console.log(`No opponent lineup found - cannot advance batter`);
           }
         }
       }

@@ -900,22 +900,38 @@ export default function Dashboard() {
                                 let batterName;
                                 let pitcherName;
                                 
-                                // **FIX**: Use game's batter indices instead of manual selection
+                                // **FIX**: Use game's batter indices with fallback to manual selection
                                 if (isTeamBatting()) {
-                                  // For team batters, get batter from lineup using game's batter index
+                                  // For team batters, try game state first, fallback to manual selection
                                   const teamLineup = (currentGame as any)?.lineup?.team?.battingOrder || [];
                                   const batterIndex = currentGame?.teamBatterIndex || 0;
-                                  const batterIdOrName = teamLineup[batterIndex];
-                                  const player = players?.find(p => p.id === batterIdOrName);
-                                  batterName = player?.playerName || batterIdOrName || "Unknown Batter";
-                                  console.log(`DASHBOARD: Team batting - using index ${batterIndex}, batter: ${batterName}`);
+                                  
+                                  if (teamLineup.length > 0 && teamLineup[batterIndex]) {
+                                    // Use lineup-based batter
+                                    const batterIdOrName = teamLineup[batterIndex];
+                                    const player = players?.find(p => p.id === batterIdOrName);
+                                    batterName = player?.playerName || batterIdOrName;
+                                    console.log(`DASHBOARD: Team batting from LINEUP - index ${batterIndex}, batter: ${batterName}`);
+                                  } else {
+                                    // Fallback to manual selection
+                                    const player = players?.find(p => p.id === currentBatter);
+                                    batterName = player?.playerName || currentBatter || "Unknown Batter";
+                                    console.log(`DASHBOARD: Team batting from MANUAL selection - batter: ${batterName} (no lineup configured)`);
+                                  }
                                 } else {
-                                  // For opponent batters, get batter from lineup using game's batter index  
+                                  // For opponent batters, try game state first, fallback to manual selection
                                   const opponentLineup = (currentGame as any)?.lineup?.opponent?.battingOrder || [];
                                   const batterIndex = currentGame?.opponentBatterIndex || 0;
-                                  const batterIdOrName = opponentLineup[batterIndex];
-                                  batterName = batterIdOrName || "Unknown Batter";
-                                  console.log(`DASHBOARD: Opponent batting - using index ${batterIndex}, batter: ${batterName}`);
+                                  
+                                  if (opponentLineup.length > 0 && opponentLineup[batterIndex]) {
+                                    // Use lineup-based batter
+                                    batterName = opponentLineup[batterIndex];
+                                    console.log(`DASHBOARD: Opponent batting from LINEUP - index ${batterIndex}, batter: ${batterName}`);
+                                  } else {
+                                    // Fallback to manual selection  
+                                    batterName = currentBatter || "Unknown Batter";
+                                    console.log(`DASHBOARD: Opponent batting from MANUAL selection - batter: ${batterName} (no lineup configured)`);
+                                  }
                                 }
                                 
                                 // Convert pitcher ID to actual name
