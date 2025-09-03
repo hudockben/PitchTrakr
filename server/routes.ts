@@ -1188,7 +1188,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         outs: game.outs || 0,
       };
 
-      // Check for existing at-bat
+      // Check for existing ONGOING at-bat (no result and no pitches with results)
       const existingAtBats = await storage.getAtBatsByGame(gameId);
       let atBat = existingAtBats.find((ab: any) => 
         ab.batterName === batterName &&
@@ -1198,6 +1198,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ab.outs === (game.outs || 0) &&
         (!ab.result || ab.result === "")
       );
+
+      // Additional check: Make sure this at-bat doesn't have any pitches that ended the at-bat
+      if (atBat) {
+        const atBatPitches = await storage.getPitchesByAtBat(atBat.id);
+        const hasResultPitch = atBatPitches.some((pitch: any) => pitch.result && pitch.result !== "");
+        if (hasResultPitch || (atBat.result && atBat.result !== "")) {
+          // This at-bat already ended, don't reuse it
+          atBat = null;
+        }
+      }
 
       if (!atBat) {
         atBat = await storage.createAtBat(atBatData);
