@@ -1317,6 +1317,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // **BATTER ADVANCEMENT LOGIC**: Advance to next batter if at-bat ended
+      const atBatEndingResults = [
+        "strikeout", "walk", "single", "double", "triple", "home_run", 
+        "groundout", "flyout", "sac_fly", "doubleplay", "hit_by_pitch"
+      ];
+      
+      if (autoResult && atBatEndingResults.includes(autoResult)) {
+        const isTeamBatting = game.homeTeam ? 
+          (game.halfInning === "bottom") : 
+          (game.halfInning === "top");
+        
+        if (isTeamBatting) {
+          // Advance team batter
+          const teamLineup = (game.lineup as any)?.team?.battingOrder || [];
+          if (teamLineup.length > 0) {
+            const nextTeamBatterIndex = ((game.teamBatterIndex || 0) + 1) % teamLineup.length;
+            gameUpdates.teamBatterIndex = nextTeamBatterIndex;
+            console.log(`Team batter advanced from ${game.teamBatterIndex || 0} to ${nextTeamBatterIndex}`);
+          }
+        } else {
+          // Advance opponent batter
+          const opponentLineup = (game.lineup as any)?.opponent?.battingOrder || [];
+          if (opponentLineup.length > 0) {
+            const nextOpponentBatterIndex = ((game.opponentBatterIndex || 0) + 1) % opponentLineup.length;
+            gameUpdates.opponentBatterIndex = nextOpponentBatterIndex;
+            console.log(`Opponent batter advanced from ${game.opponentBatterIndex || 0} to ${nextOpponentBatterIndex}`);
+          }
+        }
+      }
+
       // Update game state if needed
       if (Object.keys(gameUpdates).length > 0) {
         await storage.updateGame(gameId, gameUpdates);
