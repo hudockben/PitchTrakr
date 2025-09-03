@@ -800,7 +800,7 @@ export default function Dashboard() {
                       <div>
                         <h4 className="text-sm font-semibold text-gray-700 mb-2">Outcome</h4>
                         <div className="grid grid-cols-2 gap-2">
-                          {["Called Strike", "Ball", "Foul", "Swing & Miss"].map((outcome) => (
+                          {["Called Strike", "Ball", "Foul", "Swing & Miss", "Walk", "Hit by Pitch"].map((outcome) => (
                             <Button
                               key={outcome}
                               onClick={() => setSelectedOutcome(outcome)}
@@ -866,6 +866,8 @@ export default function Dashboard() {
                                     "double": "double",
                                     "triple": "triple",
                                     "home run": "homerun",
+                                    "hit by pitch": "hit_by_pitch",
+                                    "walk": "walk",
                                     "sacrifice fly": "sac_fly",
                                     "double play": "doubleplay",
                                     "error": "error",
@@ -878,7 +880,9 @@ export default function Dashboard() {
                                     "Ball": { call: "ball" },
                                     "Called Strike": { call: "called_strike" },
                                     "Swing & Miss": { call: "strike" },
-                                    "Foul": { call: "foul" }
+                                    "Foul": { call: "foul" },
+                                    "Walk": { call: "ball", result: "walk" },
+                                    "Hit by Pitch": { call: "ball", result: "hit_by_pitch" }
                                   };
                                   const mapped = outcomeMap[selectedOutcome];
                                   if (mapped) {
