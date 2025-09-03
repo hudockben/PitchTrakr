@@ -344,7 +344,54 @@ export default function LiveGameTracker({
 
           {/* Game Status Info */}
           <div className="bg-gray-50 rounded-lg p-4">
+            {/* Scoreboard */}
+            <div className="mb-4 p-3 bg-white rounded border">
+              <h4 className="font-semibold text-center mb-2">Score</h4>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="text-center">
+                  <div className="text-sm text-gray-600">Your Team</div>
+                  <div className="text-2xl font-bold" data-testid="text-team-score">
+                    {currentGame.teamScore || 0}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => updateGameStateMutation.mutate({ 
+                      teamScore: (currentGame.teamScore || 0) + 1 
+                    })}
+                    className="mt-1 text-xs"
+                    data-testid="button-add-team-run"
+                  >
+                    +1 Run
+                  </Button>
+                </div>
+                <div className="text-center">
+                  <div className="text-sm text-gray-600">{currentGame.opponent}</div>
+                  <div className="text-2xl font-bold" data-testid="text-opponent-score">
+                    {currentGame.opponentScore || 0}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => updateGameStateMutation.mutate({ 
+                      opponentScore: (currentGame.opponentScore || 0) + 1 
+                    })}
+                    className="mt-1 text-xs"
+                    data-testid="button-add-opponent-run"
+                  >
+                    +1 Run
+                  </Button>
+                </div>
+              </div>
+            </div>
+            
             <div className="grid grid-cols-3 gap-4 text-sm">
+              <div>
+                <span className="text-gray-600">Inning:</span>
+                <span className="font-mono font-medium ml-2" data-testid={`text-inning-${currentGame.id}`}>
+                  {currentGame.halfInning === "top" ? "T" : "B"}{currentGame.inning || 1}
+                </span>
+              </div>
               <div>
                 <span className="text-gray-600">Outs:</span>
                 <span className="font-mono font-medium ml-2" data-testid={`text-outs-${currentGame.id}`}>

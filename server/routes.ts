@@ -1034,9 +1034,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/games/:id/end', isAuthenticated, async (req, res) => {
     try {
+      // Get current game to access teamScore and opponentScore
+      const currentGame = await storage.getGame(req.params.id);
+      if (!currentGame) {
+        return res.status(404).json({ message: "Game not found" });
+      }
+      
+      // Calculate final score from current team and opponent scores
+      const teamScore = currentGame.teamScore || 0;
+      const opponentScore = currentGame.opponentScore || 0;
+      const calculatedFinalScore = `${teamScore}-${opponentScore}`;
+      
+      // Use provided score if given, otherwise use calculated score
+      const finalScore = req.body.finalScore || calculatedFinalScore;
+      
       const game = await storage.updateGame(req.params.id, { 
         status: "completed",
-        finalScore: req.body.finalScore || "0-0"
+        finalScore: finalScore
       });
       res.json(game);
     } catch (error) {
@@ -1273,6 +1287,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         gameUpdates.outs = newOuts;
         gameUpdates.halfInning = newHalfInning;
         gameUpdates.inning = newInning;
+      }
+
+      // **SCORING LOGIC**: Handle runs scored
+      const scoringResults = ["single", "double", "triple", "home_run"];
+      if (autoResult && scoringResults.includes(autoResult)) {
+        const isTeamBatting = game.homeTeam ? 
+          (game.halfInning === "bottom") : 
+          (game.halfInning === "top");
+        
+        // Simple scoring logic - for now, assume 1 run per hit
+        // In a real implementation, this would be more complex with base runners
+        let runsScored = 0;
+        if (autoResult === "home_run") {
+          runsScored = 1; // Just the batter scores for now
+        } else if (autoResult === "triple" || autoResult === "double" || autoResult === "single") {
+          // For now, simplified: only score on home runs
+          // In full implementation, would track base runners and advance them
+        }
+        
+        if (runsScored > 0) {
+          if (isTeamBatting) {
+            gameUpdates.teamScore = (game.teamScore || 0) + runsScored;
+            console.log(`Team scored ${runsScored} run(s)! New team score: ${gameUpdates.teamScore}`);
+          } else {
+            gameUpdates.opponentScore = (game.opponentScore || 0) + runsScored;
+            console.log(`Opponent scored ${runsScored} run(s)! New opponent score: ${gameUpdates.opponentScore}`);
+          }
+        }
       }
 
       // Update game state if needed
