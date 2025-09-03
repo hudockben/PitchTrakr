@@ -1134,8 +1134,8 @@ export default function Dashboard() {
                   {batterAtBatHistory.length > 0 && (
                     <div className="mt-4 pt-3 border-t border-gray-100">
                       <div className="font-semibold text-gray-700 text-sm mb-2">Today's At-Bats:</div>
-                      <div className="space-y-2 max-h-32 overflow-y-auto">
-                        {batterAtBatHistory.slice(0, 3).map((atBat, index) => (
+                      <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {batterAtBatHistory.map((atBat, index) => (
                           <div key={index} className="text-xs bg-blue-50 p-2 rounded">
                             <div className="font-medium text-blue-800">AB #{atBat.number}:</div>
                             <div className="text-blue-600">
