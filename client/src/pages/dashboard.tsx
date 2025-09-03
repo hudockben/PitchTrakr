@@ -1135,6 +1135,8 @@ export default function Dashboard() {
                     <div className="mt-4 pt-3 border-t border-gray-100">
                       <div className="font-semibold text-gray-700 text-sm mb-2">Today's At-Bats:</div>
                       <div className="space-y-2 max-h-40 overflow-y-auto">
+                        {/* Debug: Check if all at-bats are being processed */}
+                        {console.log(`DEBUG: ${currentBatter} has ${batterAtBatHistory.length} at-bats to display`)}
                         {batterAtBatHistory.map((atBat, index) => (
                           <div key={index} className="text-xs bg-blue-50 p-2 rounded">
                             <div className="font-medium text-blue-800">AB #{atBat.number}:</div>
