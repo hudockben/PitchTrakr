@@ -236,7 +236,8 @@ export default function Dashboard() {
         position: newPlayerPosition.trim() || "Unknown",
       };
       
-      const newPlayer = await apiRequest("POST", `/api/teams/${selectedTeam.id}/players`, playerData);
+      const response = await apiRequest("POST", `/api/teams/${selectedTeam.id}/players`, playerData);
+      const newPlayer = await response.json();
       
       // Invalidate the players query to refetch the updated list
       queryClient.invalidateQueries({
@@ -935,56 +936,47 @@ export default function Dashboard() {
                                 const data = await response.json();
                                 console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
                                 
-                                // Update count based on outcome
-                                if (selectedOutcome === "Ball") {
-                                  setBalls(prev => {
-                                    const newBalls = prev + 1;
-                                    if (newBalls >= 4) {
-                                      // Walk - advance batter and reset count
-                                      setStrikes(0);
-                                      setTimeout(() => {
-                                        // Advance to next batter on walk
-                                        if (isTeamBatting()) {
-                                          const currentIndex = players?.findIndex(p => p.id === teamBatter) || 0;
-                                          const nextIndex = (currentIndex + 1) % (players?.length || 1);
-                                          const nextBatter = players?.[nextIndex];
-                                          if (nextBatter) {
-                                            setTeamBatter(nextBatter.id!);
-                                          }
-                                        } else {
-                                          // For opponent batters, cycle through custom opponent batters
-                                          if (allOpponentBatters.length > 0) {
-                                            const currentIndex = allOpponentBatters.findIndex(name => name === opponentBatter) || 0;
-                                            const nextIndex = (currentIndex + 1) % allOpponentBatters.length;
-                                            setOpponentBatter(allOpponentBatters[nextIndex]);
-                                          } else {
-                                            // Fallback if no custom batters added yet
-                                            const batterNumber = parseInt(opponentBatter.replace(/\D/g, '')) || 1;
-                                            setOpponentBatter(`Opponent Batter ${batterNumber + 1}`);
-                                          }
-                                        }
-                                      }, 500); // Small delay to show the 4-ball count briefly
-                                      return 0;
-                                    }
-                                    return newBalls;
-                                  });
-                                } else if (selectedOutcome === "Called Strike" || selectedOutcome === "Swing & Miss") {
-                                  setStrikes(prev => {
-                                    const newStrikes = prev + 1;
-                                    if (newStrikes >= 3) {
-                                      // Strikeout - reset count
-                                      setBalls(0);
-                                      return 0;
-                                    }
-                                    return newStrikes;
-                                  });
-                                } else if (selectedOutcome === "Foul") {
-                                  // Foul only adds a strike if less than 2 strikes
-                                  setStrikes(prev => prev < 2 ? prev + 1 : prev);
-                                } else if (selectedOutcome.includes("Ball in Play") || selectedOutcome.includes("Out")) {
-                                  // Ball in play or any out - reset count
+                                // Check if the pitch resulted in an at-bat ending result and advance batter
+                                const { autoResult } = data;
+                                if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "lineout", "hit_by_pitch", "sac_fly", "doubleplay", "error"].includes(autoResult)) {
+                                  console.log(`At-bat ended with ${autoResult}, advancing batter`);
+                                  
+                                  // Reset count since at-bat ended
                                   setBalls(0);
                                   setStrikes(0);
+                                  
+                                  // Advance to next batter with a small delay for better UX
+                                  setTimeout(() => {
+                                    if (isTeamBatting()) {
+                                      const currentIndex = players?.findIndex(p => p.id === teamBatter) || 0;
+                                      const nextIndex = (currentIndex + 1) % (players?.length || 1);
+                                      const nextBatter = players?.[nextIndex];
+                                      if (nextBatter) {
+                                        setTeamBatter(nextBatter.id!);
+                                      }
+                                    } else {
+                                      // For opponent batters, cycle through custom opponent batters
+                                      if (allOpponentBatters.length > 0) {
+                                        const currentIndex = allOpponentBatters.findIndex(name => name === opponentBatter) || 0;
+                                        const nextIndex = (currentIndex + 1) % allOpponentBatters.length;
+                                        setOpponentBatter(allOpponentBatters[nextIndex]);
+                                      } else {
+                                        // Fallback if no custom batters added yet
+                                        const batterNumber = parseInt(opponentBatter.replace(/\D/g, '')) || 1;
+                                        setOpponentBatter(`Opponent Batter ${batterNumber + 1}`);
+                                      }
+                                    }
+                                  }, 300); // Small delay for better UX
+                                } else {
+                                  // For non-at-bat ending pitches, update the count manually
+                                  if (selectedOutcome === "Ball") {
+                                    setBalls(prev => Math.min(prev + 1, 3)); // Cap at 3 since 4th ball would end at-bat
+                                  } else if (selectedOutcome === "Called Strike" || selectedOutcome === "Swing & Miss") {
+                                    setStrikes(prev => Math.min(prev + 1, 2)); // Cap at 2 since 3rd strike would end at-bat
+                                  } else if (selectedOutcome === "Foul") {
+                                    // Foul only adds a strike if less than 2 strikes
+                                    setStrikes(prev => prev < 2 ? prev + 1 : prev);
+                                  }
                                 }
                                 
                                 // Force refresh game data and pitcher/batter-specific queries
