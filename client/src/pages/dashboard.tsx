@@ -443,6 +443,21 @@ export default function Dashboard() {
   // BATTER ANALYTICS - Independent calculations for current batter
   const batterAnalyticsPitches = batterPitchData && batterPitchData.length > 0 ? batterPitchData : [];
   const batterTotalPitches = batterAnalyticsPitches.length;
+  
+  // Debug: Check how many pitches the API returned
+  console.log(`API DEBUG: ${currentBatter} - Received ${batterAnalyticsPitches.length} pitches from API`);
+  if (batterAnalyticsPitches.length > 0) {
+    console.log(`API DEBUG: First 3 pitches:`, batterAnalyticsPitches.slice(0, 3).map(p => ({ 
+      atBatId: p.atBatId, 
+      pitchNum: p.pitchNumber,
+      result: p.result 
+    })));
+    console.log(`API DEBUG: Last 3 pitches:`, batterAnalyticsPitches.slice(-3).map(p => ({ 
+      atBatId: p.atBatId, 
+      pitchNum: p.pitchNumber,
+      result: p.result 
+    })));
+  }
 
   // Batter contact rate - pitches that resulted in contact
   const batterContactPitches = batterAnalyticsPitches.filter(p => 
