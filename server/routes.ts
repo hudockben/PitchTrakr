@@ -1193,6 +1193,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`\nChecking for existing at-bats for ${batterName} vs ${pitcherName}:`);
       console.log(`Found ${existingAtBats.length} total at-bats in game`);
       
+      // Show all at-bats for this batter to debug
+      const batterAtBats = existingAtBats.filter((ab: any) => ab.batterName === batterName);
+      console.log(`${batterName} has ${batterAtBats.length} at-bats:`);
+      batterAtBats.forEach((ab: any, i: number) => {
+        console.log(`  At-bat ${i+1}: ID ${ab.id}, Result: "${ab.result}", Inning: ${ab.inning}, Half: ${ab.halfInning}, Outs: ${ab.outs}`);
+      });
+      
       let atBat = existingAtBats.find((ab: any) => 
         ab.batterName === batterName &&
         ab.pitcherName === pitcherName &&
@@ -1277,9 +1284,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       if (autoResult && autoResult !== "") {
         atBatUpdates.result = autoResult;
+        console.log(`Updating at-bat ${atBat.id} with result: "${autoResult}"`);
       }
 
       await storage.updateAtBat(atBat.id, atBatUpdates);
+      console.log(`At-bat ${atBat.id} updated with:`, atBatUpdates);
 
       // **OUTS AND INNING LOGIC**
       const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
