@@ -799,7 +799,7 @@ export default function Dashboard() {
                       {/* Outcome Buttons */}
                       <div>
                         <h4 className="text-sm font-semibold text-gray-700 mb-2">Outcome</h4>
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-3 gap-2">
                           {["Called Strike", "Ball", "Foul", "Swing & Miss", "Walk", "Hit by Pitch"].map((outcome) => (
                             <Button
                               key={outcome}
