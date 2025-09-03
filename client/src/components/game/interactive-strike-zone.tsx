@@ -52,6 +52,18 @@ const RESULTS = [
   { id: "error", label: "E" },
 ];
 
+// Helper function to get intensity-based background colors
+const getIntensityColor = (intensity: "very-low" | "low" | "medium" | "high" | "very-high") => {
+  switch (intensity) {
+    case "very-high": return "bg-red-500";
+    case "high": return "bg-red-300";
+    case "medium": return "bg-yellow-300";
+    case "low": return "bg-green-300";
+    case "very-low": return "bg-white";
+    default: return "bg-white";
+  }
+};
+
 export default function InteractiveStrikeZone({
   gameId,
   currentBatterIndex,
@@ -494,7 +506,7 @@ export default function InteractiveStrikeZone({
                     setSelectedZone(zone.zone.toString());
                     setShowPitchModal(true);
                   }}
-                  className={`w-14 h-14 rounded border-2 border-gray-400 ${getIntensityColor(zone.intensity)} hover:bg-blue-50 hover:border-blue-500 flex items-center justify-center text-lg font-bold transition-all duration-200 active:scale-95`}
+                  className={`w-14 h-14 rounded border-2 border-gray-400 ${getIntensityColor(zone.intensity as "very-low" | "low" | "medium" | "high" | "very-high")} hover:bg-blue-50 hover:border-blue-500 flex items-center justify-center text-lg font-bold transition-all duration-200 active:scale-95`}
                   data-testid={`zone-${zone.zone}`}
                   title={`Click to log pitch in zone ${zone.zone}`}
                 >
