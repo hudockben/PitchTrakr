@@ -1328,6 +1328,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       ];
       
       console.log(`Checking batter advancement: autoResult='${autoResult}', isAtBatEnding=${atBatEndingResults.includes(autoResult || '')}`);
+      console.log(`About to check condition: autoResult=${!!autoResult}, includes=${atBatEndingResults.includes(autoResult || '')}`);
       
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         console.log(`INSIDE BATTER ADVANCEMENT BLOCK - autoResult: ${autoResult}`);
