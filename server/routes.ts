@@ -1246,16 +1246,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           currentBalls += 1;
           if (currentBalls >= 4) {
             autoResult = "walk";
+            console.log(`WALK: ${batterName} walked with ${currentBalls} balls`);
           }
         } else if (umpireCall === "strike" || umpireCall === "called_strike") {
           currentStrikes += 1;
+          console.log(`STRIKE: ${batterName} now has ${currentStrikes} strikes`);
           if (currentStrikes >= 3) {
             autoResult = "strikeout";
+            console.log(`STRIKEOUT: ${batterName} struck out with ${currentStrikes} strikes!`);
           }
         } else if (umpireCall === "foul") {
           if (currentStrikes < 2) {
             currentStrikes += 1;
           }
+          console.log(`FOUL: ${batterName} now has ${currentStrikes} strikes`);
         }
       }
 
@@ -1266,9 +1270,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       if (autoResult && autoResult !== "") {
         atBatUpdates.result = autoResult;
+        console.log(`AT-BAT COMPLETED: ${batterName} - Result: ${autoResult}, updating at-bat ${atBat.id}`);
       }
 
       await storage.updateAtBat(atBat.id, atBatUpdates);
+      console.log(`AT-BAT UPDATED: ${atBat.id} - Balls: ${currentBalls}, Strikes: ${currentStrikes}, Result: ${autoResult || 'ongoing'}`);
 
       // **OUTS AND INNING LOGIC**
       const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
