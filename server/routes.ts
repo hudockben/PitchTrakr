@@ -1191,6 +1191,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check for existing ONGOING at-bat (no result and no pitches with results)
       const existingAtBats = await storage.getAtBatsByGame(gameId);
       
+      console.log(`DEBUG: Looking for existing at-bat for ${batterName} in game ${gameId}`);
+      console.log(`DEBUG: Current game state - Inning: ${game.inning}, Half: ${game.halfInning}, Outs: ${game.outs}`);
+      console.log(`DEBUG: Found ${existingAtBats.length} existing at-bats`);
+      
       let atBat = existingAtBats.find((ab: any) => 
         ab.batterName === batterName &&
         ab.pitcherName === pitcherName &&
@@ -1200,18 +1204,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         (!ab.result || ab.result === "")
       );
 
+      console.log(`DEBUG: Initial at-bat search result: ${atBat ? `Found at-bat ${atBat.id}` : 'No matching at-bat'}`);
+
       if (atBat) {
         // Additional check: Make sure this at-bat doesn't have any pitches that ended the at-bat
         const atBatPitches = await storage.getPitchesByAtBat(atBat.id);
         const hasResultPitch = atBatPitches.some((pitch: any) => pitch.result && pitch.result !== "");
         
+        console.log(`DEBUG: At-bat ${atBat.id} has ${atBatPitches.length} pitches, hasResultPitch: ${hasResultPitch}, at-bat result: ${atBat.result}`);
+        
         if (hasResultPitch || (atBat.result && atBat.result !== "")) {
+          console.log(`DEBUG: Rejecting completed at-bat ${atBat.id}, will create new one`);
           atBat = null;
         }
       }
 
       if (!atBat) {
+        console.log(`DEBUG: Creating new at-bat for ${batterName} - Inning: ${atBatData.inning}, Half: ${atBatData.halfInning}, Outs: ${atBatData.outs}`);
         atBat = await storage.createAtBat(atBatData);
+        console.log(`DEBUG: Created new at-bat with ID: ${atBat.id}`);
+      } else {
+        console.log(`DEBUG: Using existing at-bat ${atBat.id} for ${batterName}`);
       }
 
       // Get pitch count for numbering
