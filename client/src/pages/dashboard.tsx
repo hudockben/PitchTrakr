@@ -932,7 +932,20 @@ export default function Dashboard() {
                                   currentBatterIndex: 0
                                 });
 
-                                const data = await response.json();
+                                const pitchResult = await response.json();
+                                const autoResult = pitchResult.autoResult;
+
+                                // **BATTER ADVANCEMENT LOGIC**: Check if at-bat ended and advance batter
+                                const atBatEndingResults = [
+                                  "strikeout", "walk", "single", "double", "triple", "homerun", 
+                                  "groundout", "flyout", "sac_fly", "doubleplay", "hit_by_pitch"
+                                ];
+                                
+                                if (autoResult && atBatEndingResults.includes(autoResult)) {
+                                  console.log(`Dashboard: At-bat ended with ${autoResult}, need to advance batter`);
+                                  // TODO: Add batter advancement logic here
+                                  // For now, just log that we need to implement this
+                                }
                                 console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
                                 
                                 // Update count based on outcome
