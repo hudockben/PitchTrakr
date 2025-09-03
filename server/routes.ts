@@ -1190,6 +1190,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check for existing ONGOING at-bat (no result and no pitches with results)
       const existingAtBats = await storage.getAtBatsByGame(gameId);
+      console.log(`\nChecking for existing at-bats for ${batterName} vs ${pitcherName}:`);
+      console.log(`Found ${existingAtBats.length} total at-bats in game`);
+      
       let atBat = existingAtBats.find((ab: any) => 
         ab.batterName === batterName &&
         ab.pitcherName === pitcherName &&
@@ -1199,18 +1202,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         (!ab.result || ab.result === "")
       );
 
-      // Additional check: Make sure this at-bat doesn't have any pitches that ended the at-bat
       if (atBat) {
+        console.log(`Found potential at-bat to reuse: ID ${atBat.id}, Result: "${atBat.result}"`);
+        
+        // Additional check: Make sure this at-bat doesn't have any pitches that ended the at-bat
         const atBatPitches = await storage.getPitchesByAtBat(atBat.id);
+        console.log(`At-bat has ${atBatPitches.length} existing pitches`);
+        
         const hasResultPitch = atBatPitches.some((pitch: any) => pitch.result && pitch.result !== "");
+        console.log(`Has result pitch: ${hasResultPitch}`);
+        console.log(`At-bat result: "${atBat.result}"`);
+        
         if (hasResultPitch || (atBat.result && atBat.result !== "")) {
-          // This at-bat already ended, don't reuse it
+          console.log(`At-bat already completed - creating new one instead`);
           atBat = null;
+        } else {
+          console.log(`At-bat is ongoing - will reuse it`);
         }
+      } else {
+        console.log(`No matching at-bat found - will create new one`);
       }
 
       if (!atBat) {
+        console.log(`Creating new at-bat for ${batterName} vs ${pitcherName}`);
         atBat = await storage.createAtBat(atBatData);
+        console.log(`Created at-bat with ID: ${atBat.id}`);
       }
 
       // Get pitch count for numbering
