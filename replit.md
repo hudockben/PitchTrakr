@@ -16,6 +16,7 @@ Feature request for a "Bullpen Mode" designed for practices and bullpen sessions
 - **All Time Stats**: Create a new tab under Analytics called "All Time Stats" that aggregates statistics from all completed games. This should use the exact same metrics, visual design, and setup as the game reports but combine data across all games. Include both cumulative team performance statistics and all-time opponent statistics analysis with the same dual-perspective view switching capability.
 
 ## Game Logic Improvements
+- **Batter Rotation Issue**: Fix batter rotation logic when batter does not get out. Currently when a batter walks, gets hit by pitch, or reaches base safely, the system does not advance to the next batter in the lineup. The batter rotation should advance after any completed at-bat regardless of outcome.
 - **Base Runner Management**: Implement proper base runner advancement/removal logic when flyouts are recorded with runners on base. Currently runners remain on base after flyout results, but the system should automatically remove runners when appropriate (e.g., caught fly balls that don't advance runners).
 
 # System Architecture
