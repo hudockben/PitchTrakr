@@ -1169,6 +1169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } = req.body;
 
       console.log(`Logging pitch for game ${gameId}: ${pitchType}, ${umpireCall}, result: ${result}`);
+      console.log(`BATTER DEBUG: ${batterName} vs ${pitcherName}`);
 
       // Get current game state
       const game = await storage.getGame(gameId);
