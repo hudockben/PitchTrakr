@@ -1323,6 +1323,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         "groundout", "flyout", "sac_fly", "doubleplay", "hit_by_pitch"
       ];
       
+      console.log(`Checking batter advancement: autoResult='${autoResult}', isAtBatEnding=${atBatEndingResults.includes(autoResult || '')}`);
+      
       if (autoResult && atBatEndingResults.includes(autoResult)) {
         const isTeamBatting = game.homeTeam ? 
           (game.halfInning === "bottom") : 
