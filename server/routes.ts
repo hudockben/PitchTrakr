@@ -1330,6 +1330,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`Checking batter advancement: autoResult='${autoResult}', isAtBatEnding=${atBatEndingResults.includes(autoResult || '')}`);
       
       if (autoResult && atBatEndingResults.includes(autoResult)) {
+        console.log(`INSIDE BATTER ADVANCEMENT BLOCK - autoResult: ${autoResult}`);
+        
         const isTeamBatting = game.homeTeam ? 
           (game.halfInning === "bottom") : 
           (game.halfInning === "top");
