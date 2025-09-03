@@ -1169,7 +1169,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } = req.body;
 
       console.log(`Logging pitch for game ${gameId}: ${pitchType}, ${umpireCall}, result: ${result}`);
-      console.log(`BATTER DEBUG: ${batterName} vs ${pitcherName}`);
 
       // Get current game state
       const game = await storage.getGame(gameId);
@@ -1192,10 +1191,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check for existing ONGOING at-bat (no result and no pitches with results)
       const existingAtBats = await storage.getAtBatsByGame(gameId);
       
-      console.log(`DEBUG: Looking for existing at-bat for ${batterName} in game ${gameId}`);
-      console.log(`DEBUG: Current game state - Inning: ${game.inning}, Half: ${game.halfInning}, Outs: ${game.outs}`);
-      console.log(`DEBUG: Found ${existingAtBats.length} existing at-bats`);
-      
       // Find ONLY truly ongoing at-bats (no completed results)
       let atBat = null;
       
@@ -1212,24 +1207,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           
           if (!hasResultPitch) {
             atBat = ab;
-            console.log(`DEBUG: Found truly ongoing at-bat ${ab.id} for ${batterName}`);
             break;
-          } else {
-            console.log(`DEBUG: Skipping completed at-bat ${ab.id} for ${batterName} (has result pitch)`);
           }
         }
       }
 
-      console.log(`DEBUG: Final at-bat search result: ${atBat ? `Found ongoing at-bat ${atBat.id}` : 'No ongoing at-bat found'}`);
-
       // atBat is already verified to be truly ongoing (no results) from the loop above
 
       if (!atBat) {
-        console.log(`DEBUG: Creating new at-bat for ${batterName} - Inning: ${atBatData.inning}, Half: ${atBatData.halfInning}, Outs: ${atBatData.outs}`);
         atBat = await storage.createAtBat(atBatData);
-        console.log(`DEBUG: Created new at-bat with ID: ${atBat.id}`);
-      } else {
-        console.log(`DEBUG: Using existing at-bat ${atBat.id} for ${batterName}`);
       }
 
       // Get pitch count for numbering
