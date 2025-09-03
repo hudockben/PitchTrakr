@@ -635,15 +635,22 @@ export default function InteractiveStrikeZone({
                 <h4 className="font-semibold text-gray-900 mb-2">Result</h4>
                 <select
                   value={selectedResult}
-                  onChange={(e) => setSelectedResult(e.target.value)}
+                  onChange={(e) => {
+                    console.log("Result selected:", e.target.value);
+                    setSelectedResult(e.target.value);
+                  }}
                   className="w-full py-2 px-3 border-2 border-gray-300 rounded-lg"
+                  data-testid="select-result-outcome"
                 >
-                  <option value="">None</option>
-                  {RESULTS.map((result) => (
-                    <option key={result.id} value={result.id}>
-                      {result.label}
-                    </option>
-                  ))}
+                  <option value="">Select outcome</option>
+                  {RESULTS.map((result) => {
+                    console.log("Rendering result option:", result.id, result.label);
+                    return (
+                      <option key={result.id} value={result.id} data-testid={`option-${result.id}`}>
+                        {result.label}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
             </div>
