@@ -480,6 +480,16 @@ export default function Dashboard() {
   const batterAtBatHistory = (() => {
     if (!batterAnalyticsPitches || batterAnalyticsPitches.length === 0) return [];
     
+    // Debug: Log the raw pitch data
+    console.log(`Debug: ${currentBatter} has ${batterAnalyticsPitches.length} pitches:`, 
+      batterAnalyticsPitches.map(p => ({ 
+        atBatId: p.atBatId, 
+        pitchNum: p.pitchNumber, 
+        result: p.result,
+        call: p.umpireCall 
+      }))
+    );
+    
     // Group pitches by atBatId
     const atBatGroups: Record<string, any[]> = {};
     batterAnalyticsPitches.forEach(pitch => {
@@ -491,8 +501,10 @@ export default function Dashboard() {
       }
     });
 
+    console.log(`Debug: Grouped into ${Object.keys(atBatGroups).length} at-bats:`, Object.keys(atBatGroups));
+
     // Convert to array format with proper at-bat numbering
-    return Object.entries(atBatGroups).map(([atBatId, pitches], index) => {
+    const result = Object.entries(atBatGroups).map(([atBatId, pitches], index) => {
       const sortedPitches = pitches.sort((a, b) => a.pitchNumber - b.pitchNumber);
       
       // Find the result from the last pitch or any pitch with a result
@@ -516,6 +528,9 @@ export default function Dashboard() {
         result
       };
     });
+
+    console.log(`Debug: Final at-bat history:`, result);
+    return result;
   })();
 
   // Batter's performance against different pitch types
