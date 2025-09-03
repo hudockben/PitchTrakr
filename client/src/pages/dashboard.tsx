@@ -476,31 +476,47 @@ export default function Dashboard() {
   };
 
   // Batter's at-bat history from this game
-  const batterAtBatHistory = batterAnalyticsPitches.reduce((atBats: any[], pitch: any, index: number) => {
-    // Group pitches by at-bat number or similar logic
-    const atBatNumber = pitch.atBatNumber || Math.floor(index / 4) + 1; // Rough grouping
+  // Group pitches by actual atBatId (not rough estimation)
+  const batterAtBatHistory = (() => {
+    if (!batterAnalyticsPitches || batterAnalyticsPitches.length === 0) return [];
     
-    if (!atBats[atBatNumber - 1]) {
-      atBats[atBatNumber - 1] = {
-        number: atBatNumber,
-        pitches: [],
-        result: null
-      };
-    }
-    
-    atBats[atBatNumber - 1].pitches.push({
-      type: pitch.pitchType || pitch.pitch_type,
-      outcome: pitch.umpireCall || pitch.outcome,
-      zone: pitch.location
+    // Group pitches by atBatId
+    const atBatGroups: Record<string, any[]> = {};
+    batterAnalyticsPitches.forEach(pitch => {
+      if (pitch.atBatId) {
+        if (!atBatGroups[pitch.atBatId]) {
+          atBatGroups[pitch.atBatId] = [];
+        }
+        atBatGroups[pitch.atBatId].push(pitch);
+      }
     });
-    
-    // Mark result on final outcome
-    if (pitch.result || pitch.outcome?.startsWith("Ball in Play")) {
-      atBats[atBatNumber - 1].result = pitch.result || pitch.outcome;
-    }
-    
-    return atBats;
-  }, []);
+
+    // Convert to array format with proper at-bat numbering
+    return Object.entries(atBatGroups).map(([atBatId, pitches], index) => {
+      const sortedPitches = pitches.sort((a, b) => a.pitchNumber - b.pitchNumber);
+      
+      // Find the result from the last pitch or any pitch with a result
+      let result = null;
+      for (const pitch of sortedPitches.reverse()) {
+        if (pitch.result) {
+          result = pitch.result;
+          break;
+        }
+      }
+      sortedPitches.reverse(); // Restore original order
+      
+      return {
+        number: index + 1,
+        atBatId,
+        pitches: sortedPitches.map(pitch => ({
+          type: pitch.pitchType || pitch.pitch_type,
+          outcome: pitch.umpireCall || pitch.outcome,
+          zone: pitch.location
+        })),
+        result
+      };
+    });
+  })();
 
   // Batter's performance against different pitch types
   const batterVsPitchTypes = pitchTypes.map(type => {

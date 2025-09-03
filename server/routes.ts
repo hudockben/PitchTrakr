@@ -1190,15 +1190,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check for existing ONGOING at-bat (no result and no pitches with results)
       const existingAtBats = await storage.getAtBatsByGame(gameId);
-      console.log(`\nChecking for existing at-bats for ${batterName} vs ${pitcherName}:`);
-      console.log(`Found ${existingAtBats.length} total at-bats in game`);
-      
-      // Show all at-bats for this batter to debug
-      const batterAtBats = existingAtBats.filter((ab: any) => ab.batterName === batterName);
-      console.log(`${batterName} has ${batterAtBats.length} at-bats:`);
-      batterAtBats.forEach((ab: any, i: number) => {
-        console.log(`  At-bat ${i+1}: ID ${ab.id}, Result: "${ab.result}", Inning: ${ab.inning}, Half: ${ab.halfInning}, Outs: ${ab.outs}`);
-      });
       
       let atBat = existingAtBats.find((ab: any) => 
         ab.batterName === batterName &&
@@ -1210,30 +1201,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       if (atBat) {
-        console.log(`Found potential at-bat to reuse: ID ${atBat.id}, Result: "${atBat.result}"`);
-        
         // Additional check: Make sure this at-bat doesn't have any pitches that ended the at-bat
         const atBatPitches = await storage.getPitchesByAtBat(atBat.id);
-        console.log(`At-bat has ${atBatPitches.length} existing pitches`);
-        
         const hasResultPitch = atBatPitches.some((pitch: any) => pitch.result && pitch.result !== "");
-        console.log(`Has result pitch: ${hasResultPitch}`);
-        console.log(`At-bat result: "${atBat.result}"`);
         
         if (hasResultPitch || (atBat.result && atBat.result !== "")) {
-          console.log(`At-bat already completed - creating new one instead`);
           atBat = null;
-        } else {
-          console.log(`At-bat is ongoing - will reuse it`);
         }
-      } else {
-        console.log(`No matching at-bat found - will create new one`);
       }
 
       if (!atBat) {
-        console.log(`Creating new at-bat for ${batterName} vs ${pitcherName}`);
         atBat = await storage.createAtBat(atBatData);
-        console.log(`Created at-bat with ID: ${atBat.id}`);
       }
 
       // Get pitch count for numbering
@@ -1284,11 +1262,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       if (autoResult && autoResult !== "") {
         atBatUpdates.result = autoResult;
-        console.log(`Updating at-bat ${atBat.id} with result: "${autoResult}"`);
       }
 
       await storage.updateAtBat(atBat.id, atBatUpdates);
-      console.log(`At-bat ${atBat.id} updated with:`, atBatUpdates);
 
       // **OUTS AND INNING LOGIC**
       const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
