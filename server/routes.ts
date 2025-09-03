@@ -1169,6 +1169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } = req.body;
 
       console.log(`Logging pitch for game ${gameId}: ${pitchType}, ${umpireCall}, result: ${result}`);
+      console.log(`AT-BAT LOOKUP: Looking for existing at-bat with batter='${batterName}', pitcher='${pitcherName}'`);
 
       // Get current game state
       const game = await storage.getGame(gameId);
@@ -1200,7 +1201,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       if (!atBat) {
+        console.log(`AT-BAT: Creating NEW at-bat for ${batterName} vs ${pitcherName}`);
         atBat = await storage.createAtBat(atBatData);
+      } else {
+        console.log(`AT-BAT: Found EXISTING at-bat ${atBat.id} for ${batterName} vs ${pitcherName} (result: '${atBat.result || 'none'}')`);
       }
 
       // Get pitch count for numbering

@@ -896,18 +896,26 @@ export default function Dashboard() {
                                   throw new Error("No live game found");
                                 }
 
-                                // Determine current batter and pitcher names
+                                // Determine current batter and pitcher names using GAME STATE, not manual selection
                                 let batterName;
                                 let pitcherName;
                                 
-                                // Convert batter ID to actual name (similar to pitcher logic)
+                                // **FIX**: Use game's batter indices instead of manual selection
                                 if (isTeamBatting()) {
-                                  // For team batters, find the player name from the players list
-                                  const player = players?.find(p => p.id === currentBatter);
-                                  batterName = player?.playerName || currentBatter || "Unknown Batter";
+                                  // For team batters, get batter from lineup using game's batter index
+                                  const teamLineup = (currentGame as any)?.lineup?.team?.battingOrder || [];
+                                  const batterIndex = currentGame?.teamBatterIndex || 0;
+                                  const batterIdOrName = teamLineup[batterIndex];
+                                  const player = players?.find(p => p.id === batterIdOrName);
+                                  batterName = player?.playerName || batterIdOrName || "Unknown Batter";
+                                  console.log(`DASHBOARD: Team batting - using index ${batterIndex}, batter: ${batterName}`);
                                 } else {
-                                  // For opponent batters, currentBatter is already the name
-                                  batterName = currentBatter || "Unknown Batter";
+                                  // For opponent batters, get batter from lineup using game's batter index  
+                                  const opponentLineup = (currentGame as any)?.lineup?.opponent?.battingOrder || [];
+                                  const batterIndex = currentGame?.opponentBatterIndex || 0;
+                                  const batterIdOrName = opponentLineup[batterIndex];
+                                  batterName = batterIdOrName || "Unknown Batter";
+                                  console.log(`DASHBOARD: Opponent batting - using index ${batterIndex}, batter: ${batterName}`);
                                 }
                                 
                                 // Convert pitcher ID to actual name
@@ -921,6 +929,12 @@ export default function Dashboard() {
                                 }
 
                                 // Use the robust server endpoint with authentication
+                                const currentBatterIndex = isTeamBatting() 
+                                  ? (currentGame?.teamBatterIndex || 0)
+                                  : (currentGame?.opponentBatterIndex || 0);
+                                
+                                console.log(`DASHBOARD: Sending batter index ${currentBatterIndex} for ${batterName}`);
+                                
                                 const response = await apiRequest("POST", `/api/games/${currentGame.id}/log-pitch`, {
                                   pitchType: selectedPitchType.toLowerCase(),
                                   velocity: selectedVelocity ? parseFloat(selectedVelocity) : null,
@@ -929,7 +943,7 @@ export default function Dashboard() {
                                   result: result || null,
                                   batterName,
                                   pitcherName,
-                                  currentBatterIndex: 0
+                                  currentBatterIndex
                                 });
 
                                 const pitchResult = await response.json();
