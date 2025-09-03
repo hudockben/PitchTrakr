@@ -1355,6 +1355,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`Game updated:`, gameUpdates);
       }
 
+      console.log(`SERVER RESPONSE: Returning autoResult='${autoResult}' for pitch result`);
+      
       res.json({
         pitch,
         atBat: { ...atBat, ...atBatUpdates },

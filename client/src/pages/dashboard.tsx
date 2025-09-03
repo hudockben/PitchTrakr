@@ -933,7 +933,9 @@ export default function Dashboard() {
                                 });
 
                                 const pitchResult = await response.json();
+                                console.log(`DASHBOARD: Full server response:`, pitchResult);
                                 const autoResult = pitchResult.autoResult;
+                                console.log(`DASHBOARD: Extracted autoResult='${autoResult}'`);
 
                                 // **BATTER ADVANCEMENT LOGIC**: Check if at-bat ended and advance batter
                                 const atBatEndingResults = [
@@ -941,10 +943,14 @@ export default function Dashboard() {
                                   "groundout", "flyout", "sac_fly", "doubleplay", "hit_by_pitch"
                                 ];
                                 
+                                console.log(`DASHBOARD: Checking if '${autoResult}' is in:`, atBatEndingResults);
+                                
                                 if (autoResult && atBatEndingResults.includes(autoResult)) {
                                   console.log(`Dashboard: At-bat ended with ${autoResult}, need to advance batter`);
                                   // TODO: Add batter advancement logic here
                                   // For now, just log that we need to implement this
+                                } else {
+                                  console.log(`DASHBOARD: No batter advancement needed for result: '${autoResult}'`);
                                 }
                                 console.log(`Pitch logged: Zone ${selectedZone}, ${selectedPitchType}, ${selectedOutcome}`);
                                 
