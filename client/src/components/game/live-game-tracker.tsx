@@ -289,31 +289,38 @@ export default function LiveGameTracker({
   };
 
   
-  const updateGameStateMutation = useMutation({
-    mutationFn: async (updates: any) => {
-      console.log("Updating game score:", updates, "for game ID:", currentGame?.id);
+  // Simple direct scoring function that bypasses React Query
+  const updateScore = async (scoreUpdate: any) => {
+    try {
+      console.log("Direct score update:", scoreUpdate);
       if (!currentGame?.id) {
-        throw new Error("No game ID found");
+        alert("No game ID found!");
+        return;
       }
-      await apiRequest("PATCH", `/api/games/${currentGame.id}`, updates);
-    },
-    onSuccess: () => {
-      console.log("Score update successful");
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
-      toast({
-        title: "Score Updated",
-        description: "Run added successfully!",
+
+      const response = await fetch(`/api/games/${currentGame.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(scoreUpdate),
       });
-    },
-    onError: (error) => {
-      console.error("Failed to update score:", error);
-      toast({
-        title: "Error",
-        description: "Failed to update score. Please try again.",
-        variant: "destructive",
-      });
-    },
-  });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      console.log("Score update successful:", result);
+      
+      // Force page refresh to show updated score
+      window.location.reload();
+      
+    } catch (error) {
+      console.error("Score update failed:", error);
+      alert("Failed to update score: " + error);
+    }
+  };
 
   if (!currentGame) {
     return (
@@ -375,16 +382,14 @@ export default function LiveGameTracker({
                     size="sm"
                     onClick={() => {
                       alert("Team +1 Run button clicked!");
-                      console.log("Team +1 Run button clicked!");
-                      updateGameStateMutation.mutate({ 
+                      updateScore({ 
                         teamScore: (currentGame.teamScore || 0) + 1 
                       });
                     }}
-                    disabled={updateGameStateMutation.isPending}
                     className="mt-1 text-xs"
                     data-testid="button-add-team-run"
                   >
-                    {updateGameStateMutation.isPending ? "..." : "+1 Run"}
+                    +1 Run
                   </Button>
                 </div>
                 <div className="text-center">
@@ -396,16 +401,15 @@ export default function LiveGameTracker({
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      console.log("Opponent +1 Run button clicked!");
-                      updateGameStateMutation.mutate({ 
+                      alert("Opponent +1 Run button clicked!");
+                      updateScore({ 
                         opponentScore: (currentGame.opponentScore || 0) + 1 
                       });
                     }}
-                    disabled={updateGameStateMutation.isPending}
                     className="mt-1 text-xs"
                     data-testid="button-add-opponent-run"
                   >
-                    {updateGameStateMutation.isPending ? "..." : "+1 Run"}
+                    +1 Run
                   </Button>
                 </div>
               </div>
