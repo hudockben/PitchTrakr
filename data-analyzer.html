@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PitchTrak Data Analyzer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .upload-area { border: 2px dashed #ccc; padding: 20px; text-align: center; margin: 20px 0; }
+        .results { margin: 20px 0; }
+        table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .highlight { background-color: #ffeb3b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>PitchTrak Production Data Analyzer</h1>
+        <p>Upload the Excel file from your production database to analyze Warren's pitcher data.</p>
+        
+        <div class="upload-area" id="uploadArea">
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display: none;">
+            <p>Click here or drag and drop your Excel file</p>
+        </div>
+        
+        <div class="results" id="results"></div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const results = document.getElementById('results');
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.backgroundColor = '#f0f0f0';
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.backgroundColor = '';
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.backgroundColor = '';
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                processFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                processFile(e.target.files[0]);
+            }
+        });
+
+        function processFile(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    analyzeData(workbook);
+                } catch (error) {
+                    results.innerHTML = '<p style="color: red;">Error reading file: ' + error.message + '</p>';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function analyzeData(workbook) {
+            results.innerHTML = '<h2>Analysis Results</h2>';
+            
+            // Process each sheet
+            workbook.SheetNames.forEach(sheetName => {
+                const sheet = workbook.Sheets[sheetName];
+                const data = XLSX.utils.sheet_to_json(sheet);
+                
+                results.innerHTML += `<h3>Sheet: ${sheetName}</h3>`;
+                results.innerHTML += `<p>Total rows: ${data.length}</p>`;
+                
+                if (data.length > 0) {
+                    // Show columns
+                    const columns = Object.keys(data[0]);
+                    results.innerHTML += `<p><strong>Columns:</strong> ${columns.join(', ')}</p>`;
+                    
+                    // Look for pitcher-related data
+                    const pitcherColumn = columns.find(col => 
+                        col.toLowerCase().includes('pitcher') || 
+                        col.toLowerCase().includes('pitcher_name')
+                    );
+                    
+                    if (pitcherColumn) {
+                        analyzePitcherData(data, pitcherColumn);
+                    }
+                    
+                    // Look for Warren specifically
+                    const warrenRows = data.filter(row => 
+                        Object.values(row).some(val => 
+                            val && val.toString().toLowerCase().includes('warren')
+                        )
+                    );
+                    
+                    if (warrenRows.length > 0) {
+                        results.innerHTML += `<h4>Warren Data Found (${warrenRows.length} rows):</h4>`;
+                        displayTable(warrenRows.slice(0, 10), 'warren-table'); // Show first 10 rows
+                    } else {
+                        results.innerHTML += '<p style="color: orange;">No Warren data found in this sheet.</p>';
+                    }
+                }
+            });
+        }
+
+        function analyzePitcherData(data, pitcherColumn) {
+            // Count occurrences of each pitcher name
+            const pitcherCounts = {};
+            data.forEach(row => {
+                const pitcher = row[pitcherColumn];
+                if (pitcher) {
+                    pitcherCounts[pitcher] = (pitcherCounts[pitcher] || 0) + 1;
+                }
+            });
+            
+            // Sort by count
+            const sortedPitchers = Object.entries(pitcherCounts)
+                .sort(([,a], [,b]) => b - a);
+            
+            results.innerHTML += '<h4>Pitcher Name Analysis:</h4>';
+            results.innerHTML += '<table><tr><th>Pitcher Name</th><th>Count</th></tr>';
+            
+            sortedPitchers.forEach(([name, count]) => {
+                const isWarren = name.toLowerCase().includes('warren');
+                const rowClass = isWarren ? 'class="highlight"' : '';
+                results.innerHTML += `<tr ${rowClass}><td>${name}</td><td>${count}</td></tr>`;
+            });
+            
+            results.innerHTML += '</table>';
+            
+            // Look for similar names to Warren
+            const warrenVariations = sortedPitchers.filter(([name]) => 
+                name.toLowerCase().includes('war') || 
+                name.toLowerCase().includes('warren')
+            );
+            
+            if (warrenVariations.length > 0) {
+                results.innerHTML += '<h4>Warren Name Variations Found:</h4>';
+                results.innerHTML += '<ul>';
+                warrenVariations.forEach(([name, count]) => {
+                    results.innerHTML += `<li><strong>${name}</strong>: ${count} entries</li>`;
+                });
+                results.innerHTML += '</ul>';
+            }
+        }
+
+        function displayTable(data, id) {
+            if (data.length === 0) return;
+            
+            const columns = Object.keys(data[0]);
+            let tableHTML = `<table id="${id}"><tr>`;
+            columns.forEach(col => {
+                tableHTML += `<th>${col}</th>`;
+            });
+            tableHTML += '</tr>';
+            
+            data.forEach(row => {
+                tableHTML += '<tr>';
+                columns.forEach(col => {
+                    const value = row[col] || '';
+                    const isWarren = value.toString().toLowerCase().includes('warren');
+                    const cellClass = isWarren ? 'class="highlight"' : '';
+                    tableHTML += `<td ${cellClass}>${value}</td>`;
+                });
+                tableHTML += '</tr>';
+            });
+            
+            tableHTML += '</table>';
+            results.innerHTML += tableHTML;
+        }
+    </script>
+</body>
+</html>
