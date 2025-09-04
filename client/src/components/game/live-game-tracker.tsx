@@ -457,9 +457,9 @@ export default function LiveGameTracker({
             {/* Scoreboard */}
             <div className={`mb-4 bg-white rounded border ${isMobile ? 'p-2' : 'p-3'}`}>
               <h4 className={`font-semibold text-center ${isMobile ? 'mb-1 text-sm' : 'mb-2'}`}>Score</h4>
-              <div className="grid grid-cols-2 gap-4">
+              <div className={`grid grid-cols-2 ${isMobile ? 'gap-1' : 'gap-4'}`}>
                 <div className="text-center">
-                  <div className={`text-gray-600 ${isMobile ? 'text-xs' : 'text-sm'}`}>Your Team</div>
+                  <div className={`text-gray-600 ${isMobile ? 'text-xs truncate' : 'text-sm'}`}>Your Team</div>
                   <div className={`font-bold ${isMobile ? 'text-xl' : 'text-2xl'}`} data-testid="text-team-score">
                     {currentGame.teamScore || 0}
                   </div>
@@ -476,7 +476,9 @@ export default function LiveGameTracker({
                   )}
                 </div>
                 <div className="text-center">
-                  <div className={`text-gray-600 ${isMobile ? 'text-xs' : 'text-sm'}`}>{currentGame.opponent}</div>
+                  <div className={`text-gray-600 ${isMobile ? 'text-xs truncate px-1' : 'text-sm'}`} title={currentGame.opponent}>
+                    {currentGame.opponent}
+                  </div>
                   <div className={`font-bold ${isMobile ? 'text-xl' : 'text-2xl'}`} data-testid="text-opponent-score">
                     {currentGame.opponentScore || 0}
                   </div>
