@@ -986,7 +986,7 @@ export class DatabaseStorage implements IStorage {
         if (pitch.umpireCall === 'ball') {
           pitcher.balls++;
           balls++;
-        } else if (pitch.umpireCall === 'strike' || pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'foul') {
+        } else if (pitch.umpireCall === 'strike' || pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'foul' || pitch.umpireCall === 'in_play') {
           pitcher.strikes++;
           if (pitch.umpireCall !== 'foul' || strikes < 2) {
             strikes++;
@@ -996,7 +996,7 @@ export class DatabaseStorage implements IStorage {
         // First pitch analysis
         if (index === 0) {
           pitcher.totalFirstPitches++;
-          if (pitch.umpireCall === 'strike' || pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'foul') {
+          if (pitch.umpireCall === 'strike' || pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'foul' || pitch.umpireCall === 'in_play') {
             pitcher.firstPitchStrikes++;
           }
         }
