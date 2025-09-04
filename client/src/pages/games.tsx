@@ -157,7 +157,7 @@ export default function Games() {
 
   const endGameMutation = useMutation({
     mutationFn: async (gameId: string) => {
-      await apiRequest("PATCH", `/api/games/${gameId}/end`, { finalScore: "0-0" });
+      await apiRequest("PATCH", `/api/games/${gameId}/end`, {});
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games"] });
