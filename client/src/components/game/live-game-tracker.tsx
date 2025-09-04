@@ -291,8 +291,11 @@ export default function LiveGameTracker({
   
   const updateGameStateMutation = useMutation({
     mutationFn: async (updates: any) => {
-      console.log("Updating game score:", updates);
-      await apiRequest("PATCH", `/api/games/${currentGame?.id}`, updates);
+      console.log("Updating game score:", updates, "for game ID:", currentGame?.id);
+      if (!currentGame?.id) {
+        throw new Error("No game ID found");
+      }
+      await apiRequest("PATCH", `/api/games/${currentGame.id}`, updates);
     },
     onSuccess: () => {
       console.log("Score update successful");
@@ -370,9 +373,12 @@ export default function LiveGameTracker({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => updateGameStateMutation.mutate({ 
-                      teamScore: (currentGame.teamScore || 0) + 1 
-                    })}
+                    onClick={() => {
+                      console.log("Team +1 Run button clicked!");
+                      updateGameStateMutation.mutate({ 
+                        teamScore: (currentGame.teamScore || 0) + 1 
+                      });
+                    }}
                     disabled={updateGameStateMutation.isPending}
                     className="mt-1 text-xs"
                     data-testid="button-add-team-run"
@@ -388,9 +394,12 @@ export default function LiveGameTracker({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => updateGameStateMutation.mutate({ 
-                      opponentScore: (currentGame.opponentScore || 0) + 1 
-                    })}
+                    onClick={() => {
+                      console.log("Opponent +1 Run button clicked!");
+                      updateGameStateMutation.mutate({ 
+                        opponentScore: (currentGame.opponentScore || 0) + 1 
+                      });
+                    }}
                     disabled={updateGameStateMutation.isPending}
                     className="mt-1 text-xs"
                     data-testid="button-add-opponent-run"
