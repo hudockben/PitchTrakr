@@ -655,7 +655,7 @@ export default function PitchLoggingModal({
               name="result"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Result (if applicable)</FormLabel>
+                  <FormLabel>Result (if applicable) - Updated v2</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger data-testid="select-result">
