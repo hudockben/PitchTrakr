@@ -19,6 +19,9 @@ Feature request for a "Bullpen Mode" designed for practices and bullpen sessions
 - **Batter Rotation Issue**: Fix batter rotation logic when batter does not get out. Currently when a batter walks, gets hit by pitch, or reaches base safely, the system does not advance to the next batter in the lineup. The batter rotation should advance after any completed at-bat regardless of outcome.
 - **Base Runner Management**: Implement proper base runner advancement/removal logic when flyouts are recorded with runners on base. Currently runners remain on base after flyout results, but the system should automatically remove runners when appropriate (e.g., caught fly balls that don't advance runners).
 
+## Known Issues
+- **Manual Scoring System**: The "+1 Run" buttons in the live game tracker are currently disabled due to JavaScript execution issues in the React component. Despite multiple attempted fixes including React Query mutations, direct fetch calls, and basic HTML buttons, click handlers are not executing properly. This appears to be related to broader JavaScript errors in the browser console that prevent event handling in the LiveGameTracker component. The final score calculation and display system works correctly when scores are tracked through other means (automatic scoring from pitch results).
+
 # System Architecture
 
 ## Frontend Architecture

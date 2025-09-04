@@ -377,54 +377,30 @@ export default function LiveGameTracker({
                   <div className="text-2xl font-bold" data-testid="text-team-score">
                     {currentGame.teamScore || 0}
                   </div>
-                  <button
-                    style={{marginTop: '4px', padding: '4px 8px', fontSize: '12px', border: '1px solid #ccc', borderRadius: '4px', backgroundColor: 'white', cursor: 'pointer'}}
-                    onClick={() => {
-                      try {
-                        alert("Team +1 button clicked!");
-                        const gameId = currentGame?.id;
-                        if (!gameId) { alert("No game ID!"); return; }
-                        fetch(`/api/games/${gameId}`, {
-                          method: 'PATCH',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ teamScore: (currentGame.teamScore || 0) + 1 })
-                        }).then(response => {
-                          if (response.ok) { alert("Score updated! Refreshing..."); window.location.reload(); }
-                          else { alert("Failed to update score"); }
-                        }).catch(err => alert("Error: " + err));
-                      } catch (e) { alert("JavaScript error: " + e); }
-                    }}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-1 text-xs"
                     data-testid="button-add-team-run"
+                    disabled
                   >
-                    +1 Run
-                  </button>
+                    +1 Run (Disabled)
+                  </Button>
                 </div>
                 <div className="text-center">
                   <div className="text-sm text-gray-600">{currentGame.opponent}</div>
                   <div className="text-2xl font-bold" data-testid="text-opponent-score">
                     {currentGame.opponentScore || 0}
                   </div>
-                  <button
-                    style={{marginTop: '4px', padding: '4px 8px', fontSize: '12px', border: '1px solid #ccc', borderRadius: '4px', backgroundColor: 'white', cursor: 'pointer'}}
-                    onClick={() => {
-                      try {
-                        alert("Opponent +1 button clicked!");
-                        const gameId = currentGame?.id;
-                        if (!gameId) { alert("No game ID!"); return; }
-                        fetch(`/api/games/${gameId}`, {
-                          method: 'PATCH',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ opponentScore: (currentGame.opponentScore || 0) + 1 })
-                        }).then(response => {
-                          if (response.ok) { alert("Score updated! Refreshing..."); window.location.reload(); }
-                          else { alert("Failed to update score"); }
-                        }).catch(err => alert("Error: " + err));
-                      } catch (e) { alert("JavaScript error: " + e); }
-                    }}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-1 text-xs"
                     data-testid="button-add-opponent-run"
+                    disabled
                   >
-                    +1 Run
-                  </button>
+                    +1 Run (Disabled)
+                  </Button>
                 </div>
               </div>
             </div>
