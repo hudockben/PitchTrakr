@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
 import { useOnboarding } from "@/hooks/useOnboarding";
+import { useIsMobile } from "@/hooks/use-mobile";
 import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,7 @@ export default function Dashboard() {
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
   const { isOnboardingCompleted, startOnboarding } = useOnboarding();
+  const isMobile = useIsMobile();
   
   // State for editable scores
   const [homeScore, setHomeScore] = useState("0");
@@ -658,24 +660,24 @@ export default function Dashboard() {
                 </div>
               </div>
               
-              <div className="px-6 py-4">
+              <div className={`${isMobile ? 'px-3 py-3' : 'px-6 py-4'}`}>
                 <div className="flex items-center justify-between">
                   {/* Away Team */}
-                  <div className="flex items-center space-x-4">
+                  <div className={`flex items-center ${isMobile ? 'space-x-2' : 'space-x-4'}`}>
                     <div className="text-center">
-                      <div className="text-white text-sm font-medium mb-1">
+                      <div className={`text-white font-medium mb-1 ${isMobile ? 'text-xs truncate max-w-16' : 'text-sm'}`} title={isHomeTeam ? opponent : selectedTeam.name}>
                         {isHomeTeam ? opponent : selectedTeam.name}
                       </div>
                       <div className="text-gray-300 text-xs">
                         {isHomeTeam ? "AWAY" : "AWAY"}
                       </div>
                     </div>
-                    <div className="bg-slate-600 rounded-lg px-4 py-2">
+                    <div className={`bg-slate-600 rounded-lg ${isMobile ? 'px-2 py-1' : 'px-4 py-2'}`}>
                       <Input
                         type="number"
                         value={awayScore}
                         onChange={(e) => setAwayScore(e.target.value)}
-                        className="w-16 text-center text-2xl font-bold bg-transparent border-none text-white p-0 h-auto focus:ring-0"
+                        className={`text-center font-bold bg-transparent border-none text-white p-0 h-auto focus:ring-0 ${isMobile ? 'w-8 text-lg' : 'w-16 text-2xl'}`}
                         min="0"
                         max="99"
                       />
@@ -683,24 +685,24 @@ export default function Dashboard() {
                   </div>
 
                   {/* VS Separator */}
-                  <div className="text-white text-xl font-bold px-4">
+                  <div className={`text-white font-bold ${isMobile ? 'text-sm px-1' : 'text-xl px-4'}`}>
                     VS
                   </div>
 
                   {/* Home Team */}
-                  <div className="flex items-center space-x-4">
-                    <div className="bg-slate-600 rounded-lg px-4 py-2">
+                  <div className={`flex items-center ${isMobile ? 'space-x-2' : 'space-x-4'}`}>
+                    <div className={`bg-slate-600 rounded-lg ${isMobile ? 'px-2 py-1' : 'px-4 py-2'}`}>
                       <Input
                         type="number"
                         value={homeScore}
                         onChange={(e) => setHomeScore(e.target.value)}
-                        className="w-16 text-center text-2xl font-bold bg-transparent border-none text-white p-0 h-auto focus:ring-0"
+                        className={`text-center font-bold bg-transparent border-none text-white p-0 h-auto focus:ring-0 ${isMobile ? 'w-8 text-lg' : 'w-16 text-2xl'}`}
                         min="0"
                         max="99"
                       />
                     </div>
                     <div className="text-center">
-                      <div className="text-white text-sm font-medium mb-1">
+                      <div className={`text-white font-medium mb-1 ${isMobile ? 'text-xs truncate max-w-16' : 'text-sm'}`} title={isHomeTeam ? selectedTeam.name : opponent}>
                         {isHomeTeam ? selectedTeam.name : opponent}
                       </div>
                       <div className="text-gray-300 text-xs">
