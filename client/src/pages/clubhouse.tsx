@@ -31,11 +31,6 @@ const addPlayerSchema = z.object({
   jerseyNumber: z.number().min(1).max(99).optional(),
 });
 
-const addStaffSchema = z.object({
-  email: z.string().email("Valid email is required"),
-  role: z.enum(["coach", "assistant_coach", "manager", "staff"]).default("staff"),
-  permissions: z.enum(["read", "write", "admin"]).default("read"),
-});
 
 const addTeamSchema = z.object({
   name: z.string().min(1, "Team name is required"),
@@ -44,7 +39,6 @@ const addTeamSchema = z.object({
 
 type EditTeamFormData = z.infer<typeof editTeamSchema>;
 type AddPlayerFormData = z.infer<typeof addPlayerSchema>;
-type AddStaffFormData = z.infer<typeof addStaffSchema>;
 type AddTeamFormData = z.infer<typeof addTeamSchema>;
 
 export default function Clubhouse() {
@@ -70,7 +64,6 @@ export default function Clubhouse() {
   const [isAddPlayerDialogOpen, setIsAddPlayerDialogOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<TeamStaff | null>(null);
   const [isEditStaffDialogOpen, setIsEditStaffDialogOpen] = useState(false);
-  const [isAddStaffDialogOpen, setIsAddStaffDialogOpen] = useState(false);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>("");
   const [isAddTeamDialogOpen, setIsAddTeamDialogOpen] = useState(false);
   const [isJoinCodesExpanded, setIsJoinCodesExpanded] = useState(false);
@@ -115,12 +108,6 @@ export default function Clubhouse() {
     retry: false,
   });
 
-  // Get staff invitations for selected team
-  const { data: staffInvitations } = useQuery<any[]>({
-    queryKey: ["/api/teams", selectedTeam?.id, "staff", "invitations"],
-    enabled: !!selectedTeam?.id,
-    retry: false,
-  });
 
   // Get live games for current players section
   const { data: liveGames } = useQuery<any[]>({
@@ -156,23 +143,7 @@ export default function Clubhouse() {
     retry: false,
   });
 
-  const addStaffForm = useForm<AddStaffFormData>({
-    resolver: zodResolver(addStaffSchema),
-    defaultValues: {
-      email: "",
-      role: "staff",
-      permissions: "read",
-    },
-  });
 
-  const editStaffForm = useForm<AddStaffFormData>({
-    resolver: zodResolver(addStaffSchema),
-    defaultValues: {
-      email: "",
-      role: "staff",
-      permissions: "read",
-    },
-  });
 
   const addTeamForm = useForm<AddTeamFormData>({
     resolver: zodResolver(addTeamSchema),
@@ -499,85 +470,7 @@ export default function Clubhouse() {
     deletePlayerMutation.mutate(playerId);
   };
 
-  // Staff management mutations
-  const addStaffMutation = useMutation({
-    mutationFn: async (data: AddStaffFormData) => {
-      const response = await apiRequest("POST", `/api/teams/${selectedTeam?.id}/staff`, data);
-      return response;
-    },
-    onSuccess: (response: any) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff", "invitations"] });
-      
-      if (response.invitation) {
-        // Invitation was sent
-        toast({
-          title: "Invitation Sent",
-          description: `Invitation sent to ${response.invitation.email}. They'll be added to your team when they sign up.`,
-        });
-      } else {
-        // Existing user was added directly
-        toast({
-          title: "Success",
-          description: "Staff member added successfully",
-        });
-      }
-      setIsAddStaffDialogOpen(false);
-      addStaffForm.reset();
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to add staff member",
-        variant: "destructive",
-      });
-    },
-  });
 
-  const updateStaffMutation = useMutation({
-    mutationFn: async (data: { id: string; updates: Partial<AddStaffFormData> }) => {
-      await apiRequest("PUT", `/api/staff/${data.id}`, data.updates);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff"] });
-      toast({
-        title: "Success",
-        description: "Staff member updated successfully",
-      });
-      setIsEditStaffDialogOpen(false);
-      setEditingStaff(null);
-      editStaffForm.reset();
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to update staff member",
-        variant: "destructive",
-      });
-    },
-  });
 
   const deleteStaffMutation = useMutation({
     mutationFn: async (staffId: string) => {
@@ -610,9 +503,6 @@ export default function Clubhouse() {
     },
   });
 
-  const handleAddStaff = (data: AddStaffFormData) => {
-    addStaffMutation.mutate(data);
-  };
 
   const handleEditStaff = (staffMember: TeamStaff) => {
     setEditingStaff(staffMember);
@@ -637,40 +527,6 @@ export default function Clubhouse() {
     deleteStaffMutation.mutate(staffId);
   };
 
-  const cancelInvitationMutation = useMutation({
-    mutationFn: async (invitationId: string) => {
-      await apiRequest("DELETE", `/api/staff/invitations/${invitationId}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff", "invitations"] });
-      toast({
-        title: "Success",
-        description: "Invitation cancelled successfully",
-      });
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to cancel invitation",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleCancelInvitation = (invitationId: string) => {
-    cancelInvitationMutation.mutate(invitationId);
-  };
 
   // Clear selected player when team changes
   useEffect(() => {
@@ -1311,7 +1167,7 @@ export default function Clubhouse() {
                     <i className="fas fa-baseball-ball animate-spin text-4xl text-baseball-green-600 mb-4"></i>
                     <p className="text-gray-600">Loading staff...</p>
                   </div>
-                ) : (!staff || staff.length === 0) && (!staffInvitations || staffInvitations.length === 0) ? (
+                ) : (!staff || staff.length === 0) ? (
                   <div className="text-center py-12">
                     <i className="fas fa-user-tie text-6xl text-gray-300 mb-4"></i>
                     <h3 className="text-xl font-bold text-gray-900 mb-2">No Staff Members Found</h3>
@@ -1419,93 +1275,6 @@ export default function Clubhouse() {
                       </div>
                     )}
 
-                    {/* Pending Invitations */}
-                    {staffInvitations && staffInvitations.length > 0 && (
-                      <div>
-                        <div className="flex items-center justify-between mb-4">
-                          <div className="flex items-center space-x-3">
-                            <h3 className="text-lg font-semibold text-gray-900">
-                              <i className="fas fa-envelope mr-2 text-yellow-600"></i>
-                              Pending Invitations ({staffInvitations.length})
-                            </h3>
-                            <div className="flex items-center space-x-1 text-xs">
-                              <div className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`}></div>
-                              <span className="text-gray-500" title={isConnected ? 'WebSocket connected - instant updates' : 'Auto-refreshing every 45 seconds'}>
-                                {isConnected ? 'Live updates' : 'Auto-refresh'}
-                              </span>
-                            </div>
-                          </div>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff"] });
-                              queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "staff", "invitations"] });
-                            }}
-                            data-testid="button-refresh-invitations"
-                          >
-                            <i className="fas fa-sync-alt mr-1"></i>
-                            Refresh
-                          </Button>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                          {staffInvitations.map((invitation, index) => (
-                            <Card key={invitation.id || `invitation-${index}`} data-testid={`card-invitation-${invitation.id || index}`} className="border-yellow-200 bg-yellow-50">
-                              <CardContent className="p-6">
-                                <div className="flex items-center space-x-4">
-                                  <div className="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
-                                    <i className="fas fa-envelope text-yellow-600"></i>
-                                  </div>
-                                  <div className="flex-1">
-                                    <h3 className="font-semibold text-gray-900" data-testid={`invitation-email-${invitation.id || index}`}>
-                                      {invitation.email}
-                                    </h3>
-                                    <p className="text-sm text-gray-600" data-testid={`invitation-role-${invitation.id || index}`}>
-                                      {invitation.role.replace('_', ' ').toUpperCase()} • {invitation.permissions} access
-                                    </p>
-                                    <p className="text-xs text-yellow-600" data-testid={`invitation-status-${invitation.id || index}`}>
-                                      Pending - Expires {invitation.expiresAt ? new Date(invitation.expiresAt).toLocaleDateString() : 'Soon'}
-                                    </p>
-                                  </div>
-                                  <div className="flex flex-col space-y-2">
-                                    <AlertDialog>
-                                      <AlertDialogTrigger asChild>
-                                        <Button 
-                                          size="sm" 
-                                          variant="outline"
-                                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                                          data-testid={`button-cancel-invitation-${invitation.id}`}
-                                        >
-                                          <i className="fas fa-times mr-1"></i>
-                                          Cancel
-                                        </Button>
-                                      </AlertDialogTrigger>
-                                      <AlertDialogContent>
-                                        <AlertDialogHeader>
-                                          <AlertDialogTitle>Cancel Invitation</AlertDialogTitle>
-                                          <AlertDialogDescription>
-                                            Are you sure you want to cancel the invitation for {invitation.email}? They will no longer be able to join your team with this invitation.
-                                          </AlertDialogDescription>
-                                        </AlertDialogHeader>
-                                        <AlertDialogFooter>
-                                          <AlertDialogCancel>Keep Invitation</AlertDialogCancel>
-                                          <AlertDialogAction 
-                                            onClick={() => handleCancelInvitation(invitation.id)}
-                                            className="bg-red-600 hover:bg-red-700"
-                                          >
-                                            Cancel Invitation
-                                          </AlertDialogAction>
-                                        </AlertDialogFooter>
-                                      </AlertDialogContent>
-                                    </AlertDialog>
-                                  </div>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          ))}
-                        </div>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>

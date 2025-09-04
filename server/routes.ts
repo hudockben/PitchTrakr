@@ -7,7 +7,7 @@ import { insertTeamSchema, insertGameSchema, insertAtBatSchema, insertPitchSchem
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { sendStaffInvitationEmail, sendPasswordResetEmail } from "./emailService";
+import { sendPasswordResetEmail } from "./emailService";
 import { resolveShortUrl } from "./urlShortener";
 
 const loginSchema = z.object({
@@ -707,71 +707,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Team Staff routes
-  app.post('/api/teams/:teamId/staff', isAuthenticated, async (req: any, res) => {
-    try {
-      const { email, role = "staff", permissions = "read" } = req.body;
-      
-      // Check if user already exists
-      const existingUser = await storage.getUserByEmail(email);
-      if (existingUser) {
-        // User exists, add them directly to team
-        const staffData = {
-          teamId: req.params.teamId,
-          userId: existingUser.id,
-          role,
-          permissions,
-        };
-        const newStaff = await storage.addStaffToTeam(staffData);
-        return res.json(newStaff);
-      }
-
-      // User doesn't exist, create invitation
-      const invitationData = {
-        teamId: req.params.teamId,
-        email,
-        role,
-        permissions,
-        invitedBy: req.user.id,
-        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days from now
-      };
-
-      const invitation = await storage.createStaffInvitation(invitationData);
-      
-      // Send invitation email
-      try {
-        const team = await storage.getTeam(req.params.teamId);
-        const inviter = await storage.getUser(req.user.id);
-        
-        const emailSent = await sendStaffInvitationEmail({
-          to: email,
-          teamName: team?.name || 'Unknown Team',
-          role,
-          inviterName: inviter ? `${inviter.firstName} ${inviter.lastName}` : undefined,
-          expiresAt: invitationData.expiresAt,
-          invitationId: invitation.id,
-        });
-        
-        console.log(`Email invitation ${emailSent ? 'sent' : 'failed'} to ${email} for team ${team?.name}`);
-      } catch (emailError) {
-        console.error('Failed to send invitation email:', emailError);
-        // Don't fail the invitation creation if email fails
-      }
-      
-      res.json({ 
-        message: "Invitation sent successfully", 
-        invitation: {
-          id: invitation.id,
-          email: invitation.email,
-          role: invitation.role,
-          status: invitation.status
-        }
-      });
-    } catch (error) {
-      console.error("Error adding staff:", error);
-      res.status(500).json({ message: "Failed to add staff member" });
-    }
-  });
 
   app.get('/api/teams/:teamId/staff', isAuthenticated, async (req, res) => {
     try {
@@ -807,26 +742,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Staff Invitation routes
-  app.get('/api/teams/:teamId/staff/invitations', isAuthenticated, async (req, res) => {
-    try {
-      const invitations = await storage.getTeamStaffInvitations(req.params.teamId);
-      res.json(invitations);
-    } catch (error) {
-      console.error("Error fetching staff invitations:", error);
-      res.status(500).json({ message: "Failed to fetch staff invitations" });
-    }
-  });
-
-  app.delete('/api/staff/invitations/:id', isAuthenticated, async (req, res) => {
-    try {
-      await storage.deleteStaffInvitation(req.params.id);
-      res.json({ message: "Invitation cancelled successfully" });
-    } catch (error) {
-      console.error("Error deleting invitation:", error);
-      res.status(500).json({ message: "Failed to cancel invitation" });
-    }
-  });
 
   // Team join code routes
   app.post('/api/teams/:teamId/join-codes', isAuthenticated, async (req, res) => {
