@@ -297,9 +297,18 @@ export default function LiveGameTracker({
     onSuccess: () => {
       console.log("Score update successful");
       queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
+      toast({
+        title: "Score Updated",
+        description: "Run added successfully!",
+      });
     },
     onError: (error) => {
       console.error("Failed to update score:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update score. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -364,10 +373,11 @@ export default function LiveGameTracker({
                     onClick={() => updateGameStateMutation.mutate({ 
                       teamScore: (currentGame.teamScore || 0) + 1 
                     })}
+                    disabled={updateGameStateMutation.isPending}
                     className="mt-1 text-xs"
                     data-testid="button-add-team-run"
                   >
-                    +1 Run
+                    {updateGameStateMutation.isPending ? "..." : "+1 Run"}
                   </Button>
                 </div>
                 <div className="text-center">
@@ -381,10 +391,11 @@ export default function LiveGameTracker({
                     onClick={() => updateGameStateMutation.mutate({ 
                       opponentScore: (currentGame.opponentScore || 0) + 1 
                     })}
+                    disabled={updateGameStateMutation.isPending}
                     className="mt-1 text-xs"
                     data-testid="button-add-opponent-run"
                   >
-                    +1 Run
+                    {updateGameStateMutation.isPending ? "..." : "+1 Run"}
                   </Button>
                 </div>
               </div>
