@@ -13,6 +13,7 @@ import PitchLoggingModal from "./pitch-logging-modal";
 import PlayerSubstitutionModal from "./player-substitution-modal";
 import InteractiveStrikeZone from "./interactive-strike-zone";
 import { isTeamBatting } from "@/utils/gameLogic";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 // Session storage utilities for live game state persistence
 const LIVE_GAME_STORAGE_KEY = "pitchtrak_live_game_state";
@@ -76,6 +77,7 @@ export default function LiveGameTracker({
   onPitcherStateChange
 }: LiveGameTrackerProps) {
   const { toast } = useToast();
+  const isMobile = useIsMobile();
   const [isPitchModalOpen, setIsPitchModalOpen] = useState(false);
   const [isSubstitutionModalOpen, setIsSubstitutionModalOpen] = useState(false);
   const [isOpponentPitcherModalOpen, setIsOpponentPitcherModalOpen] = useState(false);
@@ -453,58 +455,62 @@ export default function LiveGameTracker({
           {/* Game Status Info */}
           <div className="bg-gray-50 rounded-lg p-4">
             {/* Scoreboard */}
-            <div className="mb-4 p-3 bg-white rounded border">
-              <h4 className="font-semibold text-center mb-2">Score</h4>
+            <div className={`mb-4 bg-white rounded border ${isMobile ? 'p-2' : 'p-3'}`}>
+              <h4 className={`font-semibold text-center ${isMobile ? 'mb-1 text-sm' : 'mb-2'}`}>Score</h4>
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-center">
-                  <div className="text-sm text-gray-600">Your Team</div>
-                  <div className="text-2xl font-bold" data-testid="text-team-score">
+                  <div className={`text-gray-600 ${isMobile ? 'text-xs' : 'text-sm'}`}>Your Team</div>
+                  <div className={`font-bold ${isMobile ? 'text-xl' : 'text-2xl'}`} data-testid="text-team-score">
                     {currentGame.teamScore || 0}
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-1 text-xs"
-                    data-testid="button-add-team-run"
-                    disabled
-                  >
-                    +1 Run (Disabled)
-                  </Button>
+                  {!isMobile && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-1 text-xs"
+                      data-testid="button-add-team-run"
+                      disabled
+                    >
+                      +1 Run (Disabled)
+                    </Button>
+                  )}
                 </div>
                 <div className="text-center">
-                  <div className="text-sm text-gray-600">{currentGame.opponent}</div>
-                  <div className="text-2xl font-bold" data-testid="text-opponent-score">
+                  <div className={`text-gray-600 ${isMobile ? 'text-xs' : 'text-sm'}`}>{currentGame.opponent}</div>
+                  <div className={`font-bold ${isMobile ? 'text-xl' : 'text-2xl'}`} data-testid="text-opponent-score">
                     {currentGame.opponentScore || 0}
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-1 text-xs"
-                    data-testid="button-add-opponent-run"
-                    disabled
-                  >
-                    +1 Run (Disabled)
-                  </Button>
+                  {!isMobile && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-1 text-xs"
+                      data-testid="button-add-opponent-run"
+                      disabled
+                    >
+                      +1 Run (Disabled)
+                    </Button>
+                  )}
                 </div>
               </div>
             </div>
             
-            <div className="grid grid-cols-3 gap-4 text-sm">
+            <div className={`grid grid-cols-3 gap-2 ${isMobile ? 'text-xs' : 'text-sm'}`}>
               <div>
                 <span className="text-gray-600">Inning:</span>
-                <span className="font-mono font-medium ml-2" data-testid={`text-inning-${currentGame.id}`}>
+                <span className="font-mono font-medium ml-1" data-testid={`text-inning-${currentGame.id}`}>
                   {currentGame.halfInning === "top" ? "T" : "B"}{currentGame.inning || 1}
                 </span>
               </div>
               <div>
                 <span className="text-gray-600">Outs:</span>
-                <span className="font-mono font-medium ml-2" data-testid={`text-outs-${currentGame.id}`}>
+                <span className="font-mono font-medium ml-1" data-testid={`text-outs-${currentGame.id}`}>
                   {currentGame.outs || 0}
                 </span>
               </div>
               <div>
                 <span className="text-gray-600">Status:</span>
-                <span className="font-medium ml-2 capitalize" data-testid={`text-status-${currentGame.id}`}>
+                <span className="font-medium ml-1 capitalize" data-testid={`text-status-${currentGame.id}`}>
                   {currentGame.status}
                 </span>
               </div>
