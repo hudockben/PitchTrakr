@@ -76,6 +76,15 @@ export function useOnboarding() {
     }
   }, []);
 
+  // Auto-show steps when currentStepIndex changes (except during initial load)
+  useEffect(() => {
+    if (isOnboardingActive && !isOnboardingCompleted && currentStepIndex > 0) {
+      setTimeout(() => {
+        showCurrentStep();
+      }, 200);
+    }
+  }, [currentStepIndex, isOnboardingActive, isOnboardingCompleted]);
+
   const nextStep = () => {
     const newIndex = currentStepIndex + 1;
     setCurrentStepIndex(newIndex);
@@ -83,12 +92,8 @@ export function useOnboarding() {
     
     if (newIndex >= ONBOARDING_STEPS.length) {
       completeOnboarding();
-    } else {
-      // Show next step after a brief delay
-      setTimeout(() => {
-        showCurrentStep();
-      }, 500);
     }
+    // Don't call showCurrentStep here - let the auto-progression handle it
   };
 
   const showCurrentStep = () => {
@@ -108,17 +113,17 @@ export function useOnboarding() {
       duration: step.duration || 4000
     });
 
-    // Auto-advance to next step (except for the last one)
-    if (!isLastStep) {
-      setTimeout(() => {
-        nextStep();
-      }, (step.duration || 4000) - 500);
-    } else {
-      // Complete onboarding after the last step
-      setTimeout(() => {
+    // Auto-advance to next step after the toast duration
+    setTimeout(() => {
+      if (!isLastStep) {
+        const newIndex = currentStepIndex + 1;
+        setCurrentStepIndex(newIndex);
+        localStorage.setItem(ONBOARDING_STEP_KEY, newIndex.toString());
+      } else {
+        // Complete onboarding after the last step
         completeOnboarding();
-      }, (step.duration || 4000) - 500);
-    }
+      }
+    }, (step.duration || 4000) - 500);
   };
 
   const startOnboarding = () => {
