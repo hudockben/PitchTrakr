@@ -226,11 +226,11 @@ export default function Header() {
               variant="ghost" 
               size="sm"
               onClick={startOnboarding}
-              className="text-gray-500 hover:text-baseball-green-600"
+              className="text-gray-500 hover:text-baseball-green-600 px-2"
               data-testid="button-help-tour"
               title="Take a guided tour of PitchTrak"
             >
-              <i className="fas fa-question-circle w-4 h-4" />
+              <span className="text-lg">❓</span>
             </Button>
             <div className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
