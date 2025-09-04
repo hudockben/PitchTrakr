@@ -673,8 +673,8 @@ export default function PitchLoggingModal({
                       <SelectItem value="groundout">Ground Out</SelectItem>
                       <SelectItem value="flyout">Fly Out</SelectItem>
                       <SelectItem value="doubleplay">Double Play</SelectItem>
-                      <SelectItem value="fielders_choice">Fielder's Choice</SelectItem>
-                      <SelectItem value="fielders_choice_out">Fielder's Choice (Out Recorded)</SelectItem>
+                      <SelectItem value="fielders_choice">Fielder's Choice (Safe)</SelectItem>
+                      <SelectItem value="fielders_choice_out">Fielder's Choice (Out)</SelectItem>
                       <SelectItem value="error">Error</SelectItem>
                     </SelectContent>
                   </Select>
