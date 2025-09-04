@@ -4,6 +4,7 @@ import type { Game } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
+import { useOnboarding } from "@/hooks/useOnboarding";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
@@ -84,6 +85,7 @@ export default function Reports() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
+  const { triggerPageStep } = useOnboarding();
   const [selectedGameId, setSelectedGameId] = useState<string>("");
   const [viewMode, setViewMode] = useState<"team" | "opponent">("team");
 
@@ -101,6 +103,13 @@ export default function Reports() {
       return;
     }
   }, [isAuthenticated, isLoading, toast]);
+
+  // Trigger onboarding for reports page
+  useEffect(() => {
+    if (isAuthenticated && selectedTeam) {
+      triggerPageStep('reports');
+    }
+  }, [isAuthenticated, selectedTeam, triggerPageStep]);
 
   const { data: games, isLoading: gamesLoading } = useQuery<Game[]>({
     queryKey: ["/api/teams", selectedTeam?.id, "games"],

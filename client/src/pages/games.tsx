@@ -4,6 +4,7 @@ import type { Game } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
+import { useOnboarding } from "@/hooks/useOnboarding";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import Header from "@/components/layout/header";
@@ -30,6 +31,7 @@ export default function Games() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
+  const { triggerPageStep } = useOnboarding();
   
   // Show loading while team is switching to prevent white screen - BEFORE other hooks
   if (!selectedTeam) {
@@ -61,6 +63,13 @@ export default function Games() {
       return;
     }
   }, [isAuthenticated, isLoading, toast]);
+
+  // Trigger onboarding for games page
+  useEffect(() => {
+    if (isAuthenticated && selectedTeam) {
+      triggerPageStep('games');
+    }
+  }, [isAuthenticated, selectedTeam, triggerPageStep]);
 
   const { data: games, isLoading: gamesLoading } = useQuery<Game[]>({
     queryKey: ["/api/teams", selectedTeam?.id, "games"],

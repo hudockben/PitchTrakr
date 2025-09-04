@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
+import { useOnboarding } from "@/hooks/useOnboarding";
 import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,7 @@ export default function Dashboard() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
+  const { isOnboardingCompleted, startOnboarding } = useOnboarding();
   
   // State for editable scores
   const [homeScore, setHomeScore] = useState("0");
@@ -157,6 +159,17 @@ export default function Dashboard() {
       return currentGame.halfInning === "top"; // Away team bats in top inning
     }
   };
+
+  // Trigger onboarding for first-time users
+  useEffect(() => {
+    if (isAuthenticated && selectedTeam && !isOnboardingCompleted) {
+      // Start onboarding after a brief delay to let the page load
+      const timer = setTimeout(() => {
+        startOnboarding();
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [isAuthenticated, selectedTeam, isOnboardingCompleted, startOnboarding]);
 
   // Auto-select first pitcher when players load and no pitcher is selected
   useEffect(() => {

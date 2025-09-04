@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
 import { useWebSocket } from "@/hooks/useWebSocket";
+import { useOnboarding } from "@/hooks/useOnboarding";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import Header from "@/components/layout/header";
@@ -51,6 +52,7 @@ export default function Clubhouse() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { teams, selectedTeam, setSelectedTeam } = useTeam();
+  const { triggerPageStep } = useOnboarding();
   
   // Set up WebSocket for real-time updates
   const { isConnected } = useWebSocket({
@@ -691,6 +693,13 @@ export default function Clubhouse() {
       return;
     }
   }, [isAuthenticated, isLoading, toast]);
+
+  // Trigger onboarding for clubhouse page
+  useEffect(() => {
+    if (isAuthenticated && selectedTeam) {
+      triggerPageStep('clubhouse');
+    }
+  }, [isAuthenticated, selectedTeam, triggerPageStep]);
 
   if (isLoading) {
     return (
