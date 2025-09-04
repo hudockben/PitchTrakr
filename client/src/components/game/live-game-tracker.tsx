@@ -374,6 +374,7 @@ export default function LiveGameTracker({
                     variant="outline"
                     size="sm"
                     onClick={() => {
+                      alert("Team +1 Run button clicked!");
                       console.log("Team +1 Run button clicked!");
                       updateGameStateMutation.mutate({ 
                         teamScore: (currentGame.teamScore || 0) + 1 
