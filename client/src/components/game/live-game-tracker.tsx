@@ -291,10 +291,15 @@ export default function LiveGameTracker({
   
   const updateGameStateMutation = useMutation({
     mutationFn: async (updates: any) => {
+      console.log("Updating game score:", updates);
       await apiRequest("PATCH", `/api/games/${currentGame?.id}`, updates);
     },
     onSuccess: () => {
+      console.log("Score update successful");
       queryClient.invalidateQueries({ queryKey: ["/api/teams", teamId, "games", "live"] });
+    },
+    onError: (error) => {
+      console.error("Failed to update score:", error);
     },
   });
 
