@@ -926,10 +926,11 @@ export class DatabaseStorage implements IStorage {
       seq.halfInning === 'top' // Team pitching
     );
 
-    // Group team pitcher sequences by individual pitcher for scouting
+    // Group ALL pitcher sequences by individual pitcher for scouting (both team and opponent pitchers)
     const pitcherStats: Record<string, any> = {};
     
-    teamPitcherSequences.forEach(seq => {
+    // Analyze both team pitchers and opponent pitchers
+    [...teamPitcherSequences, ...teamHitterSequences].forEach(seq => {
       const pitcherName = seq.pitcher;
       if (!pitcherStats[pitcherName]) {
         pitcherStats[pitcherName] = {
