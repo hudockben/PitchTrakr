@@ -400,9 +400,9 @@ export default function PitchLoggingModal({
       // **END AUTOMATIC LOGIC**
       
       // Check if this pitch resulted in an at-bat ending result (using auto-determined result)
-      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay"];
+      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay", "fielders_choice_out"];
       const hitResults = ["single", "double", "triple", "homerun"];
-      const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error"];
+      const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error", "fielders_choice"];
       
       let gameUpdates: any = {};
       let teamsSwitched = false;
@@ -450,7 +450,7 @@ export default function PitchLoggingModal({
       // At-bat is already updated above with counts and result
       
       // Simple batter advancement: advance on any result that ends an at-bat  
-      if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "hit_by_pitch"].includes(autoResult)) {
+      if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "hit_by_pitch", "fielders_choice", "fielders_choice_out"].includes(autoResult)) {
         const currentLineup = getCurrentBattingLineup();
         if (currentLineup.length > 0) {
           const nextIndex = (currentBatterIndex + 1) % currentLineup.length;
@@ -673,6 +673,8 @@ export default function PitchLoggingModal({
                       <SelectItem value="groundout">Ground Out</SelectItem>
                       <SelectItem value="flyout">Fly Out</SelectItem>
                       <SelectItem value="doubleplay">Double Play</SelectItem>
+                      <SelectItem value="fielders_choice">Fielder's Choice</SelectItem>
+                      <SelectItem value="fielders_choice_out">Fielder's Choice (Out Recorded)</SelectItem>
                       <SelectItem value="error">Error</SelectItem>
                     </SelectContent>
                   </Select>
