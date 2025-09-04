@@ -663,6 +663,7 @@ export default function PitchLoggingModal({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent className="max-h-60 overflow-y-auto">
+                      {/* Updated fielders choice options */}
                       <SelectItem value="single">Single</SelectItem>
                       <SelectItem value="double">Double</SelectItem>
                       <SelectItem value="triple">Triple</SelectItem>
