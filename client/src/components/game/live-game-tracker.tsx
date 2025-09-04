@@ -14,6 +14,56 @@ import PlayerSubstitutionModal from "./player-substitution-modal";
 import InteractiveStrikeZone from "./interactive-strike-zone";
 import { isTeamBatting } from "@/utils/gameLogic";
 
+// Session storage utilities for live game state persistence
+const LIVE_GAME_STORAGE_KEY = "pitchtrak_live_game_state";
+
+interface LiveGameState {
+  teamBatterIndex: number;
+  opponentBatterIndex: number;
+  currentPitcher: string;
+  gameInitialized: boolean;
+  gameId: string;
+}
+
+const saveLiveGameState = (gameId: string, state: Omit<LiveGameState, 'gameId'>) => {
+  try {
+    const stateWithId = { ...state, gameId };
+    sessionStorage.setItem(LIVE_GAME_STORAGE_KEY, JSON.stringify(stateWithId));
+  } catch (error) {
+    console.warn("Failed to save live game state:", error);
+  }
+};
+
+const loadLiveGameState = (gameId: string): Omit<LiveGameState, 'gameId'> | null => {
+  try {
+    const stored = sessionStorage.getItem(LIVE_GAME_STORAGE_KEY);
+    if (!stored) return null;
+    
+    const state: LiveGameState = JSON.parse(stored);
+    // Only return state if it matches the current game
+    if (state.gameId === gameId) {
+      return {
+        teamBatterIndex: state.teamBatterIndex,
+        opponentBatterIndex: state.opponentBatterIndex,
+        currentPitcher: state.currentPitcher,
+        gameInitialized: state.gameInitialized,
+      };
+    }
+    return null;
+  } catch (error) {
+    console.warn("Failed to load live game state:", error);
+    return null;
+  }
+};
+
+const clearLiveGameState = () => {
+  try {
+    sessionStorage.removeItem(LIVE_GAME_STORAGE_KEY);
+  } catch (error) {
+    console.warn("Failed to clear live game state:", error);
+  }
+};
+
 interface LiveGameTrackerProps {
   teamId: string;
   externalPitcherState?: string;
@@ -66,11 +116,45 @@ export default function LiveGameTracker({
     },
   });
 
-  // Simple approach: Track batter indices for each team separately
+  // Initialize state from session storage or defaults
   const [teamBatterIndex, setTeamBatterIndex] = useState(0);
   const [opponentBatterIndex, setOpponentBatterIndex] = useState(0);
   const [gameInitialized, setGameInitialized] = useState(false);
   const [lastGameState, setLastGameState] = useState<{inning?: number, halfInning?: string, outs?: number}>({});
+
+  // Load saved state when game changes
+  useEffect(() => {
+    if (currentGame?.id) {
+      const savedState = loadLiveGameState(currentGame.id);
+      if (savedState) {
+        setTeamBatterIndex(savedState.teamBatterIndex);
+        setOpponentBatterIndex(savedState.opponentBatterIndex);
+        setCurrentPitcher(savedState.currentPitcher);
+        setGameInitialized(savedState.gameInitialized);
+        console.log("Restored live game state from session storage:", savedState);
+      }
+    }
+  }, [currentGame?.id]);
+
+  // Save state whenever it changes
+  useEffect(() => {
+    if (currentGame?.id) {
+      const state = {
+        teamBatterIndex,
+        opponentBatterIndex,
+        currentPitcher,
+        gameInitialized,
+      };
+      saveLiveGameState(currentGame.id, state);
+    }
+  }, [currentGame?.id, teamBatterIndex, opponentBatterIndex, currentPitcher, gameInitialized]);
+
+  // Clear state when game ends or no live game
+  useEffect(() => {
+    if (!currentGame || currentGame?.status === 'completed') {
+      clearLiveGameState();
+    }
+  }, [currentGame?.status, currentGame?.id]);
   
   
   // Reset pitcher if current selection is invalid (only for team pitchers)
