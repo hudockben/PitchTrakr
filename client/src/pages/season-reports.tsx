@@ -77,6 +77,13 @@ export default function SeasonReports() {
     retry: false,
   });
 
+  // Fetch season statistics from the new API endpoint
+  const { data: seasonStats, isLoading: seasonStatsLoading, error: seasonStatsError } = useQuery({
+    queryKey: ["/api/teams", selectedTeam?.id, "season-stats"],
+    enabled: !!selectedTeam?.id && !!user,
+    retry: false,
+  });
+
   // Handle authentication errors
   if (gamesError && isUnauthorizedError(gamesError)) {
     toast({
@@ -86,54 +93,26 @@ export default function SeasonReports() {
     });
   }
 
+  if (seasonStatsError && isUnauthorizedError(seasonStatsError)) {
+    toast({
+      title: "Authentication required", 
+      description: "Please log in to view season statistics.",
+      variant: "destructive",
+    });
+  }
+
   // Filter to only completed games
   const completedGames = useMemo(() => {
     return allGames?.filter(game => game.status === 'completed') || [];
   }, [allGames]);
 
-  // Aggregate season statistics
-  const seasonStats = useMemo(() => {
-    if (!completedGames.length) return null;
-
-    const stats = {
-      totalGames: completedGames.length,
-      wins: 0,
-      losses: 0,
-      totalPitches: 0,
-      totalStrikes: 0,
-      totalBalls: 0,
-      totalHits: 0,
-      totalWalks: 0,
-      totalStrikeouts: 0,
-      pitchTypeBreakdown: {} as Record<string, number>,
-      playerStats: {} as Record<string, {
-        atBats: number;
-        hits: number;
-        walks: number;
-        strikeouts: number;
-        pitchesThrown: number;
-        strikes: number;
-      }>
-    };
-
-    // Calculate win/loss record and other aggregated stats
-    completedGames.forEach(game => {
-      // Determine if this was a win or loss (simplified logic)
-      if (game.teamScore !== null && game.opponentScore !== null) {
-        if (game.teamScore > game.opponentScore) {
-          stats.wins++;
-        } else {
-          stats.losses++;
-        }
-      }
-
-      // Note: For detailed pitch/player statistics, we would need to fetch
-      // and aggregate data from all games' pitches and at-bats
-      // This would require additional API calls that we'll implement safely
-    });
-
-    return stats;
-  }, [completedGames]);
+  // Use aggregated statistics from API instead of local computation
+  const displayStats = seasonStats || {
+    totalGames: completedGames.length,
+    wins: 0,
+    losses: 0,
+    winPercentage: 0
+  };
 
   const downloadSeasonReport = () => {
     if (!completedGames.length) return;
@@ -226,7 +205,7 @@ export default function SeasonReports() {
             </Card>
 
             {/* Loading State */}
-            {gamesLoading && (
+            {(gamesLoading || seasonStatsLoading) && (
               <Card>
                 <CardContent className="py-8">
                   <div className="text-center">
@@ -253,7 +232,7 @@ export default function SeasonReports() {
             )}
 
             {/* Season Overview */}
-            {!gamesLoading && seasonStats && completedGames.length > 0 && (
+            {!gamesLoading && !seasonStatsLoading && displayStats && completedGames.length > 0 && (
               <>
                 <Card className="mb-6">
                   <CardHeader>
@@ -266,27 +245,25 @@ export default function SeasonReports() {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                       <div className="text-center">
                         <div className="text-2xl font-bold text-baseball-green-600">
-                          {seasonStats.totalGames}
+                          {displayStats.totalGames}
                         </div>
                         <div className="text-sm text-gray-500">Total Games</div>
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold text-green-600">
-                          {seasonStats.wins}
+                          {displayStats.wins}
                         </div>
                         <div className="text-sm text-gray-500">Wins</div>
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold text-red-600">
-                          {seasonStats.losses}
+                          {displayStats.losses}
                         </div>
                         <div className="text-sm text-gray-500">Losses</div>
                       </div>
                       <div className="text-center">
                         <div className="text-2xl font-bold text-blue-600">
-                          {seasonStats.totalGames > 0 
-                            ? ((seasonStats.wins / seasonStats.totalGames) * 100).toFixed(1) 
-                            : '0.0'}%
+                          {displayStats.winPercentage ? displayStats.winPercentage.toFixed(1) : '0.0'}%
                         </div>
                         <div className="text-sm text-gray-500">Win Rate</div>
                       </div>

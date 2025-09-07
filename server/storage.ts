@@ -789,7 +789,9 @@ export class DatabaseStorage implements IStorage {
 
     // Format outcome statistics
     const outcomeStats = seasonOutcomes.reduce((acc, outcome) => {
-      acc[outcome.outcome] = Number(outcome.count);
+      if (outcome.outcome) {
+        acc[outcome.outcome] = Number(outcome.count);
+      }
       return acc;
     }, {} as Record<string, number>);
 
