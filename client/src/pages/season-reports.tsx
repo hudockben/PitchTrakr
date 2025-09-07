@@ -65,6 +65,16 @@ const getOutcomeColor = (result: string | null) => {
 };
 
 export default function SeasonReports() {
+  // Simplified version to test routing
+  return (
+    <div className="p-6">
+      <h1 className="text-3xl font-bold">Season Reports Test</h1>
+      <p>This page is working! Route is configured correctly.</p>
+    </div>
+  );
+}
+
+function SeasonReportsOld() {
   const { user } = useAuth();
   const { selectedTeam } = useTeam();
   const { toast } = useToast();
