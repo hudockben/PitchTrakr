@@ -162,14 +162,22 @@ export default function Dashboard() {
     }
   };
 
-  // Trigger onboarding for first-time users
+  // Only trigger onboarding for truly first-time users (not every login)
   useEffect(() => {
     if (isAuthenticated && selectedTeam && !isOnboardingCompleted) {
-      // Start onboarding after a brief delay to let the page load
-      const timer = setTimeout(() => {
-        startOnboarding();
-      }, 1000);
-      return () => clearTimeout(timer);
+      // Check if this is a brand new user (no previous onboarding record)
+      const hasSeenOnboarding = localStorage.getItem('pitchtrak_onboarding_seen');
+      
+      if (!hasSeenOnboarding) {
+        // Mark that user has seen onboarding attempt
+        localStorage.setItem('pitchtrak_onboarding_seen', 'true');
+        
+        // Start onboarding after a brief delay to let the page load
+        const timer = setTimeout(() => {
+          startOnboarding();
+        }, 1000);
+        return () => clearTimeout(timer);
+      }
     }
   }, [isAuthenticated, selectedTeam, isOnboardingCompleted, startOnboarding]);
 

@@ -78,14 +78,8 @@ export function useOnboarding() {
     }
   }, []);
 
-  // Auto-show steps when currentStepIndex changes (except during initial load)
-  useEffect(() => {
-    if (isOnboardingActive && !isOnboardingCompleted && currentStepIndex > 0) {
-      setTimeout(() => {
-        showCurrentStep();
-      }, 200);
-    }
-  }, [currentStepIndex, isOnboardingActive, isOnboardingCompleted]);
+  // Removed auto-progression useEffect to prevent duplicate toasts
+  // All progression is now handled within showCurrentStep's setTimeout
 
   const nextStep = () => {
     const newIndex = currentStepIndex + 1;
