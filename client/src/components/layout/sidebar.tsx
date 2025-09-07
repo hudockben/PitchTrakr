@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
+import { useOnboarding } from "@/hooks/useOnboarding";
 
 // Baseball Icon Component  
 function BaseballIcon({ className }: { className?: string }) {
@@ -54,6 +55,7 @@ function BaseballIcon({ className }: { className?: string }) {
 export default function Sidebar() {
   const [location] = useLocation();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const { startOnboarding } = useOnboarding();
 
   const navigation = [
     { name: "Dugout", href: "/", icon: "fas fa-chart-line" },
@@ -130,6 +132,24 @@ export default function Sidebar() {
                   {!isCollapsed && item.name}
                 </Link>
               ))}
+            </nav>
+          </div>
+          <div>
+            {!isCollapsed && (
+              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+                Account
+              </h3>
+            )}
+            <nav className="space-y-1">
+              <button
+                onClick={startOnboarding}
+                className={`flex items-center w-full ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2'} text-sm font-medium rounded-md transition-colors text-gray-700 hover:bg-gray-50`}
+                data-testid="button-help-tour"
+                title={isCollapsed ? "Help Tour" : "Take a guided tour of PitchTrak"}
+              >
+                <span className={`text-lg ${isCollapsed ? '' : 'mr-3'}`}>❓</span>
+                {!isCollapsed && "Help Tour"}
+              </button>
             </nav>
           </div>
         </div>

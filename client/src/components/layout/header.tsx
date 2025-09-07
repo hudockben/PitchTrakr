@@ -156,7 +156,6 @@ export default function Header() {
   const { user } = useAuth();
   const [location] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { startOnboarding } = useOnboarding();
 
   const getInitials = () => {
     if (user?.firstName && user?.lastName) {
@@ -221,17 +220,6 @@ export default function Header() {
           </div>
           <div className="flex items-center space-x-4">
             <TeamSelector />
-            {/* Help Button for Onboarding */}
-            <Button 
-              variant="ghost" 
-              size="sm"
-              onClick={startOnboarding}
-              className="text-gray-500 hover:text-baseball-green-600 px-2"
-              data-testid="button-help-tour"
-              title="Take a guided tour of PitchTrak"
-            >
-              <span className="text-lg">❓</span>
-            </Button>
             <div className="flex items-center space-x-2">
               <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
                 <span className="text-sm font-medium text-baseball-green-700" data-testid="text-user-initials">
