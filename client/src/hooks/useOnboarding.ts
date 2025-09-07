@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 
 export interface OnboardingStep {
@@ -61,6 +61,8 @@ export function useOnboarding() {
   const [isOnboardingCompleted, setIsOnboardingCompleted] = useState<boolean>(false);
   const [currentStepIndex, setCurrentStepIndex] = useState<number>(0);
   const [isOnboardingActive, setIsOnboardingActive] = useState<boolean>(false);
+  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isShowingToastRef = useRef<boolean>(false);
 
   useEffect(() => {
     // Check if onboarding has been completed
@@ -97,6 +99,9 @@ export function useOnboarding() {
   };
 
   const showCurrentStep = () => {
+    // Prevent multiple simultaneous toast calls
+    if (isShowingToastRef.current) return;
+    
     if (currentStepIndex >= ONBOARDING_STEPS.length) {
       completeOnboarding();
       return;
@@ -104,6 +109,14 @@ export function useOnboarding() {
 
     const step = ONBOARDING_STEPS[currentStepIndex];
     if (!step) return;
+
+    // Mark that we're showing a toast
+    isShowingToastRef.current = true;
+    
+    // Clear any existing timeout
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
 
     const isLastStep = currentStepIndex === ONBOARDING_STEPS.length - 1;
     
@@ -114,7 +127,9 @@ export function useOnboarding() {
     });
 
     // Auto-advance to next step after the toast duration
-    setTimeout(() => {
+    toastTimeoutRef.current = setTimeout(() => {
+      isShowingToastRef.current = false; // Reset the flag
+      
       if (!isLastStep) {
         const newIndex = currentStepIndex + 1;
         setCurrentStepIndex(newIndex);
@@ -127,6 +142,12 @@ export function useOnboarding() {
   };
 
   const startOnboarding = () => {
+    // Clean up any existing timeouts and flags
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+    isShowingToastRef.current = false;
+    
     setIsOnboardingCompleted(false);
     setCurrentStepIndex(0);
     setIsOnboardingActive(true);
@@ -140,6 +161,12 @@ export function useOnboarding() {
   };
 
   const completeOnboarding = () => {
+    // Clean up any existing timeouts and flags
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+    isShowingToastRef.current = false;
+    
     setIsOnboardingCompleted(true);
     setIsOnboardingActive(false);
     localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
