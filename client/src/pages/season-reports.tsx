@@ -159,7 +159,7 @@ export default function SeasonReports() {
         ? (game.teamScore > game.opponentScore ? 'W' : 'L')
         : 'N/A';
       
-      csvRows.push([gameDate, game.opponentName, score, result]);
+      csvRows.push([gameDate, game.opponent, score, result]);
     });
 
     const csvContent = csvRows.map(row => row.join(',')).join('\n');
@@ -323,7 +323,7 @@ export default function SeasonReports() {
                             return (
                               <tr key={game.id} className="border-b hover:bg-gray-50">
                                 <td className="py-2">{gameDate}</td>
-                                <td className="py-2">{game.opponentName}</td>
+                                <td className="py-2">{game.opponent}</td>
                                 <td className="text-center py-2">
                                   {game.teamScore !== null && game.opponentScore !== null 
                                     ? `${game.teamScore} - ${game.opponentScore}`
