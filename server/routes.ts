@@ -958,6 +958,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/teams/:id/season-stats', isAuthenticated, async (req, res) => {
+    try {
+      const seasonStats = await storage.getSeasonStats(req.params.id);
+      res.json(seasonStats);
+    } catch (error) {
+      console.error("Error fetching season stats:", error);
+      res.status(500).json({ message: "Failed to fetch season stats" });
+    }
+  });
+
   // Live game stats endpoint
   app.get('/api/games/:gameId/stats', isAuthenticated, async (req, res) => {
     try {

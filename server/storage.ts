@@ -124,6 +124,7 @@ export interface IStorage {
   getTeamStats(teamId: string): Promise<any>;
   getPlayerStats(playerId: string): Promise<any>;
   getPracticeSessionStats(practiceSessionId: string): Promise<any>;
+  getSeasonStats(teamId: string): Promise<any>;
   
   // Password reset operations
   createPasswordResetToken(data: InsertPasswordResetToken): Promise<PasswordResetToken>;
@@ -686,6 +687,137 @@ export class DatabaseStorage implements IStorage {
         ? (Number(firstPitchStrikes[0].strikes) / Number(firstPitchStrikes[0].total)) * 100
         : 0,
       strikeZoneData: strikeZoneData,
+    };
+  }
+
+  async getSeasonStats(teamId: string): Promise<any> {
+    // Get all completed games for the season
+    const completedGames = await db
+      .select({
+        id: games.id,
+        opponent: games.opponent,
+        gameDate: games.gameDate,
+        teamScore: games.teamScore,
+        opponentScore: games.opponentScore,
+        status: games.status
+      })
+      .from(games)
+      .where(and(eq(games.teamId, teamId), eq(games.status, "completed")))
+      .orderBy(desc(games.gameDate));
+
+    // Calculate wins and losses
+    let wins = 0;
+    let losses = 0;
+    for (const game of completedGames) {
+      if (game.teamScore !== null && game.opponentScore !== null) {
+        if (game.teamScore > game.opponentScore) {
+          wins++;
+        } else {
+          losses++;
+        }
+      }
+    }
+
+    // Get season pitching stats
+    const seasonPitchStats = await db
+      .select({
+        totalPitches: count(),
+        strikeCount: count(sql`CASE 
+          WHEN ${pitches.umpireCall} = 'ball' THEN 0
+          WHEN ${atBats.result} = 'hit_by_pitch' THEN 0
+          ELSE 1
+        END`),
+      })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .innerJoin(games, eq(atBats.gameId, games.id))
+      .where(and(eq(games.teamId, teamId), eq(games.status, "completed")));
+
+    // Get season batting outcomes
+    const seasonOutcomes = await db
+      .select({
+        outcome: atBats.result,
+        count: count()
+      })
+      .from(atBats)
+      .innerJoin(games, eq(atBats.gameId, games.id))
+      .where(and(eq(games.teamId, teamId), eq(games.status, "completed"), sql`${atBats.result} IS NOT NULL`))
+      .groupBy(atBats.result);
+
+    // Get player stats across all games
+    const playerBattingStats = await db
+      .select({
+        playerName: atBats.batterName,
+        atBats: count(),
+        hits: count(sql`CASE 
+          WHEN ${atBats.result} IN ('single', 'double', 'triple', 'homerun') THEN 1 
+          ELSE 0 
+        END`),
+        walks: count(sql`CASE WHEN ${atBats.result} = 'walk' THEN 1 ELSE 0 END`),
+        strikeouts: count(sql`CASE WHEN ${atBats.result} = 'strikeout' THEN 1 ELSE 0 END`)
+      })
+      .from(atBats)
+      .innerJoin(games, eq(atBats.gameId, games.id))
+      .where(and(eq(games.teamId, teamId), eq(games.status, "completed")))
+      .groupBy(atBats.batterName);
+
+    // Calculate batting averages for players
+    const playerBattingAverages = playerBattingStats.map(player => ({
+      ...player,
+      battingAverage: Number(player.atBats) > 0 ? Number(player.hits) / Number(player.atBats) : 0,
+      onBasePercentage: Number(player.atBats) > 0 
+        ? (Number(player.hits) + Number(player.walks)) / Number(player.atBats) 
+        : 0
+    }));
+
+    // Get pitch type breakdown for the season
+    const seasonPitchTypes = await db
+      .select({
+        pitchType: pitches.pitchType,
+        count: count()
+      })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .innerJoin(games, eq(atBats.gameId, games.id))
+      .where(and(eq(games.teamId, teamId), eq(games.status, "completed")))
+      .groupBy(pitches.pitchType);
+
+    // Calculate percentages
+    const totalPitches = Number(seasonPitchStats[0]?.totalPitches || 0);
+    const totalStrikes = Number(seasonPitchStats[0]?.strikeCount || 0);
+    const strikePercentage = totalPitches > 0 ? (totalStrikes / totalPitches) * 100 : 0;
+
+    // Format outcome statistics
+    const outcomeStats = seasonOutcomes.reduce((acc, outcome) => {
+      acc[outcome.outcome] = Number(outcome.count);
+      return acc;
+    }, {} as Record<string, number>);
+
+    return {
+      // Season summary
+      totalGames: completedGames.length,
+      wins,
+      losses,
+      winPercentage: completedGames.length > 0 ? (wins / completedGames.length) * 100 : 0,
+      
+      // Game results
+      gameResults: completedGames,
+      
+      // Pitching stats
+      seasonPitching: {
+        totalPitches,
+        strikePercentage: Math.round(strikePercentage * 10) / 10,
+        pitchTypeBreakdown: seasonPitchTypes.reduce((acc, pitch) => {
+          acc[pitch.pitchType] = Number(pitch.count);
+          return acc;
+        }, {} as Record<string, number>)
+      },
+      
+      // Batting stats
+      seasonBatting: {
+        outcomeStats,
+        playerStats: playerBattingAverages
+      }
     };
   }
 
