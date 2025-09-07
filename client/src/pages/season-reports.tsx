@@ -78,7 +78,36 @@ export default function SeasonReports() {
   });
 
   // Fetch season statistics from the new API endpoint
-  const { data: seasonStats, isLoading: seasonStatsLoading, error: seasonStatsError } = useQuery({
+  const { data: seasonStats, isLoading: seasonStatsLoading, error: seasonStatsError } = useQuery<{
+    totalGames: number;
+    wins: number;
+    losses: number;
+    winPercentage: number;
+    gameResults: Array<{
+      id: string;
+      opponent: string;
+      gameDate: string;
+      teamScore: number | null;
+      opponentScore: number | null;
+    }>;
+    seasonPitching?: {
+      totalPitches: number;
+      strikePercentage: number;
+      pitchTypeBreakdown: Record<string, number>;
+    };
+    seasonBatting?: {
+      outcomeStats: Record<string, number>;
+      playerStats: Array<{
+        playerName: string;
+        atBats: number;
+        hits: number;
+        walks: number;
+        strikeouts: number;
+        battingAverage: number;
+        onBasePercentage: number;
+      }>;
+    };
+  }>({
     queryKey: ["/api/teams", selectedTeam?.id, "season-stats"],
     enabled: !!selectedTeam?.id && !!user,
     retry: false,
@@ -122,10 +151,10 @@ export default function SeasonReports() {
       ['Season Summary Report'],
       [''],
       ['Team:', selectedTeam?.name || 'Unknown'],
-      ['Total Games:', seasonStats?.totalGames.toString() || '0'],
-      ['Wins:', seasonStats?.wins.toString() || '0'],
-      ['Losses:', seasonStats?.losses.toString() || '0'],
-      ['Win Percentage:', seasonStats ? ((seasonStats.wins / seasonStats.totalGames) * 100).toFixed(1) + '%' : '0%'],
+      ['Total Games:', displayStats.totalGames.toString()],
+      ['Wins:', displayStats.wins.toString()],
+      ['Losses:', displayStats.losses.toString()],
+      ['Win Percentage:', displayStats.winPercentage ? displayStats.winPercentage.toFixed(1) + '%' : '0%'],
       [''],
       ['Game Results:'],
       ['Date', 'Opponent', 'Score', 'Result']
