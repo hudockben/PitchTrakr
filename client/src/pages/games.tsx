@@ -64,12 +64,12 @@ export default function Games() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  // Trigger onboarding for games page
-  useEffect(() => {
-    if (isAuthenticated && selectedTeam) {
-      triggerPageStep('games');
-    }
-  }, [isAuthenticated, selectedTeam, triggerPageStep]);
+  // Removed automatic onboarding trigger - users can manually start Help Tour
+  // useEffect(() => {
+  //   if (isAuthenticated && selectedTeam) {
+  //     triggerPageStep('games');
+  //   }
+  // }, [isAuthenticated, selectedTeam, triggerPageStep]);
 
   const { data: games, isLoading: gamesLoading } = useQuery<Game[]>({
     queryKey: ["/api/teams", selectedTeam?.id, "games"],

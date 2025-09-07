@@ -72,10 +72,10 @@ export function useOnboarding() {
     setIsOnboardingCompleted(completed);
     setCurrentStepIndex(savedStep);
     
-    // If not completed, mark as active
-    if (!completed) {
-      setIsOnboardingActive(true);
-    }
+    // Remove automatic activation - users must manually click Help Tour button
+    // if (!completed) {
+    //   setIsOnboardingActive(true);
+    // }
   }, []);
 
   // Removed auto-progression useEffect to prevent duplicate toasts
@@ -166,11 +166,12 @@ export function useOnboarding() {
     localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
     localStorage.removeItem(ONBOARDING_STEP_KEY);
     
-    toast({
-      title: '🎉 Welcome aboard!',
-      description: 'You\'re all set! Start tracking your team\'s journey to success.',
-      duration: 3000
-    });
+    // Removed completion toast - tour is now manual only via Help Tour button
+    // toast({
+    //   title: '🎉 Welcome aboard!',
+    //   description: 'You\'re all set! Start tracking your team\'s journey to success.',
+    //   duration: 3000
+    // });
   };
 
   const triggerPageStep = (page: string) => {

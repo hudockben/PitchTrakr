@@ -694,12 +694,12 @@ export default function Clubhouse() {
     }
   }, [isAuthenticated, isLoading, toast]);
 
-  // Trigger onboarding for clubhouse page
-  useEffect(() => {
-    if (isAuthenticated && selectedTeam) {
-      triggerPageStep('clubhouse');
-    }
-  }, [isAuthenticated, selectedTeam, triggerPageStep]);
+  // Removed automatic onboarding trigger - users can manually start Help Tour
+  // useEffect(() => {
+  //   if (isAuthenticated && selectedTeam) {
+  //     triggerPageStep('clubhouse');
+  //   }
+  // }, [isAuthenticated, selectedTeam, triggerPageStep]);
 
   if (isLoading) {
     return (
