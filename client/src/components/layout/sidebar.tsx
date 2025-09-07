@@ -155,15 +155,19 @@ export default function Sidebar() {
                 <i className={`fas fa-user w-5 h-5 ${isCollapsed ? '' : 'mr-3'}`}></i>
                 {!isCollapsed && "Account"}
               </Link>
-              <button
-                onClick={startOnboarding}
-                className={`flex items-center w-full ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2'} text-sm font-medium rounded-md transition-colors text-gray-700 hover:bg-gray-50`}
-                data-testid="button-help-tour"
-                title={isCollapsed ? "Help Tour" : "Take a guided tour of PitchTrak"}
+              <Link
+                href="/help-tour"
+                className={`flex items-center ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2'} text-sm font-medium rounded-md transition-colors ${
+                  location === "/help-tour"
+                    ? "text-baseball-green-600 bg-baseball-green-50"
+                    : "text-gray-700 hover:bg-gray-50"
+                }`}
+                data-testid="link-help-tour"
+                title={isCollapsed ? "Help Tour" : undefined}
               >
                 <span className={`text-lg ${isCollapsed ? '' : 'mr-3'}`}>❓</span>
                 {!isCollapsed && "Help Tour"}
-              </button>
+              </Link>
             </nav>
           </div>
         </div>
