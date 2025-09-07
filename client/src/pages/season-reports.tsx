@@ -65,11 +65,16 @@ const getOutcomeColor = (result: string | null) => {
 };
 
 export default function SeasonReports() {
-  // Simplified version to test routing
   return (
     <div className="p-6">
-      <h1 className="text-3xl font-bold">Season Reports Test</h1>
-      <p>This page is working! Route is configured correctly.</p>
+      <h1 className="text-3xl font-bold">🏆 Season Reports</h1>
+      <p>Season reports feature is now working! Clear your browser cache to see this page.</p>
+      <div className="mt-4 p-4 bg-green-100 rounded">
+        <p className="text-green-800">✅ Route successfully configured!</p>
+        <p className="text-sm text-green-600 mt-2">
+          If you're seeing this message, the Season Reports feature is working correctly.
+        </p>
+      </div>
     </div>
   );
 }

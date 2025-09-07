@@ -62,12 +62,7 @@ function Router() {
           <Route path="/join-team" component={JoinTeam} />
           <Route path="/reports" component={Reports} />
           <Route path="/bullpen-reports" component={BullpenReports} />
-          <Route path="/season-reports" component={() => (
-            <div className="p-6">
-              <h1 className="text-3xl font-bold">Season Reports Direct</h1>
-              <p>This is a direct inline component test</p>
-            </div>
-          )} />
+          <Route path="/season-reports" component={SeasonReports} />
         </>
       )}
       <Route component={NotFound} />
