@@ -16,6 +16,7 @@ import Clubhouse from "@/pages/clubhouse";
 import Reports from "@/pages/reports";
 import BullpenReports from "@/pages/bullpen-reports";
 import SeasonReports from "@/pages/season-reports";
+import Account from "@/pages/account";
 import Practice from "@/pages/practice";
 import PracticeTracker from "@/pages/practice-tracker";
 import JoinTeam from "@/pages/join-team";
@@ -63,6 +64,7 @@ function Router() {
           <Route path="/reports" component={Reports} />
           <Route path="/bullpen-reports" component={BullpenReports} />
           <Route path="/season-reports" component={SeasonReports} />
+          <Route path="/account" component={Account} />
         </>
       )}
       <Route component={NotFound} />

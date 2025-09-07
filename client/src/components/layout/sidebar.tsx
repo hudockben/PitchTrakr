@@ -142,6 +142,19 @@ export default function Sidebar() {
               </h3>
             )}
             <nav className="space-y-1">
+              <Link
+                href="/account"
+                className={`flex items-center ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2'} text-sm font-medium rounded-md transition-colors ${
+                  location === "/account"
+                    ? "text-baseball-green-600 bg-baseball-green-50"
+                    : "text-gray-700 hover:bg-gray-50"
+                }`}
+                data-testid="link-account"
+                title={isCollapsed ? "Account" : undefined}
+              >
+                <i className={`fas fa-user w-5 h-5 ${isCollapsed ? '' : 'mr-3'}`}></i>
+                {!isCollapsed && "Account"}
+              </Link>
               <button
                 onClick={startOnboarding}
                 className={`flex items-center w-full ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2'} text-sm font-medium rounded-md transition-colors text-gray-700 hover:bg-gray-50`}
