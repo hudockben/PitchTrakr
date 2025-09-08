@@ -472,20 +472,27 @@ export default function Login() {
             </Form>
           ) : (
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-2 bg-baseball-green-100 p-1">
+            <TabsList className="grid w-full grid-cols-3 bg-baseball-green-100 p-1">
               <TabsTrigger 
                 value="login" 
                 data-testid="tab-login"
-                className="data-[state=active]:bg-baseball-green-600 data-[state=active]:text-white"
+                className="data-[state=active]:bg-baseball-green-600 data-[state=active]:text-white text-xs sm:text-sm"
               >
                 Sign In
               </TabsTrigger>
               <TabsTrigger 
                 value="register" 
                 data-testid="tab-register"
-                className="data-[state=active]:bg-baseball-green-600 data-[state=active]:text-white"
+                className="data-[state=active]:bg-baseball-green-600 data-[state=active]:text-white text-xs sm:text-sm"
               >
                 Sign Up
+              </TabsTrigger>
+              <TabsTrigger 
+                value="how-it-works" 
+                data-testid="tab-how-it-works"
+                className="data-[state=active]:bg-baseball-green-600 data-[state=active]:text-white text-xs sm:text-sm"
+              >
+                How It Works
               </TabsTrigger>
             </TabsList>
             
@@ -755,6 +762,135 @@ export default function Login() {
                   </form>
                 </Form>
               )}
+            </TabsContent>
+
+            <TabsContent value="how-it-works" className="mt-6">
+              <div className="space-y-6">
+                {/* Header */}
+                <div className="text-center">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                    ⚾ Complete Baseball Analytics Platform
+                  </h3>
+                  <p className="text-gray-600 text-sm">
+                    Track games, analyze performance, and manage your team with PitchTrak
+                  </p>
+                </div>
+
+                {/* Key Features */}
+                <div className="space-y-4">
+                  <div className="flex items-start space-x-3 p-3 bg-blue-50 rounded-lg">
+                    <div className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center">
+                      <i className="fas fa-crosshairs text-sm"></i>
+                    </div>
+                    <div>
+                      <h4 className="font-medium text-gray-900">Live Game Tracking</h4>
+                      <p className="text-sm text-gray-600">Interactive strike zone, pitch-by-pitch tracking, real-time statistics</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start space-x-3 p-3 bg-green-50 rounded-lg">
+                    <div className="flex-shrink-0 w-8 h-8 bg-green-600 text-white rounded-full flex items-center justify-center">
+                      <i className="fas fa-chart-bar text-sm"></i>
+                    </div>
+                    <div>
+                      <h4 className="font-medium text-gray-900">Advanced Analytics</h4>
+                      <p className="text-sm text-gray-600">Strike zone heatmaps, player stats, team performance insights</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start space-x-3 p-3 bg-purple-50 rounded-lg">
+                    <div className="flex-shrink-0 w-8 h-8 bg-purple-600 text-white rounded-full flex items-center justify-center">
+                      <i className="fas fa-users text-sm"></i>
+                    </div>
+                    <div>
+                      <h4 className="font-medium text-gray-900">Team Management</h4>
+                      <p className="text-sm text-gray-600">Roster management, staff permissions, player development tracking</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start space-x-3 p-3 bg-orange-50 rounded-lg">
+                    <div className="flex-shrink-0 w-8 h-8 bg-orange-600 text-white rounded-full flex items-center justify-center">
+                      <i className="fas fa-trophy text-sm"></i>
+                    </div>
+                    <div>
+                      <h4 className="font-medium text-gray-900">Season Reports</h4>
+                      <p className="text-sm text-gray-600">Comprehensive season statistics, game history, exportable reports</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* How It Works Steps */}
+                <div className="border-t pt-4">
+                  <h4 className="font-medium text-gray-900 mb-3 text-center">
+                    🚀 Getting Started is Easy
+                  </h4>
+                  <div className="space-y-2">
+                    <div className="flex items-center space-x-3">
+                      <div className="flex-shrink-0 w-6 h-6 bg-baseball-green-600 text-white rounded-full flex items-center justify-center text-xs font-bold">1</div>
+                      <p className="text-sm text-gray-700">Create your team and add players</p>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <div className="flex-shrink-0 w-6 h-6 bg-baseball-green-600 text-white rounded-full flex items-center justify-center text-xs font-bold">2</div>
+                      <p className="text-sm text-gray-700">Schedule games and set lineups</p>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <div className="flex-shrink-0 w-6 h-6 bg-baseball-green-600 text-white rounded-full flex items-center justify-center text-xs font-bold">3</div>
+                      <p className="text-sm text-gray-700">Track pitches live during games</p>
+                    </div>
+                    <div className="flex items-center space-x-3">
+                      <div className="flex-shrink-0 w-6 h-6 bg-baseball-green-600 text-white rounded-full flex items-center justify-center text-xs font-bold">4</div>
+                      <p className="text-sm text-gray-700">Analyze performance and improve</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Benefits */}
+                <div className="bg-gray-50 p-4 rounded-lg border-t">
+                  <h4 className="font-medium text-gray-900 mb-2 text-center">
+                    ✨ Perfect for Coaches Who Want To
+                  </h4>
+                  <div className="text-sm text-gray-700 space-y-1">
+                    <div className="flex items-center">
+                      <i className="fas fa-check text-green-600 mr-2"></i>
+                      Make data-driven decisions about player development
+                    </div>
+                    <div className="flex items-center">
+                      <i className="fas fa-check text-green-600 mr-2"></i>
+                      Track progress across entire seasons
+                    </div>
+                    <div className="flex items-center">
+                      <i className="fas fa-check text-green-600 mr-2"></i>
+                      Share insights with players and parents
+                    </div>
+                    <div className="flex items-center">
+                      <i className="fas fa-check text-green-600 mr-2"></i>
+                      Improve team strategy and performance
+                    </div>
+                  </div>
+                </div>
+
+                {/* CTA */}
+                <div className="text-center pt-2">
+                  <p className="text-sm text-gray-600 mb-3">Ready to transform your team's performance?</p>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={() => setActiveTab("register")}
+                      className="flex-1 bg-baseball-green-600 hover:bg-baseball-green-700 text-white font-medium"
+                      data-testid="button-get-started"
+                    >
+                      Get Started Free
+                    </Button>
+                    <Button
+                      onClick={() => setActiveTab("login")}
+                      variant="outline"
+                      className="flex-1 border-baseball-green-600 text-baseball-green-600 hover:bg-baseball-green-50"
+                      data-testid="button-sign-in"
+                    >
+                      Sign In
+                    </Button>
+                  </div>
+                </div>
+              </div>
             </TabsContent>
           </Tabs>
           )}
