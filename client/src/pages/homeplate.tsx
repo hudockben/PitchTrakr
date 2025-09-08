@@ -1,9 +1,9 @@
+import React, { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { format, addDays, isToday, isTomorrow } from "date-fns";
-import { useState } from "react";
 
 type Game = {
   id: string;
@@ -30,6 +30,7 @@ type Pitch = {
   y: number;
   velocity?: number;
   isStrike: boolean;
+  createdAt?: string;
 };
 
 type WeatherData = {
@@ -52,6 +53,14 @@ type WeatherData = {
   };
 };
 
+type Team = {
+  id: string;
+  name: string;
+  location?: string;
+};
+
+type PitchTypeBreakdown = Record<string, number>;
+
 const getWeatherIcon = (code: number) => {
   if (code === 0) return "☀️";
   if (code <= 3) return "⛅";
@@ -69,11 +78,19 @@ const getWindDirection = (degrees: number) => {
 };
 
 export default function Homeplate() {
-  const { user, selectedTeam } = useAuth();
+  const { user } = useAuth();
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  
+  // Get user's teams
+  const { data: teams = [] } = useQuery<Team[]>({
+    queryKey: ["/api/teams"],
+    enabled: !!user,
+  });
+  
+  const selectedTeam = teams[0]; // Use first team for now
 
   // Get user's location for weather
-  React.useEffect(() => {
+  useEffect(() => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
@@ -162,8 +179,8 @@ export default function Homeplate() {
       // Calculate first pitch strikes
       let firstPitchStrikes = 0;
       let totalFirstPitches = 0;
-      atBatMap.forEach(pitches => {
-        pitches.sort((a, b) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime());
+      atBatMap.forEach((pitches: Pitch[]) => {
+        pitches.sort((a: Pitch, b: Pitch) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime());
         if (pitches.length > 0) {
           totalFirstPitches++;
           if (pitches[0].isStrike) {
@@ -175,7 +192,7 @@ export default function Homeplate() {
       const firstPitchStrikePercentage = totalFirstPitches > 0 ? (firstPitchStrikes / totalFirstPitches) * 100 : 0;
       
       // Calculate pitch type breakdown
-      const pitchTypes = {};
+      const pitchTypes: PitchTypeBreakdown = {};
       allPitches.forEach(pitch => {
         pitchTypes[pitch.pitchType] = (pitchTypes[pitch.pitchType] || 0) + 1;
       });
@@ -444,7 +461,7 @@ export default function Homeplate() {
                   .map(([type, count]) => (
                     <div key={type} className="bg-white rounded-lg p-4 text-center">
                       <div className="text-2xl font-bold text-gray-700">
-                        {count as number}
+                        {count}
                       </div>
                       <div className="text-sm text-gray-600">{type}</div>
                     </div>
