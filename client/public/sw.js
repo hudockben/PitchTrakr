@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pitchtrak-v1';
+const CACHE_NAME = 'pitchtrak-v2-account-help';
 const urlsToCache = [
   '/',
   '/manifest.json',
