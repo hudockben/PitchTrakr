@@ -21,6 +21,7 @@ import HelpTour from "@/pages/help-tour";
 import Practice from "@/pages/practice";
 import PracticeTracker from "@/pages/practice-tracker";
 import JoinTeam from "@/pages/join-team";
+import Homeplate from "@/pages/homeplate";
 import InstallPrompt from "@/components/pwa/install-prompt";
 
 function Router() {
@@ -56,6 +57,7 @@ function Router() {
       ) : (
         <>
           <Route path="/" component={Dashboard} />
+          <Route path="/homeplate" component={Homeplate} />
           <Route path="/games" component={Games} />
           <Route path="/players" component={Players} />
           <Route path="/practice" component={Practice} />

@@ -58,10 +58,11 @@ export default function Sidebar() {
   const { startOnboarding } = useOnboarding();
 
   const navigation = [
+    { name: "Homeplate", href: "/homeplate", icon: "fas fa-home" },
     { name: "Dugout", href: "/", icon: "fas fa-chart-line" },
     { name: "Schedule", href: "/games", icon: "fas fa-gamepad" },
     { name: "Bullpen Mode", href: "/practice", icon: "fas fa-dumbbell" },
-    { name: "Clubhouse", href: "/clubhouse", icon: "fas fa-home" },
+    { name: "Clubhouse", href: "/clubhouse", icon: "fas fa-users" },
     { name: "Join Team", href: "/join-team", icon: "fas fa-user-plus" },
   ];
 
