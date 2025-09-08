@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pitchtrak-v5-mobile-force-2025-01-08';
+const CACHE_NAME = 'pitchtrak-v3-force-mobile-update';
 const urlsToCache = [
   '/',
   '/manifest.json',
@@ -17,39 +17,24 @@ self.addEventListener('install', (event) => {
       .catch((error) => {
         console.log('Cache failed:', error);
       })
-      .finally(() => {
-        self.skipWaiting(); // Force immediate activation
-      })
   );
 });
 
-// Fetch event - serve fresh content, cache only for offline
+// Fetch event - serve from cache when offline
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    fetch(event.request)
+    caches.match(event.request)
       .then((response) => {
-        // Always try network first for fresh content
-        if (response && response.status === 200) {
-          // Clone the response for caching
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
+        // Return cached version or fetch from network
+        if (response) {
+          return response;
         }
-        return response;
-      })
-      .catch(() => {
-        // Only use cache when network fails
-        return caches.match(event.request)
-          .then((cachedResponse) => {
-            if (cachedResponse) {
-              return cachedResponse;
-            }
-            // If both cache and network fail, return offline page
-            if (event.request.destination === 'document') {
-              return caches.match('/');
-            }
-          });
+        return fetch(event.request).catch(() => {
+          // If both cache and network fail, return offline page
+          if (event.request.destination === 'document') {
+            return caches.match('/');
+          }
+        });
       })
   );
 });
@@ -66,9 +51,6 @@ self.addEventListener('activate', (event) => {
           }
         })
       );
-    }).then(() => {
-      console.log('Taking immediate control');
-      return self.clients.claim(); // Take control immediately
     })
   );
 });
