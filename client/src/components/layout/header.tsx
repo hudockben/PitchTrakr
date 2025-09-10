@@ -74,8 +74,8 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
     { name: "Season Reports", href: "/season-reports", icon: "fas fa-trophy" },
   ];
 
-  // Don't render mobile navigation on large screens at all
-  if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+  // Only show mobile navigation on actual phones (480px and below)
+  if (typeof window !== 'undefined' && window.innerWidth > 480) {
     return null;
   }
 
@@ -222,14 +222,16 @@ export default function Header() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
-              {/* Mobile Hamburger Button - Only visible on small screens */}
-              <button
-                onClick={() => setIsMobileMenuOpen(true)}
-                className="lg:hidden p-2 rounded-md bg-baseball-green-600 text-white hover:bg-baseball-green-700 shadow-sm"
-                data-testid="button-mobile-menu"
-              >
-                <MobileBaseballIcon className="w-6 h-6" />
-              </button>
+              {/* Mobile Hamburger Button - Only visible on phones */}
+              {typeof window !== 'undefined' && window.innerWidth <= 480 && (
+                <button
+                  onClick={() => setIsMobileMenuOpen(true)}
+                  className="p-2 rounded-md bg-baseball-green-600 text-white hover:bg-baseball-green-700 shadow-sm"
+                  data-testid="button-mobile-menu"
+                >
+                  <MobileBaseballIcon className="w-6 h-6" />
+                </button>
+              )}
               
               <Link href="/" className="flex items-center" data-testid="link-home">
                 <span className="text-2xl font-bold text-baseball-green-600">PitchTrakr</span>
