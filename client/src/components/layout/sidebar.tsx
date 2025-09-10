@@ -56,8 +56,6 @@ export default function Sidebar() {
   const [location] = useLocation();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const { startOnboarding } = useOnboarding();
-  
-  // Force preview cache refresh
 
   const navigation = [
     { name: "Dugout", href: "/", icon: "fas fa-chart-line" },
@@ -74,7 +72,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className={`hidden md:flex flex-col ${isCollapsed ? 'w-16' : 'w-64'} bg-white border-r border-gray-200 transition-all duration-300 relative h-full overflow-y-auto`} style={{maxHeight: 'calc(100vh - 64px)'}}>
+    <aside className={`hidden lg:flex flex-col ${isCollapsed ? 'w-16' : 'w-64'} bg-white border-r border-gray-200 transition-all duration-300 relative`}>
       {/* Home Plate Toggle Button */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
@@ -85,8 +83,8 @@ export default function Sidebar() {
         <BaseballIcon className={`transform transition-transform ${isCollapsed ? 'rotate-0' : 'rotate-180'}`} />
       </button>
 
-      <div className={`${isCollapsed ? 'p-3' : 'p-6'} transition-all duration-300 flex-1`}>
-        <div className="space-y-6 h-full">
+      <div className={`${isCollapsed ? 'p-3' : 'p-6'} transition-all duration-300`}>
+        <div className="space-y-6">
           <div>
             {!isCollapsed && (
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">

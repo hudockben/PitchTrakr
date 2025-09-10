@@ -16,7 +16,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import type { Game, TeamPlayer } from "@shared/schema";
 
 export default function Dashboard() {
-  // Force rebuild - navigation sync fix
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
@@ -657,7 +656,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
-      <div className="flex min-h-[calc(100vh-64px)]">
+      <div className="flex">
         <Sidebar />
         <main className="flex-1 overflow-auto">
           <div className="p-6 max-w-7xl mx-auto">

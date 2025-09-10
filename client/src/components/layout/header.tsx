@@ -65,28 +65,25 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
     { name: "Schedule", href: "/games", icon: "fas fa-gamepad" },
     { name: "Bullpen Mode", href: "/practice", icon: "fas fa-dumbbell" },
     { name: "Clubhouse", href: "/clubhouse", icon: "fas fa-home" },
-    { name: "Join Team", href: "/join-team", icon: "fas fa-user-plus" },
   ];
 
   const analytics = [
     { name: "Game Reports", href: "/reports", icon: "fas fa-chart-bar" },
     { name: "Bullpen Reports", href: "/bullpen-reports", icon: "fas fa-dumbbell" },
-    { name: "Season Reports", href: "/season-reports", icon: "fas fa-trophy" },
   ];
-
 
   return (
     <>
       {/* Backdrop */}
       {isOpen && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 sm:hidden"
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
           onClick={onClose}
         />
       )}
       
       {/* Mobile Navigation Drawer */}
-      <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transition-transform duration-300 ease-in-out overflow-hidden sm:hidden ${
+      <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transform transition-transform duration-300 ease-in-out lg:hidden ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
       }`}>
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
@@ -100,7 +97,7 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
           </button>
         </div>
         
-        <div className="p-4 overflow-y-auto scrollbar-hide" style={{ maxHeight: 'calc(100vh - 80px)' }}>
+        <div className="p-4">
           <div className="space-y-6">
             <div>
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
@@ -148,39 +145,6 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
                 ))}
               </nav>
             </div>
-            <div>
-              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-                Account
-              </h3>
-              <nav className="space-y-1">
-                <Link
-                  href="/account"
-                  onClick={onClose}
-                  className={`flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                    location === "/account"
-                      ? "text-baseball-green-600 bg-baseball-green-50"
-                      : "text-gray-700 hover:bg-gray-50"
-                  }`}
-                  data-testid="mobile-link-account"
-                >
-                  <i className="fas fa-user w-5 h-5 mr-3"></i>
-                  Account
-                </Link>
-                <Link
-                  href="/help-tour"
-                  onClick={onClose}
-                  className={`flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                    location === "/help-tour"
-                      ? "text-baseball-green-600 bg-baseball-green-50"
-                      : "text-gray-700 hover:bg-gray-50"
-                  }`}
-                  data-testid="mobile-link-help-tour"
-                >
-                  <span className="text-lg mr-3">❓</span>
-                  Help Tour
-                </Link>
-              </nav>
-            </div>
           </div>
         </div>
       </div>
@@ -209,28 +173,23 @@ export default function Header() {
 
   return (
     <>
-      {/* Only render mobile navigation on small screens */}
-      {typeof window !== 'undefined' && window.innerWidth <= 640 && (
-        <MobileNavigation 
-          isOpen={isMobileMenuOpen} 
-          onClose={() => setIsMobileMenuOpen(false)} 
-        />
-      )}
+      <MobileNavigation 
+        isOpen={isMobileMenuOpen} 
+        onClose={() => setIsMobileMenuOpen(false)} 
+      />
       
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
-              {/* Mobile Hamburger Button - Only on phones */}
-              {typeof window !== 'undefined' && window.innerWidth <= 640 && (
-                <button
-                  onClick={() => setIsMobileMenuOpen(true)}
-                  className="p-2 rounded-md bg-baseball-green-600 text-white hover:bg-baseball-green-700 shadow-sm"
-                  data-testid="button-mobile-menu"
-                >
-                  <MobileBaseballIcon className="w-6 h-6" />
-                </button>
-              )}
+              {/* Mobile Hamburger Button - Only visible on mobile/tablet */}
+              <button
+                onClick={() => setIsMobileMenuOpen(true)}
+                className="flex lg:hidden p-2 rounded-md bg-baseball-green-600 text-white hover:bg-baseball-green-700 shadow-sm"
+                data-testid="button-mobile-menu"
+              >
+                <MobileBaseballIcon className="w-6 h-6" />
+              </button>
               
               <Link href="/" className="flex items-center" data-testid="link-home">
                 <span className="text-2xl font-bold text-baseball-green-600">PitchTrakr</span>
