@@ -1,4 +1,5 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
+import { useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -25,6 +26,15 @@ import InstallPrompt from "@/components/pwa/install-prompt";
 
 function Router() {
   const { isAuthenticated, isLoading, user } = useAuth();
+  const [location, navigate] = useLocation();
+  
+  // Handle trailing slash redirects - normalize paths by removing trailing slashes
+  useEffect(() => {
+    if (location.length > 1 && location.endsWith('/')) {
+      const normalizedPath = location.slice(0, -1);
+      navigate(normalizedPath, { replace: true });
+    }
+  }, [location, navigate]);
   
   // Check if authenticated user needs team setup
   const { data: teams } = useQuery<any[]>({
