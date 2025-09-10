@@ -657,7 +657,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
-      <div className="flex">
+      <div className="flex min-h-[calc(100vh-64px)]">
         <Sidebar />
         <main className="flex-1 overflow-auto">
           <div className="p-6 max-w-7xl mx-auto">

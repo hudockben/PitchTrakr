@@ -72,7 +72,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className={`hidden lg:flex flex-col ${isCollapsed ? 'w-16' : 'w-64'} bg-white border-r border-gray-200 transition-all duration-300 relative min-h-screen overflow-y-auto`}>
+    <aside className={`hidden lg:flex flex-col ${isCollapsed ? 'w-16' : 'w-64'} bg-white border-r border-gray-200 transition-all duration-300 relative h-full overflow-y-auto`}>
       {/* Home Plate Toggle Button */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
