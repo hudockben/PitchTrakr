@@ -721,9 +721,8 @@ export class DatabaseStorage implements IStorage {
       .select({
         totalPitches: count(),
         strikeCount: count(sql`CASE 
-          WHEN ${pitches.umpireCall} = 'ball' THEN 0
-          WHEN ${atBats.result} = 'hit_by_pitch' THEN 0
-          ELSE 1
+          WHEN ${pitches.umpireCall} IN ('strike', 'foul') THEN 1
+          ELSE 0
         END`),
       })
       .from(pitches)
