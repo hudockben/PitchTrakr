@@ -74,11 +74,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className={`hidden lg:flex flex-col ${isCollapsed ? 'w-16' : 'w-64'} bg-white border-r border-gray-200 transition-all duration-300 relative h-full overflow-y-auto`} style={{maxHeight: 'calc(100vh - 64px)'}}>
-      {/* DEBUG: Force items visible */}
-      <div className="text-xs text-red-500 p-2">
-        Nav: {navigation.length} | Analytics: {analytics.length}
-      </div>
+    <aside className={`hidden md:flex flex-col ${isCollapsed ? 'w-16' : 'w-64'} bg-white border-r border-gray-200 transition-all duration-300 relative h-full overflow-y-auto`} style={{maxHeight: 'calc(100vh - 64px)'}}>
       {/* Home Plate Toggle Button */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
