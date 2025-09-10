@@ -85,8 +85,8 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
       )}
       
       {/* Mobile Navigation Drawer */}
-      <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transform transition-transform duration-300 ease-in-out md:hidden ${
-        isOpen ? 'translate-x-0' : '-translate-x-full'
+      <div className={`fixed inset-y-0 z-50 w-64 bg-white shadow-xl transition-transform duration-300 ease-in-out md:hidden ${
+        isOpen ? 'translate-x-0 left-0' : '-translate-x-full -left-64'
       }`}>
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <img src={pitchtrakrLogo} alt="PitchTrakr" className="h-8" />
