@@ -217,10 +217,10 @@ export default function Header() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
-              {/* Mobile Hamburger Button - Only visible on mobile/tablet */}
+              {/* Mobile Hamburger Button - Only visible on small screens */}
               <button
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="flex md:hidden p-2 rounded-md bg-baseball-green-600 text-white hover:bg-baseball-green-700 shadow-sm"
+                className="md:hidden p-2 rounded-md bg-baseball-green-600 text-white hover:bg-baseball-green-700 shadow-sm"
                 data-testid="button-mobile-menu"
               >
                 <MobileBaseballIcon className="w-6 h-6" />
