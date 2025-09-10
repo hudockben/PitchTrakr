@@ -85,9 +85,9 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
       )}
       
       {/* Mobile Navigation Drawer */}
-      <div className={`fixed inset-y-0 z-50 w-64 bg-white shadow-xl transition-transform duration-300 ease-in-out md:hidden ${
-        isOpen ? 'translate-x-0 left-0' : '-translate-x-full -left-64'
-      }`}>
+      <div className={`fixed inset-y-0 z-50 w-64 bg-white shadow-xl transition-transform duration-300 ease-in-out md:hidden overflow-hidden ${
+        isOpen ? 'translate-x-0 left-0' : '-translate-x-full'
+      }`} style={{ left: isOpen ? '0' : '-100%' }}>
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <img src={pitchtrakrLogo} alt="PitchTrakr" className="h-8" />
           <button
@@ -99,7 +99,7 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
           </button>
         </div>
         
-        <div className="p-4">
+        <div className="p-4 overflow-y-auto scrollbar-hide" style={{ maxHeight: 'calc(100vh - 80px)' }}>
           <div className="space-y-6">
             <div>
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
