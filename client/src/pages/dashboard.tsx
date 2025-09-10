@@ -415,11 +415,9 @@ export default function Dashboard() {
     p.outcome === "Called Strike" || 
     p.outcome === "Swing & Miss" || 
     p.outcome === "Foul" ||
-    p.outcome?.startsWith("Ball in Play") ||
     p.umpireCall === "strike" ||
     p.umpireCall === "called_strike" ||
-    p.umpireCall === "foul" ||
-    p.umpireCall === "in_play"
+    p.umpireCall === "foul"
   ).length;
   const strikePercentage = totalPitches > 0 ? Math.round((analyticsStrikes / totalPitches) * 100) : 0;
 
@@ -436,9 +434,7 @@ export default function Dashboard() {
            call === "strike" || 
            call === "Swing & Miss" || 
            call === "foul" ||
-           call === "Foul" ||
-           call === "in_play" ||
-           call?.startsWith("Ball in Play");
+           call === "Foul";
   }).length;
   const firstPitchStrikePercentage = firstPitches.length > 0 ? Math.round((firstPitchStrikes / firstPitches.length) * 100) : 0;
 
