@@ -1,6 +1,8 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import path from "path";
+import fs from "fs";
 
 const app = express();
 
@@ -118,7 +120,18 @@ app.get('/healthz', (req, res) => {
     if (app.get("env") === "development") {
       await setupVite(app, server);
     } else {
-      serveStatic(app);
+      // Serve static files from the correct build directory
+      const staticDir = path.resolve(process.cwd(), 'dist/public');
+      if (!fs.existsSync(staticDir)) {
+        throw new Error(`Could not find the build directory: ${staticDir}, make sure to build the client first`);
+      }
+      
+      app.use(express.static(staticDir));
+      
+      // Fall through to index.html for SPA routing
+      app.use('*', (_req, res) => {
+        res.sendFile(path.join(staticDir, 'index.html'));
+      });
     }
 
     // ALWAYS serve the app on the port specified in the environment variable PORT
