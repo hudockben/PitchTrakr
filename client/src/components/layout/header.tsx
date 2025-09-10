@@ -74,18 +74,23 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
     { name: "Season Reports", href: "/season-reports", icon: "fas fa-trophy" },
   ];
 
+  // Don't render mobile navigation on large screens at all
+  if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+    return null;
+  }
+
   return (
     <>
       {/* Backdrop */}
       {isOpen && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          className="fixed inset-0 bg-black bg-opacity-50 z-40"
           onClick={onClose}
         />
       )}
       
       {/* Mobile Navigation Drawer */}
-      <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transition-transform duration-300 ease-in-out lg:hidden overflow-hidden ${
+      <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transition-transform duration-300 ease-in-out overflow-hidden ${
         isOpen ? 'translate-x-0' : '-translate-x-full'
       }`}>
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
@@ -220,7 +225,7 @@ export default function Header() {
               {/* Mobile Hamburger Button - Only visible on small screens */}
               <button
                 onClick={() => setIsMobileMenuOpen(true)}
-                className="md:hidden p-2 rounded-md bg-baseball-green-600 text-white hover:bg-baseball-green-700 shadow-sm"
+                className="lg:hidden p-2 rounded-md bg-baseball-green-600 text-white hover:bg-baseball-green-700 shadow-sm"
                 data-testid="button-mobile-menu"
               >
                 <MobileBaseballIcon className="w-6 h-6" />
