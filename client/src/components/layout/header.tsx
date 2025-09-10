@@ -79,15 +79,15 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
       {/* Backdrop */}
       {isOpen && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
           onClick={onClose}
         />
       )}
       
       {/* Mobile Navigation Drawer */}
-      <div className={`fixed inset-y-0 z-50 w-64 bg-white shadow-xl transition-transform duration-300 ease-in-out md:hidden overflow-hidden ${
-        isOpen ? 'translate-x-0 left-0' : '-translate-x-full'
-      }`} style={{ left: isOpen ? '0' : '-100%' }}>
+      <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transition-transform duration-300 ease-in-out lg:hidden overflow-hidden ${
+        isOpen ? 'translate-x-0' : '-translate-x-full'
+      }`}>
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <img src={pitchtrakrLogo} alt="PitchTrakr" className="h-8" />
           <button
