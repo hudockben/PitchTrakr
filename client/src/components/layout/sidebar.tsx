@@ -56,6 +56,8 @@ export default function Sidebar() {
   const [location] = useLocation();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const { startOnboarding } = useOnboarding();
+  
+  // Force preview cache refresh
 
   const navigation = [
     { name: "Dugout", href: "/", icon: "fas fa-chart-line" },

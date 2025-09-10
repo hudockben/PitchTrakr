@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pitchtrak-v4-sync-navigation-fix';
+const CACHE_NAME = 'pitchtrak-v5-force-preview-refresh';
 const urlsToCache = [
   '/',
   '/manifest.json',
