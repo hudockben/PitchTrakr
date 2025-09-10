@@ -631,9 +631,8 @@ export class DatabaseStorage implements IStorage {
     const strikePercentage = await db
       .select({
         strikes: count(sql`CASE 
-          WHEN ${pitches.umpireCall} = 'ball' THEN 0
-          WHEN ${atBats.result} = 'hit_by_pitch' THEN 0
-          ELSE 1
+          WHEN ${pitches.umpireCall} IN ('strike', 'foul') THEN 1
+          ELSE 0
         END`),
         total: count(),
       })
@@ -645,9 +644,8 @@ export class DatabaseStorage implements IStorage {
     const firstPitchStrikes = await db
       .select({
         strikes: count(sql`CASE 
-          WHEN ${pitches.umpireCall} = 'ball' THEN 0
-          WHEN ${atBats.result} = 'hit_by_pitch' THEN 0
-          ELSE 1
+          WHEN ${pitches.umpireCall} IN ('strike', 'foul') THEN 1
+          ELSE 0
         END`),
         total: count(),
       })
