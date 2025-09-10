@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import type { Game, TeamPlayer } from "@shared/schema";
 
 export default function Dashboard() {
+  // Force rebuild - navigation sync fix
   const { toast } = useToast();
   const { isAuthenticated, isLoading } = useAuth();
   const { selectedTeam } = useTeam();
