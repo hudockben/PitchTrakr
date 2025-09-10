@@ -72,7 +72,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className={`hidden lg:flex flex-col ${isCollapsed ? 'w-16' : 'w-64'} bg-white border-r border-gray-200 transition-all duration-300 relative`}>
+    <aside className={`hidden lg:flex flex-col ${isCollapsed ? 'w-16' : 'w-64'} bg-white border-r border-gray-200 transition-all duration-300 relative min-h-screen`}>
       {/* Home Plate Toggle Button */}
       <button
         onClick={() => setIsCollapsed(!isCollapsed)}
@@ -83,7 +83,7 @@ export default function Sidebar() {
         <BaseballIcon className={`transform transition-transform ${isCollapsed ? 'rotate-0' : 'rotate-180'}`} />
       </button>
 
-      <div className={`${isCollapsed ? 'p-3' : 'p-6'} transition-all duration-300`}>
+      <div className={`${isCollapsed ? 'p-3' : 'p-6'} transition-all duration-300 flex-1 overflow-y-auto`}>
         <div className="space-y-6">
           <div>
             {!isCollapsed && (
