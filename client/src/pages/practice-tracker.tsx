@@ -387,7 +387,7 @@ export default function PracticeTracker() {
                         <div key={pitch.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                           <div className="flex items-center gap-3">
                             <div className={`w-3 h-3 rounded-full ${
-                              pitch.umpireCall === 'strike' ? 'bg-red-500' : 
+                              (pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'swinging_strike') ? 'bg-red-500' : 
                               pitch.umpireCall === 'ball' ? 'bg-blue-500' : 
                               pitch.umpireCall === 'foul' ? 'bg-yellow-500' : 'bg-green-500'
                             }`}></div>
