@@ -102,7 +102,7 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
           </button>
         </div>
         
-        <div className="p-4">
+        <div className="p-4 overflow-y-auto flex-1">
           <div className="space-y-6">
             <div>
               <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
