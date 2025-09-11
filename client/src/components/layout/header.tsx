@@ -74,7 +74,7 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
 
   const account = [
     { name: "Account", href: "/account", icon: "fas fa-user" },
-    { name: "Help Tour", href: "/help-tour", icon: "fas fa-question-circle" },
+    { name: "Help Tour", href: "/help-tour", icon: "fas fa-info-circle" },
   ];
 
   return (

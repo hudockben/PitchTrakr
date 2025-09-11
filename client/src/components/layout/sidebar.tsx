@@ -165,7 +165,7 @@ export default function Sidebar() {
                 data-testid="link-help-tour"
                 title={isCollapsed ? "Help Tour" : undefined}
               >
-                <span className={`text-lg ${isCollapsed ? '' : 'mr-3'}`}>❓</span>
+                <i className={`fas fa-info-circle w-5 h-5 ${isCollapsed ? '' : 'mr-3'}`}></i>
                 {!isCollapsed && "Help Tour"}
               </Link>
             </nav>
