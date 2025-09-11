@@ -34,6 +34,22 @@ export default function HelpTour() {
       location: '/clubhouse'
     },
     {
+      id: 'joining-team',
+      title: '🤝 Joining a Team with Code',
+      description: 'New to a team? Join easily using the team join code provided by your coach.',
+      features: [
+        'Get your team join code from your coach or team manager',
+        'Navigate to the team selector in the top navigation',
+        'Click "Join Team" and enter the unique team code',
+        'Instantly get access to team games, analytics, and roster',
+        'View your role and permissions within the team',
+        'Access team schedule and participate in live game tracking'
+      ],
+      icon: 'fas fa-users',
+      color: 'bg-emerald-50 border-emerald-200',
+      location: '/ (Team Selector)'
+    },
+    {
       id: 'schedule-games',
       title: '📅 Schedule Games',
       description: 'Create and manage your games throughout the season in the Schedule section.',
@@ -126,7 +142,7 @@ export default function HelpTour() {
   ];
 
   const quickStartSteps = [
-    { step: 1, action: 'Create your team in Clubhouse', detail: 'Add team name and description' },
+    { step: 1, action: 'Join or create your team', detail: 'Use team code to join, or create new team in Clubhouse' },
     { step: 2, action: 'Add players to your roster', detail: 'Include positions and jersey numbers' },
     { step: 3, action: 'Schedule your first game', detail: 'Set opponent, date, and location' },
     { step: 4, action: 'Configure batting lineup', detail: 'Set batting order before game starts' },
@@ -282,8 +298,8 @@ export default function HelpTour() {
                   <div>
                     <h4 className="font-semibold text-gray-900 mb-2">Getting Started:</h4>
                     <p className="text-gray-700 mb-2">
-                      If you're new to PitchTrak, start with the Clubhouse to set up your team, 
-                      then move to Schedule to create your first game.
+                      <strong>New Player:</strong> Ask your coach for the team join code and use the team selector to join.<br/>
+                      <strong>Coach:</strong> Start with the Clubhouse to set up your team and generate join codes for players.
                     </p>
                   </div>
                   <div>
