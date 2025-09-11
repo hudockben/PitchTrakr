@@ -16,6 +16,45 @@ export default function Landing() {
           </p>
         </div>
 
+        {/* How it Works Section */}
+        <div className="mb-12">
+          <h2 className="text-3xl font-bold text-gray-900 mb-8">How it Works</h2>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className="text-center p-4">
+              <div className="w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <span className="text-emerald-600 font-bold">1</span>
+              </div>
+              <h4 className="font-semibold text-gray-900 mb-2">Join Your Team</h4>
+              <p className="text-sm text-gray-600">Get your team join code from your coach and join instantly using the team selector</p>
+            </div>
+            
+            <div className="text-center p-4">
+              <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <span className="text-blue-600 font-bold">2</span>
+              </div>
+              <h4 className="font-semibold text-gray-900 mb-2">Track Games</h4>
+              <p className="text-sm text-gray-600">Log every pitch in real-time with our interactive strike zone during live games</p>
+            </div>
+            
+            <div className="text-center p-4">
+              <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <span className="text-purple-600 font-bold">3</span>
+              </div>
+              <h4 className="font-semibold text-gray-900 mb-2">Analyze Performance</h4>
+              <p className="text-sm text-gray-600">Review detailed analytics, heatmaps, and statistics after each game</p>
+            </div>
+            
+            <div className="text-center p-4">
+              <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                <span className="text-orange-600 font-bold">4</span>
+              </div>
+              <h4 className="font-semibold text-gray-900 mb-2">Improve Together</h4>
+              <p className="text-sm text-gray-600">Use insights to develop players and build winning strategies</p>
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
           <div className="text-center p-6">
             <div className="w-16 h-16 bg-baseball-green-100 rounded-lg flex items-center justify-center mx-auto mb-4">
