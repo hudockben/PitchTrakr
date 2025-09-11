@@ -135,10 +135,10 @@ app.get('/healthz', (req, res) => {
     }
 
     // ALWAYS serve the app on the port specified in the environment variable PORT
-    // Other ports are firewalled. Default to 5000 if not specified.
+    // For autoscale deployment, default to 80 if not specified.
     // this serves both the API and the client.
     // It is the only port that is not firewalled.
-    const port = parseInt(process.env.PORT || '5000', 10);
+    const port = parseInt(process.env.PORT || '80', 10);
     
     server.on('error', (error: any) => {
       console.error('Server error:', error);
@@ -156,13 +156,6 @@ app.get('/healthz', (req, res) => {
       log(`serving on port ${port}`);
       console.log(`PitchTrak server ready and listening on http://0.0.0.0:${port}`);
       console.log(`Health check available at http://0.0.0.0:${port}/health`);
-      
-      // Add a small delay to ensure all initialization is complete for deployment readiness
-      if (process.env.REPLIT_DEPLOYMENT === '1') {
-        setTimeout(() => {
-          console.log('Deployment readiness check complete');
-        }, 2000);
-      }
     });
 
   } catch (error) {
