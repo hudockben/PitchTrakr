@@ -7,7 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { TeamProvider } from "@/contexts/TeamContext";
 import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
-import Landing from "@/pages/landing";
+// import Landing from "@/pages/landing";
 import Login from "@/pages/login";
 import TeamSetup from "@/pages/team-setup";
 import Dashboard from "@/pages/dashboard";
@@ -103,6 +103,7 @@ function Router() {
 
   // Not authenticated - show login
   if (!isAuthenticated) {
+    console.log("User not authenticated, showing Login component");
     return (
       <Switch>
         <Route path="/" component={Login} />
