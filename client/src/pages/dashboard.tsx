@@ -522,15 +522,13 @@ export default function Dashboard() {
       .map(([atBatId, pitches], index) => {
         const sortedPitches = pitches.sort((a, b) => a.pitchNumber - b.pitchNumber);
         
-        // Find the result from the last pitch or any pitch with a result
+        // Find the result from the at-bat (should be consistent across all pitches in the same at-bat)
         let result = null;
-        for (const pitch of sortedPitches.reverse()) {
-          if (pitch.result) {
-            result = pitch.result;
-            break;
-          }
+        if (sortedPitches.length > 0) {
+          // Check for at-bat result (from joined data) or individual pitch result
+          const firstPitch = sortedPitches[0];
+          result = firstPitch.atBat?.result || firstPitch.result || null;
         }
-        sortedPitches.reverse(); // Restore original order
         
         return {
           number: index + 1,
