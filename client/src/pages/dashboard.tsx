@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
@@ -25,6 +25,29 @@ export default function Dashboard() {
   // State for editable scores
   const [homeScore, setHomeScore] = useState("0");
   const [awayScore, setAwayScore] = useState("0");
+  
+  // Update scores in database  
+  const updateScoresMutation = useMutation({
+    mutationFn: async ({ teamScore, opponentScore }: { teamScore: number, opponentScore: number }) => {
+      if (!currentGame?.id) throw new Error("No active game");
+      await apiRequest("PATCH", `/api/games/${currentGame.id}`, {
+        teamScore,
+        opponentScore
+      });
+    },
+    onSuccess: () => {
+      // Refetch game data to update UI
+      queryClient.invalidateQueries({ queryKey: ["/api/teams", selectedTeam?.id, "games", "live"] });
+    },
+    onError: (error: any) => {
+      console.error("Error updating scores:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update scores",
+        variant: "destructive",
+      });
+    },
+  });
   
   // State for pitch tracking
   const [selectedZone, setSelectedZone] = useState<number | null>(null);
@@ -678,7 +701,18 @@ export default function Dashboard() {
                       <Input
                         type="number"
                         value={awayScore}
-                        onChange={(e) => setAwayScore(e.target.value)}
+                        onChange={(e) => {
+                          setAwayScore(e.target.value);
+                          // Save to database when score changes
+                          const newAwayScore = parseInt(e.target.value) || 0;
+                          const currentHomeScore = parseInt(homeScore) || 0;
+                          
+                          // Determine which is team score vs opponent score based on home/away
+                          const teamScore = isHomeTeam ? currentHomeScore : newAwayScore;
+                          const opponentScore = isHomeTeam ? newAwayScore : currentHomeScore;
+                          
+                          updateScoresMutation.mutate({ teamScore, opponentScore });
+                        }}
                         className={`text-center font-bold bg-transparent border-none text-white p-0 h-auto focus:ring-0 ${isMobile ? 'w-8 text-lg' : 'w-16 text-2xl'}`}
                         min="0"
                         max="99"
@@ -697,7 +731,18 @@ export default function Dashboard() {
                       <Input
                         type="number"
                         value={homeScore}
-                        onChange={(e) => setHomeScore(e.target.value)}
+                        onChange={(e) => {
+                          setHomeScore(e.target.value);
+                          // Save to database when score changes
+                          const newHomeScore = parseInt(e.target.value) || 0;
+                          const currentAwayScore = parseInt(awayScore) || 0;
+                          
+                          // Determine which is team score vs opponent score based on home/away
+                          const teamScore = isHomeTeam ? newHomeScore : currentAwayScore;
+                          const opponentScore = isHomeTeam ? currentAwayScore : newHomeScore;
+                          
+                          updateScoresMutation.mutate({ teamScore, opponentScore });
+                        }}
                         className={`text-center font-bold bg-transparent border-none text-white p-0 h-auto focus:ring-0 ${isMobile ? 'w-8 text-lg' : 'w-16 text-2xl'}`}
                         min="0"
                         max="99"
