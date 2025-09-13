@@ -101,13 +101,13 @@ function Router() {
     );
   }
 
-  // Not authenticated - show landing/login
+  // Not authenticated - show login
   if (!isAuthenticated) {
     return (
       <Switch>
-        <Route path="/" component={Landing} />
+        <Route path="/" component={Login} />
         <Route path="/login" component={Login} />
-        <Route component={Landing} />
+        <Route component={Login} />
       </Switch>
     );
   }
