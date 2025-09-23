@@ -119,7 +119,7 @@ export default function LiveGameInsights({ gameId }: LiveGameInsightsProps) {
         
         // Update count (for live ball/strike count, not statistics)
         if (pitch.umpireCall === 'ball') balls++;
-        else if (pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'swinging_strike' || pitch.umpireCall === 'foul') strikes++;
+        else if (pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'strike' || pitch.umpireCall === 'foul') strikes++;
         else if (pitch.umpireCall === 'in_play') break;
       }
     });

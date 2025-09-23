@@ -43,7 +43,7 @@ import {
   type InsertTeamJoinCode,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, count, avg, sql } from "drizzle-orm";
+import { eq, desc, and, count, avg, sum, sql } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (supports both Replit Auth and local auth)
@@ -630,8 +630,8 @@ export class DatabaseStorage implements IStorage {
 
     const strikePercentage = await db
       .select({
-        strikes: count(sql`CASE 
-          WHEN ${pitches.umpireCall} IN ('called_strike', 'swinging_strike', 'foul') THEN 1
+        strikes: sum(sql`CASE 
+          WHEN ${pitches.umpireCall} IN ('called_strike', 'strike', 'foul') THEN 1
           ELSE 0
         END`),
         total: count(),
@@ -643,8 +643,8 @@ export class DatabaseStorage implements IStorage {
 
     const firstPitchStrikes = await db
       .select({
-        strikes: count(sql`CASE 
-          WHEN ${pitches.umpireCall} IN ('called_strike', 'swinging_strike', 'foul') THEN 1
+        strikes: sum(sql`CASE 
+          WHEN ${pitches.umpireCall} IN ('called_strike', 'strike', 'foul') THEN 1
           ELSE 0
         END`),
         total: count(),
@@ -720,8 +720,8 @@ export class DatabaseStorage implements IStorage {
     const seasonPitchStats = await db
       .select({
         totalPitches: count(),
-        strikeCount: count(sql`CASE 
-          WHEN ${pitches.umpireCall} IN ('strike', 'foul') THEN 1
+        strikeCount: sum(sql`CASE 
+          WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul') THEN 1
           ELSE 0
         END`),
       })
@@ -839,8 +839,8 @@ export class DatabaseStorage implements IStorage {
 
     const strikePercentage = await db
       .select({
-        strikes: count(sql`CASE 
-          WHEN ${pitches.umpireCall} IN ('called_strike', 'swinging_strike', 'foul') THEN 1
+        strikes: sum(sql`CASE 
+          WHEN ${pitches.umpireCall} IN ('called_strike', 'strike', 'foul') THEN 1
           ELSE 0
         END`),
         total: count(),
@@ -851,8 +851,8 @@ export class DatabaseStorage implements IStorage {
 
     const firstPitchStrikes = await db
       .select({
-        strikes: count(sql`CASE 
-          WHEN ${pitches.umpireCall} IN ('called_strike', 'swinging_strike', 'foul') THEN 1
+        strikes: sum(sql`CASE 
+          WHEN ${pitches.umpireCall} IN ('called_strike', 'strike', 'foul') THEN 1
           ELSE 0
         END`),
         total: count(),
@@ -931,7 +931,7 @@ export class DatabaseStorage implements IStorage {
         pitcherName: atBats.pitcherName,
         result: atBats.result,
         totalPitches: count(pitches.id),
-        strikes: count(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'foul') THEN 1 ELSE 0 END`),
+        strikes: sum(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul') THEN 1 ELSE 0 END`),
         balls: count(sql`CASE WHEN ${pitches.umpireCall} = 'ball' THEN 1 END`),
         fouls: count(sql`CASE WHEN ${pitches.umpireCall} = 'foul' THEN 1 END`),
       })
@@ -1453,8 +1453,8 @@ export class DatabaseStorage implements IStorage {
 
     const strikePercentage = await db
       .select({
-        strikes: count(sql`CASE 
-          WHEN ${practicePitches.umpireCall} IN ('strike', 'foul') THEN 1
+        strikes: sum(sql`CASE 
+          WHEN ${practicePitches.umpireCall} IN ('strike', 'called_strike', 'foul') THEN 1
           ELSE 0
         END`),
         total: count(),
@@ -1481,8 +1481,8 @@ export class DatabaseStorage implements IStorage {
       .select({
         pitcher: practiceAtBats.pitcherName,
         pitches: count(),
-        strikes: count(sql`CASE 
-          WHEN ${practicePitches.umpireCall} IN ('strike', 'foul') THEN 1
+        strikes: sum(sql`CASE 
+          WHEN ${practicePitches.umpireCall} IN ('strike', 'called_strike', 'foul') THEN 1
           ELSE 0
         END`),
         avgVelocity: avg(practicePitches.velocity),
