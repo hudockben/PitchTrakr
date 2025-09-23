@@ -1339,6 +1339,7 @@ export class DatabaseStorage implements IStorage {
       // Track calls
       switch (pitch.umpireCall) {
         case 'strike':
+        case 'called_strike':
           pitchAnalysis.strikes++;
           break;
         case 'ball':
