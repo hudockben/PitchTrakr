@@ -310,6 +310,18 @@ export default function HelpTour() {
                     </p>
                   </div>
                 </div>
+                <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                  <h4 className="font-semibold text-gray-900 mb-2 flex items-center">
+                    <i className="fas fa-envelope mr-2 text-blue-600"></i>
+                    Need Additional Support?
+                  </h4>
+                  <p className="text-gray-700">
+                    For questions, feedback, or technical support, contact us at:{" "}
+                    <a href="mailto:pitchtrakr@gmail.com" className="text-blue-600 hover:text-blue-800 underline font-medium">
+                      pitchtrakr@gmail.com
+                    </a>
+                  </p>
+                </div>
               </CardContent>
             </Card>
           </div>
