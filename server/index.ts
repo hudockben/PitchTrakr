@@ -128,8 +128,19 @@ app.get('/healthz', (req, res) => {
       
       app.use(express.static(staticDir));
       
-      // Fall through to index.html for SPA routing
-      app.use('*', (_req, res) => {
+      // Fall through to index.html for SPA routing (but not for static assets)
+      app.use('*', (req, res) => {
+        // Don't serve HTML for static asset requests
+        if (req.path.startsWith('/assets/') || 
+            req.path.endsWith('.js') || 
+            req.path.endsWith('.css') || 
+            req.path.endsWith('.png') || 
+            req.path.endsWith('.jpg') || 
+            req.path.endsWith('.jpeg') || 
+            req.path.endsWith('.svg') || 
+            req.path.endsWith('.ico')) {
+          return res.status(404).end();
+        }
         res.sendFile(path.join(staticDir, 'index.html'));
       });
     }
