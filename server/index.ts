@@ -126,7 +126,19 @@ app.get('/healthz', (req, res) => {
         throw new Error(`Could not find the build directory: ${staticDir}, make sure to build the client first`);
       }
       
-      app.use(express.static(staticDir));
+      // Configure cache headers for static assets
+      app.use(express.static(staticDir, {
+        setHeaders: (res, path) => {
+          if (path.endsWith('.html')) {
+            // Never cache HTML files - prevents stale deployments
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+            res.setHeader('Expires', 'Thu, 01 Jan 1970 00:00:01 GMT');
+          } else if (path.match(/\.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2)$/)) {
+            // Aggressively cache static assets (they have hashed names)
+            res.setHeader('Cache-Control', 'public, max-age=31536000'); // 1 year
+          }
+        }
+      }));
       
       // Fall through to index.html for SPA routing (but not for static assets)
       app.use('*', (req, res) => {
@@ -141,6 +153,9 @@ app.get('/healthz', (req, res) => {
             req.path.endsWith('.ico')) {
           return res.status(404).end();
         }
+        // Set no-cache headers for HTML responses to prevent stale deployment issues
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.setHeader('Expires', 'Thu, 01 Jan 1970 00:00:01 GMT');
         res.sendFile(path.join(staticDir, 'index.html'));
       });
     }
