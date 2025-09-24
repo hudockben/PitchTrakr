@@ -899,6 +899,32 @@ export class DatabaseStorage implements IStorage {
       return acc;
     }, {} as Record<string, number>);
 
+    // Calculate strike percentage by pitch type for individual pitch effectiveness
+    const pitchTypeEffectiveness = await db
+      .select({
+        pitchType: pitches.pitchType,
+        totalCount: count(),
+        strikes: sum(sql`CASE 
+          WHEN ${pitches.umpireCall} IN ('called_strike', 'strike', 'foul', 'in_play') THEN 1
+          ELSE 0
+        END`),
+      })
+      .from(pitches)
+      .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+      .where(eq(atBats.gameId, gameId))
+      .groupBy(pitches.pitchType);
+
+    // Calculate effectiveness percentages by pitch type
+    const pitchTypeStrikeRates = pitchTypeEffectiveness.reduce((acc, item) => {
+      const strikePercentage = Number(item.totalCount) > 0 ? 
+        (Number(item.strikes) / Number(item.totalCount)) * 100 : 0;
+      acc[item.pitchType] = {
+        strikePercentage: Math.round(strikePercentage * 10) / 10, // Round to 1 decimal place
+        battingAvgAgainst: 0 // Placeholder - could be calculated if needed
+      };
+      return acc;
+    }, {} as Record<string, any>);
+
     // Get hitter vs pitcher matchups
     const hitterVsPitcherStats = await this.getHitterVsPitcherStats(gameId);
     
@@ -910,6 +936,7 @@ export class DatabaseStorage implements IStorage {
       totalPitches: totalPitchCount,
       pitchTypeBreakdown: pitchTypePercentages,
       swingMissBreakdown: swingMissPercentages,
+      pitchTypeEffectiveness: pitchTypeStrikeRates, // Add individual pitch type effectiveness
       strikePercentage: strikePercentage[0]
         ? (Number(strikePercentage[0].strikes) / Number(strikePercentage[0].total)) * 100
         : 0,

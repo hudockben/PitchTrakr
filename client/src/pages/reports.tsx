@@ -123,10 +123,16 @@ export default function Reports() {
     retry: false,
   });
 
-  // Get pitch effectiveness analysis for the current game
+  // Get pitch effectiveness analysis for the current game - using game-specific endpoint instead of team-wide
   const { data: pitchEffectiveness } = useQuery<any>({
     queryKey: [`/api/teams/${selectedTeam?.id}/pitch-effectiveness`],
-    enabled: !!selectedTeam?.id,
+    enabled: !!selectedTeam?.id && !selectedGameId, // Only for team-wide analysis
+  });
+  
+  // Get game-specific pitch effectiveness when viewing individual game
+  const { data: gameSpecificStats } = useQuery<any>({
+    queryKey: [`/api/games/${selectedGameId}/stats`],
+    enabled: !!selectedGameId,
   });
 
   const { data: gameStats, isLoading: statsLoading } = useQuery<{
@@ -892,10 +898,15 @@ export default function Reports() {
                           {Object.entries(gameStats.pitchTypeBreakdown)
                             .filter(([, percentage]) => (percentage as number) > 0)
                             .map(([pitchType, percentage]) => {
-                              // Find effectiveness data for this pitch type from any player's data
+                              // Find effectiveness data for this pitch type
                               let effectiveness = null;
-                              if (pitchEffectiveness) {
-                                // pitchEffectiveness is grouped by player, so we need to search through all players
+                              
+                              // Use game-specific data if viewing individual game, otherwise use team-wide data
+                              if (selectedGameId && gameSpecificStats?.pitchTypeEffectiveness) {
+                                // Game-specific effectiveness data
+                                effectiveness = gameSpecificStats.pitchTypeEffectiveness[pitchType];
+                              } else if (pitchEffectiveness) {
+                                // Team-wide effectiveness data - search through all players
                                 Object.values(pitchEffectiveness).forEach((playerData: any) => {
                                   if (playerData.pitchTypes && playerData.pitchTypes[pitchType]) {
                                     effectiveness = playerData.pitchTypes[pitchType];
