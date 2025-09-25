@@ -721,7 +721,7 @@ export class DatabaseStorage implements IStorage {
       .select({
         totalPitches: count(),
         strikeCount: sum(sql`CASE 
-          WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul') THEN 1
+          WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul', 'in_play') THEN 1
           ELSE 0
         END`),
       })
