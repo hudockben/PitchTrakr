@@ -914,14 +914,14 @@ export class DatabaseStorage implements IStorage {
       .where(eq(atBats.gameId, gameId))
       .groupBy(pitches.pitchType);
 
-    // Calculate BAA (Batting Average Against) by first pitch type of each at-bat
+    // Calculate BAA (Batting Average Against) by final pitch type of each at-bat
     const batResults = await db
       .select({
-        firstPitchType: sql`(
+        finalPitchType: sql`(
           SELECT ${pitches.pitchType} 
           FROM ${pitches} 
           WHERE ${pitches.atBatId} = ${atBats.id} 
-          ORDER BY ${pitches.pitchNumber} ASC 
+          ORDER BY ${pitches.pitchNumber} DESC 
           LIMIT 1
         )`,
         result: atBats.result,
@@ -932,15 +932,9 @@ export class DatabaseStorage implements IStorage {
         sql`${atBats.result} IS NOT NULL`
       ));
 
-    console.log(`DEBUG BAA: Found ${batResults.length} at-bat results for game ${gameId}`);
-    console.log('DEBUG BAA: Sample bat results:', batResults.slice(0, 5).map(r => ({
-      firstPitchType: r.firstPitchType,
-      result: r.result
-    })));
-
     // Calculate BAA for each pitch type
     const pitchTypeBAAStats = batResults.reduce((acc, bat) => {
-      const pitchType = bat.firstPitchType as string;
+      const pitchType = bat.finalPitchType as string;
       const result = bat.result as string;
       
       if (!pitchType) return acc;
@@ -965,8 +959,6 @@ export class DatabaseStorage implements IStorage {
       
       return acc;
     }, {} as Record<string, { hits: number; validAtBats: number }>);
-
-    console.log('DEBUG BAA: Final pitch type BAA stats:', pitchTypeBAAStats);
 
     // Calculate effectiveness percentages by pitch type
     const pitchTypeStrikeRates = pitchTypeEffectiveness.reduce((acc, item) => {
