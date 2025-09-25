@@ -914,13 +914,65 @@ export class DatabaseStorage implements IStorage {
       .where(eq(atBats.gameId, gameId))
       .groupBy(pitches.pitchType);
 
+    // Calculate BAA (Batting Average Against) by first pitch type of each at-bat
+    const batResults = await db
+      .select({
+        firstPitchType: sql`(
+          SELECT ${pitches.pitchType} 
+          FROM ${pitches} 
+          WHERE ${pitches.atBatId} = ${atBats.id} 
+          ORDER BY ${pitches.pitchNumber} ASC 
+          LIMIT 1
+        )`,
+        result: atBats.result,
+      })
+      .from(atBats)
+      .where(and(
+        eq(atBats.gameId, gameId),
+        sql`${atBats.result} IS NOT NULL`
+      ));
+
+    // Calculate BAA for each pitch type
+    const pitchTypeBAAStats = batResults.reduce((acc, bat) => {
+      const pitchType = bat.firstPitchType as string;
+      const result = bat.result as string;
+      
+      if (!pitchType) return acc;
+      
+      if (!acc[pitchType]) {
+        acc[pitchType] = { hits: 0, validAtBats: 0 };
+      }
+      
+      // Define what counts as hits and what excludes from BA
+      const hitResults = ['single', 'double', 'triple', 'homerun', 'home_run'];
+      const excludeFromBA = ['walk', 'hit_by_pitch', 'sacrifice_fly', 'sacrifice_bunt'];
+      
+      // Only count valid at-bats (exclude walks, HBP, sacrifices)
+      if (!excludeFromBA.includes(result)) {
+        acc[pitchType].validAtBats += 1;
+        
+        // Count hits
+        if (hitResults.includes(result)) {
+          acc[pitchType].hits += 1;
+        }
+      }
+      
+      return acc;
+    }, {} as Record<string, { hits: number; validAtBats: number }>);
+
     // Calculate effectiveness percentages by pitch type
     const pitchTypeStrikeRates = pitchTypeEffectiveness.reduce((acc, item) => {
       const strikePercentage = Number(item.totalCount) > 0 ? 
         (Number(item.strikes) / Number(item.totalCount)) * 100 : 0;
+      
+      // Calculate BAA for this pitch type
+      const baaStats = pitchTypeBAAStats[item.pitchType] || { hits: 0, validAtBats: 0 };
+      const battingAvgAgainst = baaStats.validAtBats > 0 ? 
+        baaStats.hits / baaStats.validAtBats : 0;
+      
       acc[item.pitchType] = {
         strikePercentage: Math.round(strikePercentage * 10) / 10, // Round to 1 decimal place
-        battingAvgAgainst: 0 // Placeholder - could be calculated if needed
+        battingAvgAgainst: Math.round(battingAvgAgainst * 1000) / 1000 // Round to 3 decimal places
       };
       return acc;
     }, {} as Record<string, any>);
