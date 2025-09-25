@@ -410,14 +410,29 @@ function TeamPlayerPitchingStats({ teamId }: { teamId?: string }) {
   // Get pitching stats for all team players who have pitched
   const { data: playerPitchingStats, isLoading: statsLoading } = useQuery<{
     [playerId: string]: {
+      playerId: string;
       playerName: string;
       totalPitches: number;
-      strikePercentage: number;
+      overallStats: {
+        strikePercentage: number;
+        averageVelocity: number;
+        qualityDistribution: Record<string, number>;
+      };
       pitchTypes: Record<string, {
         count: number;
+        strikes: number;
+        balls: number;
+        fouls: number;
+        inPlay: number;
         strikePercentage: number;
+        averageVelocity: number;
+        velocities: number[];
+        qualityDistribution: Record<string, number>;
+        effectivenessScore: number;
+        gameAtBats: string[];
         battingAvgAgainst: number;
       }>;
+      gameAtBats: string[];
     };
   }>({
     queryKey: ["/api/teams", teamId, "pitch-effectiveness"],
@@ -464,7 +479,10 @@ function TeamPlayerPitchingStats({ teamId }: { teamId?: string }) {
     
     return {
       playerId,
-      ...stats,
+      playerName: stats.playerName,
+      totalPitches: stats.totalPitches,
+      overallStats: stats.overallStats || { strikePercentage: 0 },
+      pitchTypes: stats.pitchTypes || {},
       sortedPitchTypes,
       primaryPitchType: sortedPitchTypes[0]?.[0] || 'N/A',
     };
@@ -502,7 +520,7 @@ function TeamPlayerPitchingStats({ teamId }: { teamId?: string }) {
                   <div className="flex justify-between">
                     <span className="text-gray-600">Strike Rate:</span>
                     <span className="font-medium text-green-600" data-testid={`text-strike-rate-${player.playerId}`}>
-                      {player.strikePercentage}%
+                      {player.overallStats?.strikePercentage || 0}%
                     </span>
                   </div>
                   <div className="flex justify-between">
