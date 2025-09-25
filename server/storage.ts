@@ -943,9 +943,9 @@ export class DatabaseStorage implements IStorage {
         acc[pitchType] = { hits: 0, validAtBats: 0 };
       }
       
-      // Define what counts as hits and what excludes from BA
-      const hitResults = ['single', 'double', 'triple', 'homerun', 'home_run'];
-      const excludeFromBA = ['walk', 'hit_by_pitch', 'sacrifice_fly', 'sacrifice_bunt'];
+      // Define what counts as hits and what excludes from BA (using abbreviated codes)
+      const hitResults = ['1B', '2B', '3B', 'HR'];
+      const excludeFromBA = ['BB', 'HBP', 'SF', 'SH'];
       
       // Only count valid at-bats (exclude walks, HBP, sacrifices)
       if (!excludeFromBA.includes(result)) {
