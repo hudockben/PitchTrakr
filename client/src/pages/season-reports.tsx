@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { Game } from "@shared/schema";
+import type { Game, TeamPlayer } from "@shared/schema";
 import { useAuth } from "@/hooks/useAuth";
 import { useTeam } from "@/contexts/TeamContext";
 import { useToast } from "@/hooks/use-toast";
@@ -388,57 +388,130 @@ export default function SeasonReports() {
                   </Card>
                 )}
 
-                {/* Player Statistics Section */}
-                {seasonStats?.seasonBatting?.playerStats && seasonStats.seasonBatting.playerStats.length > 0 && (
-                  <Card className="mb-6">
-                    <CardHeader>
-                      <CardTitle>
-                        <i className="fas fa-users mr-2 text-green-600"></i>
-                        Season Player Statistics
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="overflow-x-auto">
-                        <table className="w-full">
-                          <thead>
-                            <tr className="border-b">
-                              <th className="text-left py-2">Player</th>
-                              <th className="text-center py-2">At Bats</th>
-                              <th className="text-center py-2">Hits</th>
-                              <th className="text-center py-2">Avg</th>
-                              <th className="text-center py-2">OBP</th>
-                              <th className="text-center py-2">Walks</th>
-                              <th className="text-center py-2">K's</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {seasonStats.seasonBatting.playerStats.map((player) => (
-                              <tr key={player.playerName} className="border-b hover:bg-gray-50">
-                                <td className="py-2 font-medium">{player.playerName}</td>
-                                <td className="text-center py-2">{player.atBats}</td>
-                                <td className="text-center py-2">{player.hits}</td>
-                                <td className="text-center py-2">
-                                  {player.battingAverage.toFixed(3)}
-                                </td>
-                                <td className="text-center py-2">
-                                  {player.onBasePercentage.toFixed(3)}
-                                </td>
-                                <td className="text-center py-2">{player.walks}</td>
-                                <td className="text-center py-2">{player.strikeouts}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
+                {/* Team Player Pitching Statistics */}
+                <TeamPlayerPitchingStats teamId={selectedTeam?.id} />
               </>
             )}
           </div>
         </div>
       </div>
     </>
+  );
+}
+
+// Team Player Pitching Statistics Component
+function TeamPlayerPitchingStats({ teamId }: { teamId?: string }) {
+  const { data: players, isLoading: playersLoading } = useQuery<TeamPlayer[]>({
+    queryKey: ["/api/teams", teamId, "players"],
+    enabled: !!teamId,
+    retry: false,
+  });
+
+  // Get pitching stats for all team players who have pitched
+  const { data: playerPitchingStats, isLoading: statsLoading } = useQuery<{
+    [playerId: string]: {
+      playerName: string;
+      totalPitches: number;
+      strikePercentage: number;
+      pitchTypes: Record<string, {
+        count: number;
+        strikePercentage: number;
+        battingAvgAgainst: number;
+      }>;
+    };
+  }>({
+    queryKey: ["/api/teams", teamId, "pitch-effectiveness"],
+    enabled: !!teamId && !!players,
+    retry: false,
+  });
+
+  if (!teamId) return null;
+
+  if (playersLoading || statsLoading) {
+    return (
+      <Card className="mb-6">
+        <CardContent className="py-8">
+          <div className="text-center">
+            <i className="fas fa-spinner fa-spin text-2xl text-baseball-green-600 mb-2"></i>
+            <p className="text-gray-600">Loading player pitching statistics...</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!playerPitchingStats || Object.keys(playerPitchingStats).length === 0) {
+    return (
+      <Card className="mb-6">
+        <CardHeader>
+          <CardTitle>
+            <i className="fas fa-users mr-2 text-green-600"></i>
+            Team Player Pitching Statistics
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-center py-4">
+            <p className="text-gray-600">No pitching statistics available for team players.</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const playersWithStats = Object.entries(playerPitchingStats).map(([playerId, stats]) => ({
+    playerId,
+    ...stats,
+    primaryPitchType: Object.entries(stats.pitchTypes || {})
+      .sort(([,a], [,b]) => b.count - a.count)[0]?.[0] || 'N/A',
+    primaryPitchCount: Object.entries(stats.pitchTypes || {})
+      .sort(([,a], [,b]) => b.count - a.count)[0]?.[1]?.count || 0,
+    primaryPitchStrikeRate: Object.entries(stats.pitchTypes || {})
+      .sort(([,a], [,b]) => b.count - a.count)[0]?.[1]?.strikePercentage || 0,
+    primaryPitchBAA: Object.entries(stats.pitchTypes || {})
+      .sort(([,a], [,b]) => b.count - a.count)[0]?.[1]?.battingAvgAgainst || 0,
+  }));
+
+  return (
+    <Card className="mb-6">
+      <CardHeader>
+        <CardTitle>
+          <i className="fas fa-users mr-2 text-green-600"></i>
+          Team Player Pitching Statistics
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b">
+                <th className="text-left py-2">Pitcher</th>
+                <th className="text-center py-2">Total Pitches</th>
+                <th className="text-center py-2">Strike %</th>
+                <th className="text-center py-2">Primary Pitch</th>
+                <th className="text-center py-2">Primary Strike %</th>
+                <th className="text-center py-2">Primary BAA</th>
+              </tr>
+            </thead>
+            <tbody>
+              {playersWithStats.map((player) => (
+                <tr key={player.playerId} className="border-b hover:bg-gray-50">
+                  <td className="py-2 font-medium">{player.playerName}</td>
+                  <td className="text-center py-2">{player.totalPitches}</td>
+                  <td className="text-center py-2">{player.strikePercentage}%</td>
+                  <td className="text-center py-2">
+                    {player.primaryPitchType} ({player.primaryPitchCount})
+                  </td>
+                  <td className="text-center py-2">{player.primaryPitchStrikeRate}%</td>
+                  <td className="text-center py-2">
+                    {player.primaryPitchBAA > 0 ? player.primaryPitchBAA.toFixed(3) : '0.000'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
