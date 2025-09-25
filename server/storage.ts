@@ -932,6 +932,12 @@ export class DatabaseStorage implements IStorage {
         sql`${atBats.result} IS NOT NULL`
       ));
 
+    console.log(`DEBUG BAA: Found ${batResults.length} at-bat results for game ${gameId}`);
+    console.log('DEBUG BAA: Sample bat results:', batResults.slice(0, 5).map(r => ({
+      firstPitchType: r.firstPitchType,
+      result: r.result
+    })));
+
     // Calculate BAA for each pitch type
     const pitchTypeBAAStats = batResults.reduce((acc, bat) => {
       const pitchType = bat.firstPitchType as string;
@@ -959,6 +965,8 @@ export class DatabaseStorage implements IStorage {
       
       return acc;
     }, {} as Record<string, { hits: number; validAtBats: number }>);
+
+    console.log('DEBUG BAA: Final pitch type BAA stats:', pitchTypeBAAStats);
 
     // Calculate effectiveness percentages by pitch type
     const pitchTypeStrikeRates = pitchTypeEffectiveness.reduce((acc, item) => {
