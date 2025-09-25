@@ -458,60 +458,119 @@ function TeamPlayerPitchingStats({ teamId }: { teamId?: string }) {
     );
   }
 
-  const playersWithStats = Object.entries(playerPitchingStats).map(([playerId, stats]) => ({
-    playerId,
-    ...stats,
-    primaryPitchType: Object.entries(stats.pitchTypes || {})
-      .sort(([,a], [,b]) => b.count - a.count)[0]?.[0] || 'N/A',
-    primaryPitchCount: Object.entries(stats.pitchTypes || {})
-      .sort(([,a], [,b]) => b.count - a.count)[0]?.[1]?.count || 0,
-    primaryPitchStrikeRate: Object.entries(stats.pitchTypes || {})
-      .sort(([,a], [,b]) => b.count - a.count)[0]?.[1]?.strikePercentage || 0,
-    primaryPitchBAA: Object.entries(stats.pitchTypes || {})
-      .sort(([,a], [,b]) => b.count - a.count)[0]?.[1]?.battingAvgAgainst || 0,
-  }));
+  const playersWithStats = Object.entries(playerPitchingStats).map(([playerId, stats]) => {
+    const sortedPitchTypes = Object.entries(stats.pitchTypes || {})
+      .sort(([,a], [,b]) => b.count - a.count);
+    
+    return {
+      playerId,
+      ...stats,
+      sortedPitchTypes,
+      primaryPitchType: sortedPitchTypes[0]?.[0] || 'N/A',
+    };
+  });
 
   return (
-    <Card className="mb-6">
-      <CardHeader>
-        <CardTitle>
-          <i className="fas fa-users mr-2 text-green-600"></i>
+    <div className="mb-6">
+      <div className="mb-4">
+        <h2 className="text-2xl font-bold text-gray-900 flex items-center">
+          <i className="fas fa-users mr-3 text-green-600"></i>
           Team Player Pitching Statistics
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b">
-                <th className="text-left py-2">Pitcher</th>
-                <th className="text-center py-2">Total Pitches</th>
-                <th className="text-center py-2">Strike %</th>
-                <th className="text-center py-2">Primary Pitch</th>
-                <th className="text-center py-2">Primary Strike %</th>
-                <th className="text-center py-2">Primary BAA</th>
-              </tr>
-            </thead>
-            <tbody>
-              {playersWithStats.map((player) => (
-                <tr key={player.playerId} className="border-b hover:bg-gray-50">
-                  <td className="py-2 font-medium">{player.playerName}</td>
-                  <td className="text-center py-2">{player.totalPitches}</td>
-                  <td className="text-center py-2">{player.strikePercentage}%</td>
-                  <td className="text-center py-2">
-                    {player.primaryPitchType} ({player.primaryPitchCount})
-                  </td>
-                  <td className="text-center py-2">{player.primaryPitchStrikeRate}%</td>
-                  <td className="text-center py-2">
-                    {player.primaryPitchBAA > 0 ? player.primaryPitchBAA.toFixed(3) : '0.000'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
+        </h2>
+        <p className="text-gray-600 mt-1">Individual pitcher effectiveness and pitch repertoire analysis</p>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {playersWithStats.map((player) => (
+          <Card key={player.playerId} className="hover:shadow-lg transition-shadow duration-200" data-testid={`card-pitcher-${player.playerId}`}>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center justify-between">
+                <span className="text-lg font-bold text-gray-900" data-testid={`text-pitcher-name-${player.playerId}`}>
+                  {player.playerName}
+                </span>
+                <div className="text-sm text-gray-500">
+                  <i className="fas fa-baseball-ball mr-1"></i>
+                  {player.totalPitches} pitches
+                </div>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Overall Statistics */}
+              <div className="bg-gray-50 rounded-lg p-3">
+                <h4 className="font-semibold text-gray-700 mb-2">Overall Performance</h4>
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Strike Rate:</span>
+                    <span className="font-medium text-green-600" data-testid={`text-strike-rate-${player.playerId}`}>
+                      {player.strikePercentage}%
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Pitch Types:</span>
+                    <span className="font-medium" data-testid={`text-pitch-types-count-${player.playerId}`}>
+                      {player.sortedPitchTypes.length}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Pitch Arsenal */}
+              <div>
+                <h4 className="font-semibold text-gray-700 mb-2">Pitch Arsenal</h4>
+                <div className="space-y-2">
+                  {player.sortedPitchTypes.map(([pitchType, stats], index) => (
+                    <div key={pitchType} className={`p-2 rounded border-l-4 ${
+                      index === 0 ? 'border-l-green-500 bg-green-50' : 
+                      index === 1 ? 'border-l-blue-500 bg-blue-50' :
+                      'border-l-gray-400 bg-gray-50'
+                    }`} data-testid={`pitch-type-${pitchType}-${player.playerId}`}>
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="font-medium text-gray-800 capitalize">
+                          {pitchType}
+                          {index === 0 && <span className="text-xs text-green-600 ml-1">(Primary)</span>}
+                        </span>
+                        <span className="text-sm text-gray-600">
+                          {stats.count} pitches
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Strike %:</span>
+                          <span className="font-medium" data-testid={`text-${pitchType}-strike-rate-${player.playerId}`}>
+                            {stats.strikePercentage}%
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">BAA:</span>
+                          <span className="font-medium" data-testid={`text-${pitchType}-baa-${player.playerId}`}>
+                            {stats.battingAvgAgainst > 0 ? stats.battingAvgAgainst.toFixed(3) : '0.000'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Primary Pitch Highlight */}
+              {player.sortedPitchTypes.length > 0 && (
+                <div className="bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg p-3">
+                  <h4 className="font-semibold mb-1">Go-To Pitch</h4>
+                  <div className="text-sm">
+                    <span className="capitalize font-medium">
+                      {player.primaryPitchType}
+                    </span>
+                    <span className="ml-2 opacity-90">
+                      ({Math.round((player.sortedPitchTypes[0]?.[1]?.count / player.totalPitches) * 100)}% of repertoire)
+                    </span>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
   );
 }
 
