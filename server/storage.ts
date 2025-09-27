@@ -177,6 +177,7 @@ export class DatabaseStorage implements IStorage {
     passwordHash: string;
     firstName: string;
     lastName: string;
+    state?: string;
   }): Promise<User> {
     const [user] = await db
       .insert(users)
@@ -185,6 +186,7 @@ export class DatabaseStorage implements IStorage {
         passwordHash: userData.passwordHash,
         firstName: userData.firstName,
         lastName: userData.lastName,
+        state: userData.state,
         authMethod: "local",
         isEmailVerified: true, // For demo purposes
       })

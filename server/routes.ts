@@ -20,6 +20,7 @@ const registerSchema = z.object({
   password: z.string().min(6),
   firstName: z.string().min(1),
   lastName: z.string().min(1),
+  state: z.string().optional(),
   inviteToken: z.string().optional(),
 });
 
@@ -343,7 +344,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/auth/register', async (req, res) => {
     try {
-      const { email, password, firstName, lastName } = registerSchema.parse(req.body);
+      const { email, password, firstName, lastName, state } = registerSchema.parse(req.body);
       
       // Check if user already exists
       const existingUser = await storage.getUserByEmail(email);
@@ -368,6 +369,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         passwordHash,
         firstName,
         lastName,
+        state,
       });
 
       // Check for pending invitations and auto-accept them
