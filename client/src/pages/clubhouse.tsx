@@ -1185,6 +1185,30 @@ export default function Clubhouse() {
                             </FormItem>
                           )}
                         />
+                        <FormField
+                          control={addTeamForm.control}
+                          name="sport"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Sport *</FormLabel>
+                              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                <FormControl>
+                                  <SelectTrigger 
+                                    data-testid="select-team-sport"
+                                    className="h-11"
+                                  >
+                                    <SelectValue placeholder="Select baseball or softball" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="baseball">Baseball</SelectItem>
+                                  <SelectItem value="softball">Softball</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
                         <div className="flex justify-end space-x-2">
                           <Button 
                             type="button" 
