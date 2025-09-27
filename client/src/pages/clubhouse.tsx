@@ -103,6 +103,9 @@ const addTeamSchema = z.object({
   name: z.string().min(1, "Team name is required"),
   description: z.string().optional(),
   state: z.string().min(1, "State is required"),
+  sport: z.enum(["baseball", "softball"], {
+    required_error: "Please select baseball or softball",
+  }),
 });
 
 type EditTeamFormData = z.infer<typeof editTeamSchema>;
