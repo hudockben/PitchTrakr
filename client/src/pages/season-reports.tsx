@@ -68,7 +68,17 @@ export default function SeasonReports() {
   const { user } = useAuth();
   const { selectedTeam } = useTeam();
   const { toast } = useToast();
-  const [viewMode, setViewMode] = useState<"team" | "opponent">("team");
+  const [selectedTeamFilter, setSelectedTeamFilter] = useState<string>("all");
+
+  // Fetch players with team information
+  const { data: playersWithTeams, isLoading: playersLoading } = useQuery<{
+    players: any;
+    availableTeams: string[];
+  }>({
+    queryKey: ["/api/teams", selectedTeam?.id, "players-with-teams"],
+    enabled: !!selectedTeam?.id && !!user,
+    retry: false,
+  });
 
   // Fetch all completed games for the team
   const { data: allGames, isLoading: gamesLoading, error: gamesError } = useQuery<Game[]>({
@@ -108,8 +118,7 @@ export default function SeasonReports() {
       }>;
     };
   }>({
-    queryKey: ["/api/teams", selectedTeam?.id, "season-stats", viewMode],
-    queryFn: () => fetch(`/api/teams/${selectedTeam?.id}/season-stats?perspective=${viewMode}`).then(res => res.json()),
+    queryKey: ["/api/teams", selectedTeam?.id, "season-stats"],
     enabled: !!selectedTeam?.id && !!user,
     retry: false,
   });
@@ -209,15 +218,19 @@ export default function SeasonReports() {
                 <div className="flex flex-col md:flex-row gap-4 items-start md:items-end">
                   <div className="flex-1">
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      View Perspective
+                      Filter by Team
                     </label>
-                    <Select value={viewMode} onValueChange={(value: "team" | "opponent") => setViewMode(value)}>
-                      <SelectTrigger data-testid="select-season-view-mode">
+                    <Select value={selectedTeamFilter} onValueChange={setSelectedTeamFilter}>
+                      <SelectTrigger data-testid="select-team-filter">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="team">Team Performance</SelectItem>
-                        <SelectItem value="opponent">Opponent Performance</SelectItem>
+                        <SelectItem value="all">All Teams</SelectItem>
+                        {playersWithTeams?.availableTeams.map((teamName) => (
+                          <SelectItem key={teamName} value={teamName}>
+                            {teamName}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>
@@ -390,7 +403,11 @@ export default function SeasonReports() {
                 )}
 
                 {/* Team Player Pitching Statistics */}
-                <TeamPlayerPitchingStats teamId={selectedTeam?.id} viewMode={viewMode} />
+                <TeamPlayerPitchingStats 
+                  teamId={selectedTeam?.id} 
+                  selectedTeamFilter={selectedTeamFilter}
+                  playersWithTeams={playersWithTeams}
+                />
               </>
             )}
           </div>
@@ -401,90 +418,77 @@ export default function SeasonReports() {
 }
 
 // Team Player Pitching Statistics Component
-function TeamPlayerPitchingStats({ teamId, viewMode }: { teamId?: string; viewMode: 'team' | 'opponent' }) {
-  const { data: players, isLoading: playersLoading } = useQuery<TeamPlayer[]>({
-    queryKey: ["/api/teams", teamId, "players"],
-    enabled: !!teamId,
-    retry: false,
-  });
-
-  // Get pitching stats for all team players who have pitched
-  const { data: playerPitchingStats, isLoading: statsLoading } = useQuery<{
-    [playerId: string]: {
-      playerId: string;
-      playerName: string;
-      totalPitches: number;
-      overallStats: {
-        strikePercentage: number;
-        averageVelocity: number;
-        qualityDistribution: Record<string, number>;
-      };
-      pitchTypes: Record<string, {
-        count: number;
-        strikes: number;
-        balls: number;
-        fouls: number;
-        inPlay: number;
-        strikePercentage: number;
-        averageVelocity: number;
-        velocities: number[];
-        qualityDistribution: Record<string, number>;
-        effectivenessScore: number;
-        gameAtBats: string[];
-        battingAvgAgainst: number;
-      }>;
-      gameAtBats: string[];
-    };
-  }>({
-    queryKey: ["/api/teams", teamId, "pitch-effectiveness", viewMode],
-    queryFn: () => fetch(`/api/teams/${teamId}/pitch-effectiveness?perspective=${viewMode}`).then(res => res.json()),
-    enabled: !!teamId && !!players,
-    retry: false,
-  });
+function TeamPlayerPitchingStats({ 
+  teamId, 
+  selectedTeamFilter, 
+  playersWithTeams 
+}: { 
+  teamId?: string; 
+  selectedTeamFilter: string;
+  playersWithTeams?: { players: any; availableTeams: string[] };
+}) {
+  // Filter players based on selected team
+  const filteredPlayers = useMemo(() => {
+    if (!playersWithTeams?.players) return {};
+    
+    if (selectedTeamFilter === 'all') {
+      return playersWithTeams.players;
+    }
+    
+    const filtered: any = {};
+    for (const [playerId, playerData] of Object.entries(playersWithTeams.players)) {
+      if ((playerData as any).team === selectedTeamFilter) {
+        filtered[playerId] = playerData;
+      }
+    }
+    return filtered;
+  }, [playersWithTeams, selectedTeamFilter]);
 
   if (!teamId) return null;
 
-  if (playersLoading || statsLoading) {
+  const isLoading = !playersWithTeams;
+
+  if (isLoading) {
     return (
       <Card className="mb-6">
         <CardContent className="py-8">
           <div className="text-center">
             <i className="fas fa-spinner fa-spin text-2xl text-baseball-green-600 mb-2"></i>
-            <p className="text-gray-600">Loading {viewMode === 'team' ? 'player' : 'opponent'} pitching statistics...</p>
+            <p className="text-gray-600">Loading player pitching statistics...</p>
           </div>
         </CardContent>
       </Card>
     );
   }
 
-  if (!playerPitchingStats || Object.keys(playerPitchingStats).length === 0) {
+  if (!filteredPlayers || Object.keys(filteredPlayers).length === 0) {
     return (
       <Card className="mb-6">
         <CardHeader>
           <CardTitle>
             <i className="fas fa-users mr-2 text-green-600"></i>
-            {viewMode === 'team' ? 'Team Player Pitching Statistics' : 'Opponent Player Pitching Statistics'}
+            Player Pitching Statistics
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-center py-4">
-            <p className="text-gray-600">No pitching statistics available for {viewMode === 'team' ? 'team' : 'opponent'} players.</p>
+            <p className="text-gray-600">No pitching statistics available for the selected team.</p>
           </div>
         </CardContent>
       </Card>
     );
   }
 
-  const playersWithStats = Object.entries(playerPitchingStats).map(([playerId, stats]) => {
-    const sortedPitchTypes = Object.entries(stats.pitchTypes || {})
-      .sort(([,a], [,b]) => b.count - a.count);
+  const playersWithStats = Object.entries(filteredPlayers).map(([playerId, stats]) => {
+    const sortedPitchTypes = Object.entries((stats as any).pitchTypes || {})
+      .sort(([,a], [,b]) => (b as any).count - (a as any).count);
     
     return {
       playerId,
-      playerName: stats.playerName,
-      totalPitches: stats.totalPitches,
-      overallStats: stats.overallStats || { strikePercentage: 0 },
-      pitchTypes: stats.pitchTypes || {},
+      playerName: (stats as any).playerName,
+      totalPitches: (stats as any).totalPitches,
+      overallStats: (stats as any).overallStats || { strikePercentage: 0 },
+      pitchTypes: (stats as any).pitchTypes || {},
       sortedPitchTypes,
       primaryPitchType: sortedPitchTypes[0]?.[0] || 'N/A',
     };
@@ -495,9 +499,9 @@ function TeamPlayerPitchingStats({ teamId, viewMode }: { teamId?: string; viewMo
       <div className="mb-4">
         <h2 className="text-2xl font-bold text-gray-900 flex items-center">
           <i className="fas fa-users mr-3 text-green-600"></i>
-          {viewMode === 'team' ? 'Team Player Pitching Statistics' : 'Opponent Player Pitching Statistics'}
+          Player Pitching Statistics
         </h2>
-        <p className="text-gray-600 mt-1">{viewMode === 'team' ? 'Individual pitcher effectiveness and pitch repertoire analysis' : 'Opponent batter performance against our pitching'}</p>
+        <p className="text-gray-600 mt-1">Individual pitcher effectiveness and pitch repertoire analysis filtered by selected team</p>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -598,7 +602,17 @@ function SeasonReportsOld() {
   const { user } = useAuth();
   const { selectedTeam } = useTeam();
   const { toast } = useToast();
-  const [viewMode, setViewMode] = useState<"team" | "opponent">("team");
+  const [selectedTeamFilter, setSelectedTeamFilter] = useState<string>("all");
+
+  // Fetch players with team information
+  const { data: playersWithTeams, isLoading: playersLoading } = useQuery<{
+    players: any;
+    availableTeams: string[];
+  }>({
+    queryKey: ["/api/teams", selectedTeam?.id, "players-with-teams"],
+    enabled: !!selectedTeam?.id && !!user,
+    retry: false,
+  });
 
   // Fetch all completed games for the team
   const { data: allGames, isLoading: gamesLoading, error: gamesError } = useQuery<Game[]>({
@@ -638,8 +652,7 @@ function SeasonReportsOld() {
       }>;
     };
   }>({
-    queryKey: ["/api/teams", selectedTeam?.id, "season-stats", viewMode],
-    queryFn: () => fetch(`/api/teams/${selectedTeam?.id}/season-stats?perspective=${viewMode}`).then(res => res.json()),
+    queryKey: ["/api/teams", selectedTeam?.id, "season-stats"],
     enabled: !!selectedTeam?.id && !!user,
     retry: false,
   });
@@ -739,15 +752,19 @@ function SeasonReportsOld() {
                 <div className="flex flex-col md:flex-row gap-4 items-start md:items-end">
                   <div className="flex-1">
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      View Perspective
+                      Filter by Team
                     </label>
-                    <Select value={viewMode} onValueChange={(value: "team" | "opponent") => setViewMode(value)}>
-                      <SelectTrigger data-testid="select-season-view-mode">
+                    <Select value={selectedTeamFilter} onValueChange={setSelectedTeamFilter}>
+                      <SelectTrigger data-testid="select-team-filter">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="team">Team Performance</SelectItem>
-                        <SelectItem value="opponent">Opponent Performance</SelectItem>
+                        <SelectItem value="all">All Teams</SelectItem>
+                        {playersWithTeams?.availableTeams.map((teamName) => (
+                          <SelectItem key={teamName} value={teamName}>
+                            {teamName}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </div>

@@ -295,8 +295,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/teams/:teamId/pitch-effectiveness', isAuthenticated, async (req: any, res) => {
     try {
       const { teamId } = req.params;
-      const perspective = (req.query.perspective as 'team' | 'opponent') || 'team';
-      const analysis = await storage.getPitchEffectivenessAnalysis(teamId, undefined, perspective);
+      const analysis = await storage.getPitchEffectivenessAnalysis(teamId);
       res.json(analysis);
     } catch (error) {
       console.error("Error fetching pitch effectiveness analysis:", error);
@@ -963,12 +962,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/teams/:id/season-stats', isAuthenticated, async (req, res) => {
     try {
-      const perspective = (req.query.perspective as 'team' | 'opponent') || 'team';
-      const seasonStats = await storage.getSeasonStats(req.params.id, perspective);
+      const seasonStats = await storage.getSeasonStats(req.params.id);
       res.json(seasonStats);
     } catch (error) {
       console.error("Error fetching season stats:", error);
       res.status(500).json({ message: "Failed to fetch season stats" });
+    }
+  });
+
+  // New endpoint for players with team information
+  app.get('/api/teams/:id/players-with-teams', isAuthenticated, async (req, res) => {
+    try {
+      const playersWithTeams = await storage.getPlayersWithTeams(req.params.id);
+      res.json(playersWithTeams);
+    } catch (error) {
+      console.error("Error fetching players with teams:", error);
+      res.status(500).json({ message: "Failed to fetch players with teams" });
     }
   });
 
