@@ -879,7 +879,7 @@ export class DatabaseStorage implements IStorage {
       const teamAssignment = isTeamPlayer ? teamName : 'Opponents';
 
       result[playerId] = {
-        ...playerData,
+        ...(playerData as object),
         team: teamAssignment
       };
     }
@@ -1426,14 +1426,10 @@ export class DatabaseStorage implements IStorage {
     
     const teamPlayerNamesArray = Array.from(teamPlayerNames);
 
-    // Get practice data based on perspective
+    // Get practice data 
     let practiceWhereConditions = [eq(practiceSessions.teamId, teamId)];
     if (playerId) {
       practiceWhereConditions.push(eq(practiceAtBats.pitcherId, playerId));
-    }
-    // For opponent perspective, we don't include practice data as it's only for team players
-    if (perspective === 'opponent') {
-      practiceWhereConditions.push(sql`false`); // Skip practice data for opponents
     }
 
     const practiceData = await db
@@ -1458,29 +1454,8 @@ export class DatabaseStorage implements IStorage {
       gameWhereConditions.push(eq(atBats.pitcherId, playerId));
     }
     
-    // Filter based on perspective using roster
-    if (perspective === 'team') {
-      // Team perspective: when team players (from roster) are pitching
-      if (teamPlayerNamesArray.length > 0) {
-        gameWhereConditions.push(
-          sql`LOWER(${atBats.pitcherName}) = ANY(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
-        );
-      } else {
-        // No team players, skip game data
-        gameWhereConditions.push(sql`false`);
-      }
-    } else {
-      // Opponent perspective: when opponents (not in roster) are batting against our pitching
-      if (teamPlayerNamesArray.length > 0) {
-        gameWhereConditions.push(
-          sql`${atBats.batterName} IS NOT NULL`,
-          sql`LOWER(${atBats.batterName}) != ALL(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
-        );
-      } else {
-        // No team players defined, consider all as opponents
-        gameWhereConditions.push(sql`${atBats.batterName} IS NOT NULL`);
-      }
-    }
+    // Include all pitching data (both team and opponents)
+    // No additional filtering needed - return comprehensive data
 
     const gameData = await db
       .select({
