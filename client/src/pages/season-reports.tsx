@@ -70,6 +70,7 @@ export default function SeasonReports() {
   const { toast } = useToast();
   const [selectedTeamFilter, setSelectedTeamFilter] = useState<string>("all");
 
+
   // Fetch players with team information
   const { data: playersWithTeams, isLoading: playersLoading } = useQuery<{
     players: any;
@@ -226,7 +227,7 @@ export default function SeasonReports() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All Teams</SelectItem>
-                        {playersWithTeams?.availableTeams.map((teamName) => (
+                        {(playersWithTeams?.availableTeams || [selectedTeam?.name || 'Your Team', 'Opponents']).map((teamName) => (
                           <SelectItem key={teamName} value={teamName}>
                             {teamName}
                           </SelectItem>
@@ -760,7 +761,7 @@ function SeasonReportsOld() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">All Teams</SelectItem>
-                        {playersWithTeams?.availableTeams.map((teamName) => (
+                        {(playersWithTeams?.availableTeams || [selectedTeam?.name || 'Your Team', 'Opponents']).map((teamName) => (
                           <SelectItem key={teamName} value={teamName}>
                             {teamName}
                           </SelectItem>
