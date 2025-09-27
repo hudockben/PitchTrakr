@@ -101,6 +101,11 @@ app.get('/healthz', (req, res) => {
       console.log('Replit deployment detected, setting NODE_ENV=production');
     }
     
+    // For deployment compatibility, ensure NODE_ENV is set
+    if (!process.env.NODE_ENV) {
+      process.env.NODE_ENV = process.env.REPLIT_DEPLOYMENT ? 'production' : 'development';
+    }
+    
     console.log(`Starting PitchTrak server in ${process.env.NODE_ENV || 'development'} mode`);
     
     const server = await registerRoutes(app);
@@ -122,9 +127,17 @@ app.get('/healthz', (req, res) => {
     } else {
       // Serve static files from the correct build directory
       const staticDir = path.resolve(process.cwd(), 'dist/public');
+      console.log(`Looking for static files in: ${staticDir}`);
+      
       if (!fs.existsSync(staticDir)) {
+        console.error(`Could not find the build directory: ${staticDir}`);
+        console.log('Available directories:', fs.readdirSync(path.resolve(process.cwd(), 'dist')).filter(item => 
+          fs.statSync(path.join(path.resolve(process.cwd(), 'dist'), item)).isDirectory()
+        ));
         throw new Error(`Could not find the build directory: ${staticDir}, make sure to build the client first`);
       }
+      
+      console.log(`Serving static files from: ${staticDir}`);
       
       // Configure cache headers for static assets
       app.use(express.static(staticDir, {
@@ -164,7 +177,7 @@ app.get('/healthz', (req, res) => {
     // For autoscale deployment, default to 80 if not specified.
     // this serves both the API and the client.
     // It is the only port that is not firewalled.
-    const port = parseInt(process.env.PORT || '80', 10);
+    const port = parseInt(process.env.PORT || (process.env.REPLIT_DEPLOYMENT ? '80' : '5000'), 10);
     
     server.on('error', (error: any) => {
       console.error('Server error:', error);
@@ -174,6 +187,7 @@ app.get('/healthz', (req, res) => {
       }
     });
 
+    // Enhanced server startup with better error handling
     server.listen({
       port,
       host: "0.0.0.0",
@@ -182,6 +196,13 @@ app.get('/healthz', (req, res) => {
       log(`serving on port ${port}`);
       console.log(`PitchTrak server ready and listening on http://0.0.0.0:${port}`);
       console.log(`Health check available at http://0.0.0.0:${port}/health`);
+      
+      // Additional deployment logging
+      if (process.env.REPLIT_DEPLOYMENT) {
+        console.log('Deployment environment detected');
+        console.log(`Environment: ${process.env.NODE_ENV}`);
+        console.log(`Build directory: ${path.resolve(process.cwd(), 'dist/public')}`);
+      }
     });
 
   } catch (error) {
