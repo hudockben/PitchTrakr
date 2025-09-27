@@ -247,6 +247,7 @@ export default function Clubhouse() {
       name: "",
       description: "",
       state: "",
+      sport: undefined,
     },
   });
 
