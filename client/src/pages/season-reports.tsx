@@ -108,7 +108,8 @@ export default function SeasonReports() {
       }>;
     };
   }>({
-    queryKey: ["/api/teams", selectedTeam?.id, "season-stats"],
+    queryKey: ["/api/teams", selectedTeam?.id, "season-stats", viewMode],
+    queryFn: () => fetch(`/api/teams/${selectedTeam?.id}/season-stats?perspective=${viewMode}`).then(res => res.json()),
     enabled: !!selectedTeam?.id && !!user,
     retry: false,
   });
@@ -389,7 +390,7 @@ export default function SeasonReports() {
                 )}
 
                 {/* Team Player Pitching Statistics */}
-                <TeamPlayerPitchingStats teamId={selectedTeam?.id} />
+                <TeamPlayerPitchingStats teamId={selectedTeam?.id} viewMode={viewMode} />
               </>
             )}
           </div>
@@ -400,7 +401,7 @@ export default function SeasonReports() {
 }
 
 // Team Player Pitching Statistics Component
-function TeamPlayerPitchingStats({ teamId }: { teamId?: string }) {
+function TeamPlayerPitchingStats({ teamId, viewMode }: { teamId?: string; viewMode: 'team' | 'opponent' }) {
   const { data: players, isLoading: playersLoading } = useQuery<TeamPlayer[]>({
     queryKey: ["/api/teams", teamId, "players"],
     enabled: !!teamId,
@@ -435,7 +436,8 @@ function TeamPlayerPitchingStats({ teamId }: { teamId?: string }) {
       gameAtBats: string[];
     };
   }>({
-    queryKey: ["/api/teams", teamId, "pitch-effectiveness"],
+    queryKey: ["/api/teams", teamId, "pitch-effectiveness", viewMode],
+    queryFn: () => fetch(`/api/teams/${teamId}/pitch-effectiveness?perspective=${viewMode}`).then(res => res.json()),
     enabled: !!teamId && !!players,
     retry: false,
   });
@@ -448,7 +450,7 @@ function TeamPlayerPitchingStats({ teamId }: { teamId?: string }) {
         <CardContent className="py-8">
           <div className="text-center">
             <i className="fas fa-spinner fa-spin text-2xl text-baseball-green-600 mb-2"></i>
-            <p className="text-gray-600">Loading player pitching statistics...</p>
+            <p className="text-gray-600">Loading {viewMode === 'team' ? 'player' : 'opponent'} pitching statistics...</p>
           </div>
         </CardContent>
       </Card>
@@ -461,12 +463,12 @@ function TeamPlayerPitchingStats({ teamId }: { teamId?: string }) {
         <CardHeader>
           <CardTitle>
             <i className="fas fa-users mr-2 text-green-600"></i>
-            Team Player Pitching Statistics
+            {viewMode === 'team' ? 'Team Player Pitching Statistics' : 'Opponent Player Pitching Statistics'}
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-center py-4">
-            <p className="text-gray-600">No pitching statistics available for team players.</p>
+            <p className="text-gray-600">No pitching statistics available for {viewMode === 'team' ? 'team' : 'opponent'} players.</p>
           </div>
         </CardContent>
       </Card>
@@ -493,9 +495,9 @@ function TeamPlayerPitchingStats({ teamId }: { teamId?: string }) {
       <div className="mb-4">
         <h2 className="text-2xl font-bold text-gray-900 flex items-center">
           <i className="fas fa-users mr-3 text-green-600"></i>
-          Team Player Pitching Statistics
+          {viewMode === 'team' ? 'Team Player Pitching Statistics' : 'Opponent Player Pitching Statistics'}
         </h2>
-        <p className="text-gray-600 mt-1">Individual pitcher effectiveness and pitch repertoire analysis</p>
+        <p className="text-gray-600 mt-1">{viewMode === 'team' ? 'Individual pitcher effectiveness and pitch repertoire analysis' : 'Opponent batter performance against our pitching'}</p>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -636,7 +638,8 @@ function SeasonReportsOld() {
       }>;
     };
   }>({
-    queryKey: ["/api/teams", selectedTeam?.id, "season-stats"],
+    queryKey: ["/api/teams", selectedTeam?.id, "season-stats", viewMode],
+    queryFn: () => fetch(`/api/teams/${selectedTeam?.id}/season-stats?perspective=${viewMode}`).then(res => res.json()),
     enabled: !!selectedTeam?.id && !!user,
     retry: false,
   });

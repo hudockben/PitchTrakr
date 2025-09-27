@@ -295,7 +295,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/teams/:teamId/pitch-effectiveness', isAuthenticated, async (req: any, res) => {
     try {
       const { teamId } = req.params;
-      const analysis = await storage.getPitchEffectivenessAnalysis(teamId);
+      const perspective = (req.query.perspective as 'team' | 'opponent') || 'team';
+      const analysis = await storage.getPitchEffectivenessAnalysis(teamId, undefined, perspective);
       res.json(analysis);
     } catch (error) {
       console.error("Error fetching pitch effectiveness analysis:", error);
@@ -962,7 +963,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/teams/:id/season-stats', isAuthenticated, async (req, res) => {
     try {
-      const seasonStats = await storage.getSeasonStats(req.params.id);
+      const perspective = (req.query.perspective as 'team' | 'opponent') || 'team';
+      const seasonStats = await storage.getSeasonStats(req.params.id, perspective);
       res.json(seasonStats);
     } catch (error) {
       console.error("Error fetching season stats:", error);
