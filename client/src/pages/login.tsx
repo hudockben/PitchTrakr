@@ -23,6 +23,7 @@ const registerSchema = z.object({
   confirmPassword: z.string(),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
+  state: z.string().optional(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ["confirmPassword"],
@@ -91,6 +92,7 @@ export default function Login() {
       confirmPassword: "",
       firstName: "",
       lastName: "",
+      state: "",
     },
   });
 
@@ -687,6 +689,24 @@ export default function Login() {
                         )}
                       />
                     </div>
+                    <FormField
+                      control={registerForm.control}
+                      name="state"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-gray-700 font-medium">State</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Enter your state (optional)"
+                              data-testid="input-register-state"
+                              className="h-11 border-gray-200 focus:border-baseball-green-500 focus:ring-baseball-green-500"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                       control={registerForm.control}
                       name="email"
