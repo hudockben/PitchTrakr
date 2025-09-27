@@ -72,13 +72,13 @@ export default function SeasonReports() {
 
 
   // Fetch players with team information
-  const { data: playersWithTeams, isLoading: playersLoading } = useQuery<{
+  const { data: playersWithTeams, isLoading: playersLoading, error: playersError } = useQuery<{
     players: any;
     availableTeams: string[];
   }>({
     queryKey: ["/api/teams", selectedTeam?.id, "players-with-teams"],
     enabled: !!selectedTeam?.id && !!user,
-    retry: false,
+    retry: 1,
   });
 
   // Fetch all completed games for the team
@@ -429,10 +429,11 @@ function TeamPlayerPitchingStats({
   playersWithTeams?: { players: any; availableTeams: string[] };
 }) {
   // Always try the fallback API regardless of main API status
-  const { data: fallbackPitchData, isLoading: fallbackLoading } = useQuery<any>({
+  const { data: fallbackPitchData, isLoading: fallbackLoading, error: fallbackError } = useQuery<any>({
     queryKey: ["/api/teams", teamId, "pitch-effectiveness"],
     enabled: !!teamId,
-    retry: 1,
+    retry: 2, // Increased retry count
+    staleTime: 30000, // Cache for 30 seconds
   });
 
   // Filter players based on selected team
@@ -474,6 +475,17 @@ function TeamPlayerPitchingStats({
   }
 
   if (!filteredPlayers || Object.keys(filteredPlayers).length === 0) {
+    // Enhanced error messaging for debugging
+    let errorMessage = "No pitching statistics available for the selected team.";
+    
+    if (fallbackError) {
+      errorMessage = `API Error: ${fallbackError instanceof Error ? fallbackError.message : 'Failed to load player data'}`;
+    } else if (!playersWithTeams && !fallbackPitchData) {
+      errorMessage = "Unable to load player data from both primary and backup sources.";
+    } else if (selectedTeamFilter !== 'all' && Object.keys(playersWithTeams?.players || fallbackPitchData || {}).length > 0) {
+      errorMessage = `No players found for "${selectedTeamFilter}". Try selecting "All Teams" to see available data.`;
+    }
+    
     return (
       <Card className="mb-6">
         <CardHeader>
@@ -484,7 +496,12 @@ function TeamPlayerPitchingStats({
         </CardHeader>
         <CardContent>
           <div className="text-center py-4">
-            <p className="text-gray-600">No pitching statistics available for the selected team.</p>
+            <p className="text-gray-600">{errorMessage}</p>
+            {(playersWithTeams || fallbackPitchData) && (
+              <p className="text-sm text-gray-500 mt-2">
+                Available data: {Object.keys(playersWithTeams?.players || fallbackPitchData || {}).length} players
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
