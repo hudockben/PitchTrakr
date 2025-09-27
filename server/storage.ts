@@ -226,6 +226,7 @@ export class DatabaseStorage implements IStorage {
         id: teams.id,
         name: teams.name,
         description: teams.description,
+        state: teams.state,
         coachId: teams.coachId,
         createdAt: teams.createdAt,
       })
@@ -327,6 +328,10 @@ export class DatabaseStorage implements IStorage {
       // Delete games for the team
       console.log(`Deleting games for team ${id}...`);
       await db.delete(games).where(eq(games.teamId, id));
+      
+      // Delete team join codes
+      console.log(`Deleting team join codes for team ${id}...`);
+      await db.delete(teamJoinCodes).where(eq(teamJoinCodes.teamId, id));
       
       // Finally delete the team itself
       console.log(`Deleting team record for team ${id}...`);
