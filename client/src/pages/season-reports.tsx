@@ -428,11 +428,11 @@ function TeamPlayerPitchingStats({
   selectedTeamFilter: string;
   playersWithTeams?: { players: any; availableTeams: string[] };
 }) {
-  // Fallback to existing pitch effectiveness API when main API fails
+  // Always try the fallback API regardless of main API status
   const { data: fallbackPitchData, isLoading: fallbackLoading } = useQuery<any>({
     queryKey: ["/api/teams", teamId, "pitch-effectiveness"],
-    enabled: !!teamId && !playersWithTeams,
-    retry: false,
+    enabled: !!teamId,
+    retry: 1,
   });
 
   // Filter players based on selected team
@@ -456,8 +456,9 @@ function TeamPlayerPitchingStats({
 
   if (!teamId) return null;
 
-  // Show loading only when both APIs are loading/failed
-  const isLoading = !playersWithTeams && fallbackLoading;
+  // Show loading only when fallback is still loading AND we have no data
+  const hasData = playersWithTeams?.players || fallbackPitchData;
+  const isLoading = fallbackLoading && !hasData;
 
   if (isLoading) {
     return (
