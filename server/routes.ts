@@ -20,7 +20,7 @@ const registerSchema = z.object({
   password: z.string().min(6),
   firstName: z.string().min(1),
   lastName: z.string().min(1),
-  state: z.string().optional(),
+  state: z.string().min(1),
   inviteToken: z.string().optional(),
 });
 
