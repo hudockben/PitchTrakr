@@ -57,6 +57,7 @@ export const teams = pgTable("teams", {
   name: varchar("name").notNull(),
   description: text("description"),
   state: varchar("state", { length: 50 }),
+  sport: varchar("sport", { enum: ["baseball", "softball"] }).notNull(),
   coachId: varchar("coach_id").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
 });
