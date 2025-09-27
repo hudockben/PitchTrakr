@@ -56,6 +56,7 @@ export const teams = pgTable("teams", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: varchar("name").notNull(),
   description: text("description"),
+  state: varchar("state", { length: 50 }),
   coachId: varchar("coach_id").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
 });
