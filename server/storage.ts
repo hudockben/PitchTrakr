@@ -696,6 +696,36 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getSeasonStats(teamId: string, perspective: 'team' | 'opponent' = 'team'): Promise<any> {
+    // Get all team players for roster comparison
+    const teamRoster = await db
+      .select({
+        playerId: teamPlayers.playerId,
+        playerName: teamPlayers.playerName
+      })
+      .from(teamPlayers)
+      .where(eq(teamPlayers.teamId, teamId));
+    
+    // Create a set of team player names for efficient lookup
+    const teamPlayerNames = new Set<string>();
+    for (const player of teamRoster) {
+      if (player.playerName) {
+        teamPlayerNames.add(player.playerName.toLowerCase());
+      }
+      // Also add user names if linked to registered users
+      if (player.playerId) {
+        const user = await db.select({ firstName: users.firstName, lastName: users.lastName })
+          .from(users)
+          .where(eq(users.id, player.playerId))
+          .limit(1);
+        if (user[0]) {
+          const fullName = `${user[0].firstName || ''} ${user[0].lastName || ''}`.trim();
+          if (fullName) {
+            teamPlayerNames.add(fullName.toLowerCase());
+          }
+        }
+      }
+    }
+
     // Get all completed games for the season
     const completedGames = await db
       .select({
@@ -723,126 +753,206 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
-    // Get season pitching stats based on perspective
+    // Get season pitching stats based on perspective and roster
     let seasonPitchStats;
+    const teamPlayerNamesArray = Array.from(teamPlayerNames);
+    
     if (perspective === 'team') {
-      // Team pitching: when team players are pitching (pitcher_id is not null)
-      seasonPitchStats = await db
-        .select({
-          totalPitches: count(),
-          strikeCount: sum(sql`CASE 
-            WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul', 'in_play') THEN 1
-            ELSE 0
-          END`),
-        })
-        .from(pitches)
-        .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
-        .innerJoin(games, eq(atBats.gameId, games.id))
-        .where(and(
-          eq(games.teamId, teamId), 
-          eq(games.status, "completed"),
-          sql`${atBats.pitcherId} IS NOT NULL` // Team is pitching
-        ));
+      // Team pitching: when team players (from roster) are pitching
+      if (teamPlayerNamesArray.length > 0) {
+        const placeholders = teamPlayerNamesArray.map(() => '?').join(',');
+        seasonPitchStats = await db
+          .select({
+            totalPitches: count(),
+            strikeCount: sum(sql`CASE 
+              WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul', 'in_play') THEN 1
+              ELSE 0
+            END`),
+          })
+          .from(pitches)
+          .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"),
+            sql`LOWER(${atBats.pitcherName}) = ANY(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
+          ));
+      } else {
+        // No team players, return empty stats
+        seasonPitchStats = [{ totalPitches: 0, strikeCount: 0 }];
+      }
     } else {
-      // Opponent pitching: when opponents are pitching (pitcher_id is null, pitcher_name is not null)
-      seasonPitchStats = await db
-        .select({
-          totalPitches: count(),
-          strikeCount: sum(sql`CASE 
-            WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul', 'in_play') THEN 1
-            ELSE 0
-          END`),
-        })
-        .from(pitches)
-        .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
-        .innerJoin(games, eq(atBats.gameId, games.id))
-        .where(and(
-          eq(games.teamId, teamId), 
-          eq(games.status, "completed"),
-          sql`${atBats.pitcherId} IS NULL AND ${atBats.pitcherName} IS NOT NULL` // Opponent is pitching
-        ));
+      // Opponent pitching: when pitchers are NOT in team roster
+      if (teamPlayerNamesArray.length > 0) {
+        seasonPitchStats = await db
+          .select({
+            totalPitches: count(),
+            strikeCount: sum(sql`CASE 
+              WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul', 'in_play') THEN 1
+              ELSE 0
+            END`),
+          })
+          .from(pitches)
+          .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"),
+            sql`${atBats.pitcherName} IS NOT NULL`,
+            sql`LOWER(${atBats.pitcherName}) != ALL(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
+          ));
+      } else {
+        // No team players defined, consider all as opponents
+        seasonPitchStats = await db
+          .select({
+            totalPitches: count(),
+            strikeCount: sum(sql`CASE 
+              WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul', 'in_play') THEN 1
+              ELSE 0
+            END`),
+          })
+          .from(pitches)
+          .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"),
+            sql`${atBats.pitcherName} IS NOT NULL`
+          ));
+      }
     }
 
-    // Get season batting outcomes based on perspective
+    // Get season batting outcomes based on perspective and roster
     let seasonOutcomes;
     if (perspective === 'team') {
-      // Team batting: when team players are batting (batter_id is not null)
-      seasonOutcomes = await db
-        .select({
-          outcome: atBats.result,
-          count: count()
-        })
-        .from(atBats)
-        .innerJoin(games, eq(atBats.gameId, games.id))
-        .where(and(
-          eq(games.teamId, teamId), 
-          eq(games.status, "completed"), 
-          sql`${atBats.result} IS NOT NULL`,
-          sql`${atBats.batterId} IS NOT NULL` // Team is batting
-        ))
-        .groupBy(atBats.result);
+      // Team batting: when team players (from roster) are batting
+      if (teamPlayerNamesArray.length > 0) {
+        seasonOutcomes = await db
+          .select({
+            outcome: atBats.result,
+            count: count()
+          })
+          .from(atBats)
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"), 
+            sql`${atBats.result} IS NOT NULL`,
+            sql`LOWER(${atBats.batterName}) = ANY(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
+          ))
+          .groupBy(atBats.result);
+      } else {
+        seasonOutcomes = [] as Array<{outcome: string | null; count: number}>;
+      }
     } else {
-      // Opponent batting: when opponents are batting (batter_id is null, batter_name is not null)
-      seasonOutcomes = await db
-        .select({
-          outcome: atBats.result,
-          count: count()
-        })
-        .from(atBats)
-        .innerJoin(games, eq(atBats.gameId, games.id))
-        .where(and(
-          eq(games.teamId, teamId), 
-          eq(games.status, "completed"), 
-          sql`${atBats.result} IS NOT NULL`,
-          sql`${atBats.batterId} IS NULL AND ${atBats.batterName} IS NOT NULL` // Opponent is batting
-        ))
-        .groupBy(atBats.result);
+      // Opponent batting: when batters are NOT in team roster
+      if (teamPlayerNamesArray.length > 0) {
+        seasonOutcomes = await db
+          .select({
+            outcome: atBats.result,
+            count: count()
+          })
+          .from(atBats)
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"), 
+            sql`${atBats.result} IS NOT NULL`,
+            sql`${atBats.batterName} IS NOT NULL`,
+            sql`LOWER(${atBats.batterName}) != ALL(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
+          ))
+          .groupBy(atBats.result);
+      } else {
+        // No team players defined, consider all as opponents
+        seasonOutcomes = await db
+          .select({
+            outcome: atBats.result,
+            count: count()
+          })
+          .from(atBats)
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"), 
+            sql`${atBats.result} IS NOT NULL`,
+            sql`${atBats.batterName} IS NOT NULL`
+          ))
+          .groupBy(atBats.result);
+      }
     }
 
-    // Get player stats based on perspective
+    // Get player stats based on perspective and roster
     let playerBattingStats;
     if (perspective === 'team') {
-      // Team player batting stats: when team players are batting
-      playerBattingStats = await db
-        .select({
-          playerName: atBats.batterName,
-          atBats: count(),
-          hits: count(sql`CASE 
-            WHEN ${atBats.result} IN ('single', 'double', 'triple', 'homerun') THEN 1 
-            ELSE 0 
-          END`),
-          walks: count(sql`CASE WHEN ${atBats.result} = 'walk' THEN 1 ELSE 0 END`),
-          strikeouts: count(sql`CASE WHEN ${atBats.result} = 'strikeout' THEN 1 ELSE 0 END`)
-        })
-        .from(atBats)
-        .innerJoin(games, eq(atBats.gameId, games.id))
-        .where(and(
-          eq(games.teamId, teamId), 
-          eq(games.status, "completed"),
-          sql`${atBats.batterId} IS NOT NULL` // Team is batting
-        ))
-        .groupBy(atBats.batterName);
+      // Team player batting stats: when team players (from roster) are batting
+      if (teamPlayerNamesArray.length > 0) {
+        playerBattingStats = await db
+          .select({
+            playerName: atBats.batterName,
+            atBats: count(),
+            hits: count(sql`CASE 
+              WHEN ${atBats.result} IN ('single', 'double', 'triple', 'homerun') THEN 1 
+              ELSE 0 
+            END`),
+            walks: count(sql`CASE WHEN ${atBats.result} = 'walk' THEN 1 ELSE 0 END`),
+            strikeouts: count(sql`CASE WHEN ${atBats.result} = 'strikeout' THEN 1 ELSE 0 END`)
+          })
+          .from(atBats)
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"),
+            sql`LOWER(${atBats.batterName}) = ANY(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
+          ))
+          .groupBy(atBats.batterName);
+      } else {
+        playerBattingStats = [] as Array<{playerName: string | null; atBats: number; hits: number; walks: number; strikeouts: number}>;
+      }
     } else {
-      // Opponent player batting stats: when opponents are batting against our pitching
-      playerBattingStats = await db
-        .select({
-          playerName: atBats.batterName,
-          atBats: count(),
-          hits: count(sql`CASE 
-            WHEN ${atBats.result} IN ('single', 'double', 'triple', 'homerun') THEN 1 
-            ELSE 0 
-          END`),
-          walks: count(sql`CASE WHEN ${atBats.result} = 'walk' THEN 1 ELSE 0 END`),
-          strikeouts: count(sql`CASE WHEN ${atBats.result} = 'strikeout' THEN 1 ELSE 0 END`)
-        })
-        .from(atBats)
-        .innerJoin(games, eq(atBats.gameId, games.id))
-        .where(and(
-          eq(games.teamId, teamId), 
-          eq(games.status, "completed"),
-          sql`${atBats.batterId} IS NULL AND ${atBats.batterName} IS NOT NULL` // Opponent is batting
-        ))
-        .groupBy(atBats.batterName);
+      // Opponent player batting stats: when opponents are batting (not in team roster)
+      if (teamPlayerNamesArray.length > 0) {
+        playerBattingStats = await db
+          .select({
+            playerName: atBats.batterName,
+            atBats: count(),
+            hits: count(sql`CASE 
+              WHEN ${atBats.result} IN ('single', 'double', 'triple', 'homerun') THEN 1 
+              ELSE 0 
+            END`),
+            walks: count(sql`CASE WHEN ${atBats.result} = 'walk' THEN 1 ELSE 0 END`),
+            strikeouts: count(sql`CASE WHEN ${atBats.result} = 'strikeout' THEN 1 ELSE 0 END`)
+          })
+          .from(atBats)
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"),
+            sql`${atBats.batterName} IS NOT NULL`,
+            sql`LOWER(${atBats.batterName}) != ALL(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
+          ))
+          .groupBy(atBats.batterName);
+      } else {
+        // No team players defined, consider all as opponents
+        playerBattingStats = await db
+          .select({
+            playerName: atBats.batterName,
+            atBats: count(),
+            hits: count(sql`CASE 
+              WHEN ${atBats.result} IN ('single', 'double', 'triple', 'homerun') THEN 1 
+              ELSE 0 
+            END`),
+            walks: count(sql`CASE WHEN ${atBats.result} = 'walk' THEN 1 ELSE 0 END`),
+            strikeouts: count(sql`CASE WHEN ${atBats.result} = 'strikeout' THEN 1 ELSE 0 END`)
+          })
+          .from(atBats)
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"),
+            sql`${atBats.batterName} IS NOT NULL`
+          ))
+          .groupBy(atBats.batterName);
+      }
     }
 
     // Calculate batting averages for players
@@ -854,40 +964,63 @@ export class DatabaseStorage implements IStorage {
         : 0
     }));
 
-    // Get pitch type breakdown based on perspective
+    // Get pitch type breakdown based on perspective and roster
     let seasonPitchTypes;
     if (perspective === 'team') {
-      // Team pitch types: when team is pitching
-      seasonPitchTypes = await db
-        .select({
-          pitchType: pitches.pitchType,
-          count: count()
-        })
-        .from(pitches)
-        .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
-        .innerJoin(games, eq(atBats.gameId, games.id))
-        .where(and(
-          eq(games.teamId, teamId), 
-          eq(games.status, "completed"),
-          sql`${atBats.pitcherId} IS NOT NULL` // Team is pitching
-        ))
-        .groupBy(pitches.pitchType);
+      // Team pitch types: when team players (from roster) are pitching
+      if (teamPlayerNamesArray.length > 0) {
+        seasonPitchTypes = await db
+          .select({
+            pitchType: pitches.pitchType,
+            count: count()
+          })
+          .from(pitches)
+          .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"),
+            sql`LOWER(${atBats.pitcherName}) = ANY(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
+          ))
+          .groupBy(pitches.pitchType);
+      } else {
+        seasonPitchTypes = [] as Array<{pitchType: string; count: number}>;
+      }
     } else {
-      // Opponent pitch types: when opponents are pitching
-      seasonPitchTypes = await db
-        .select({
-          pitchType: pitches.pitchType,
-          count: count()
-        })
-        .from(pitches)
-        .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
-        .innerJoin(games, eq(atBats.gameId, games.id))
-        .where(and(
-          eq(games.teamId, teamId), 
-          eq(games.status, "completed"),
-          sql`${atBats.pitcherId} IS NULL AND ${atBats.pitcherName} IS NOT NULL` // Opponent is pitching
-        ))
-        .groupBy(pitches.pitchType);
+      // Opponent pitch types: when opponents (not in team roster) are pitching
+      if (teamPlayerNamesArray.length > 0) {
+        seasonPitchTypes = await db
+          .select({
+            pitchType: pitches.pitchType,
+            count: count()
+          })
+          .from(pitches)
+          .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"),
+            sql`${atBats.pitcherName} IS NOT NULL`,
+            sql`LOWER(${atBats.pitcherName}) != ALL(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
+          ))
+          .groupBy(pitches.pitchType);
+      } else {
+        // No team players defined, consider all as opponents
+        seasonPitchTypes = await db
+          .select({
+            pitchType: pitches.pitchType,
+            count: count()
+          })
+          .from(pitches)
+          .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
+          .innerJoin(games, eq(atBats.gameId, games.id))
+          .where(and(
+            eq(games.teamId, teamId), 
+            eq(games.status, "completed"),
+            sql`${atBats.pitcherName} IS NOT NULL`
+          ))
+          .groupBy(pitches.pitchType);
+      }
     }
 
     // Calculate percentages
@@ -1432,6 +1565,38 @@ export class DatabaseStorage implements IStorage {
 
   // Pitch Effectiveness Analysis
   async getPitchEffectivenessAnalysis(teamId: string, playerId?: string, perspective: 'team' | 'opponent' = 'team'): Promise<any> {
+    // Get all team players for roster comparison
+    const teamRoster = await db
+      .select({
+        playerId: teamPlayers.playerId,
+        playerName: teamPlayers.playerName
+      })
+      .from(teamPlayers)
+      .where(eq(teamPlayers.teamId, teamId));
+    
+    // Create a set of team player names for efficient lookup
+    const teamPlayerNames = new Set<string>();
+    for (const player of teamRoster) {
+      if (player.playerName) {
+        teamPlayerNames.add(player.playerName.toLowerCase());
+      }
+      // Also add user names if linked to registered users
+      if (player.playerId) {
+        const user = await db.select({ firstName: users.firstName, lastName: users.lastName })
+          .from(users)
+          .where(eq(users.id, player.playerId))
+          .limit(1);
+        if (user[0]) {
+          const fullName = `${user[0].firstName || ''} ${user[0].lastName || ''}`.trim();
+          if (fullName) {
+            teamPlayerNames.add(fullName.toLowerCase());
+          }
+        }
+      }
+    }
+    
+    const teamPlayerNamesArray = Array.from(teamPlayerNames);
+
     // Get practice data based on perspective
     let practiceWhereConditions = [eq(practiceSessions.teamId, teamId)];
     if (playerId) {
@@ -1458,19 +1623,34 @@ export class DatabaseStorage implements IStorage {
       .innerJoin(practiceSessions, eq(practiceAtBats.practiceSessionId, practiceSessions.id))
       .where(and(...practiceWhereConditions));
 
-    // Get game data for BAA calculation based on perspective
+    // Get game data for BAA calculation based on perspective and roster
     let gameWhereConditions = [eq(games.teamId, teamId)];
     if (playerId) {
       gameWhereConditions.push(eq(atBats.pitcherId, playerId));
     }
     
-    // Filter based on perspective
+    // Filter based on perspective using roster
     if (perspective === 'team') {
-      // Team perspective: when team players are pitching (pitcher_id not null)
-      gameWhereConditions.push(sql`${atBats.pitcherId} IS NOT NULL`);
+      // Team perspective: when team players (from roster) are pitching
+      if (teamPlayerNamesArray.length > 0) {
+        gameWhereConditions.push(
+          sql`LOWER(${atBats.pitcherName}) = ANY(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
+        );
+      } else {
+        // No team players, skip game data
+        gameWhereConditions.push(sql`false`);
+      }
     } else {
-      // Opponent perspective: when opponents are batting against our pitching (batter_id null, batter_name not null)
-      gameWhereConditions.push(sql`${atBats.batterId} IS NULL AND ${atBats.batterName} IS NOT NULL`);
+      // Opponent perspective: when opponents (not in roster) are batting against our pitching
+      if (teamPlayerNamesArray.length > 0) {
+        gameWhereConditions.push(
+          sql`${atBats.batterName} IS NOT NULL`,
+          sql`LOWER(${atBats.batterName}) != ALL(${sql.raw(`ARRAY[${teamPlayerNamesArray.map(name => `'${name.replace(/'/g, "''")}'`).join(',')}]`)})`
+        );
+      } else {
+        // No team players defined, consider all as opponents
+        gameWhereConditions.push(sql`${atBats.batterName} IS NOT NULL`);
+      }
     }
 
     const gameData = await db
