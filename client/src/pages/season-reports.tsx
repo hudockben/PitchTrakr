@@ -428,26 +428,36 @@ function TeamPlayerPitchingStats({
   selectedTeamFilter: string;
   playersWithTeams?: { players: any; availableTeams: string[] };
 }) {
+  // Fallback to existing pitch effectiveness API when main API fails
+  const { data: fallbackPitchData, isLoading: fallbackLoading } = useQuery<any>({
+    queryKey: ["/api/teams", teamId, "pitch-effectiveness"],
+    enabled: !!teamId && !playersWithTeams,
+    retry: false,
+  });
+
   // Filter players based on selected team
   const filteredPlayers = useMemo(() => {
-    if (!playersWithTeams?.players) return {};
+    const sourceData = playersWithTeams?.players || fallbackPitchData || {};
     
     if (selectedTeamFilter === 'all') {
-      return playersWithTeams.players;
+      return sourceData;
     }
     
     const filtered: any = {};
-    for (const [playerId, playerData] of Object.entries(playersWithTeams.players)) {
-      if ((playerData as any).team === selectedTeamFilter) {
+    for (const [playerId, playerData] of Object.entries(sourceData)) {
+      const data = playerData as any;
+      // For fallback data without team info, show all players
+      if (!data.team || data.team === selectedTeamFilter) {
         filtered[playerId] = playerData;
       }
     }
     return filtered;
-  }, [playersWithTeams, selectedTeamFilter]);
+  }, [playersWithTeams, fallbackPitchData, selectedTeamFilter]);
 
   if (!teamId) return null;
 
-  const isLoading = !playersWithTeams;
+  // Show loading only when both APIs are loading/failed
+  const isLoading = !playersWithTeams && fallbackLoading;
 
   if (isLoading) {
     return (
@@ -481,15 +491,16 @@ function TeamPlayerPitchingStats({
   }
 
   const playersWithStats = Object.entries(filteredPlayers).map(([playerId, stats]) => {
-    const sortedPitchTypes = Object.entries((stats as any).pitchTypes || {})
+    const playerData = stats as any;
+    const sortedPitchTypes = Object.entries(playerData.pitchTypes || {})
       .sort(([,a], [,b]) => (b as any).count - (a as any).count);
     
     return {
       playerId,
-      playerName: (stats as any).playerName,
-      totalPitches: (stats as any).totalPitches,
-      overallStats: (stats as any).overallStats || { strikePercentage: 0 },
-      pitchTypes: (stats as any).pitchTypes || {},
+      playerName: playerData.playerName,
+      totalPitches: playerData.totalPitches,
+      overallStats: playerData.overallStats || { strikePercentage: 0 },
+      pitchTypes: playerData.pitchTypes || {},
       sortedPitchTypes,
       primaryPitchType: sortedPitchTypes[0]?.[0] || 'N/A',
     };
