@@ -679,6 +679,7 @@ export default function PitchLoggingModal({
                       <SelectItem value="fielders_choice">Fielder's Choice (Safe)</SelectItem>
                       <SelectItem value="fielders_choice_out">Fielder's Choice (Out)</SelectItem>
                       <SelectItem value="error">Error</SelectItem>
+                      <SelectItem value="out_on_basepath">Out on Basepath</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
