@@ -50,6 +50,7 @@ const RESULTS = [
   { id: "hit_by_pitch", label: "HBP" },
   { id: "doubleplay", label: "DP" },
   { id: "error", label: "E" },
+  { id: "out_on_basepath", label: "Out on Basepath" },
 ];
 
 // Helper function to get intensity-based background colors
