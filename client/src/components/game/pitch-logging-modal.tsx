@@ -400,7 +400,7 @@ export default function PitchLoggingModal({
       // **END AUTOMATIC LOGIC**
       
       // Check if this pitch resulted in an at-bat ending result (using auto-determined result)
-      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay", "fielders_choice_out"];
+      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay", "fielders_choice_out", "out_on_basepath"];
       const hitResults = ["single", "double", "triple", "homerun"];
       const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error", "fielders_choice"];
       
