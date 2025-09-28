@@ -74,23 +74,18 @@ app.use((req, res, next) => {
   next();
 });
 
-// Add health check BEFORE registerRoutes to ensure it works
+// Simple health checks that respond immediately without database dependencies
 app.get('/health', (req, res) => {
-  res.status(200).json({ 
-    status: 'ok', 
-    message: 'PitchTrak is running',
-    environment: process.env.NODE_ENV || 'development',
-    timestamp: new Date().toISOString()
-  });
+  res.status(200).json({ status: 'ok' });
 });
 
 app.get('/healthz', (req, res) => {
-  res.status(200).json({ 
-    status: 'ok', 
-    message: 'PitchTrak is running',
-    environment: process.env.NODE_ENV || 'development',
-    timestamp: new Date().toISOString()
-  });
+  res.status(200).json({ status: 'ok' });
+});
+
+// Cloud Run readiness probe
+app.get('/ready', (req, res) => {
+  res.status(200).json({ status: 'ready' });
 });
 
 (async () => {
@@ -174,10 +169,8 @@ app.get('/healthz', (req, res) => {
     }
 
     // ALWAYS serve the app on the port specified in the environment variable PORT
-    // For autoscale deployment, default to 80 if not specified.
-    // this serves both the API and the client.
-    // It is the only port that is not firewalled.
-    const port = parseInt(process.env.PORT || (process.env.REPLIT_DEPLOYMENT ? '80' : '5000'), 10);
+    // Cloud Run sets PORT automatically, use it directly for deployment
+    const port = parseInt(process.env.PORT || '5000', 10);
     
     server.on('error', (error: any) => {
       console.error('Server error:', error);
@@ -187,23 +180,26 @@ app.get('/healthz', (req, res) => {
       }
     });
 
-    // Enhanced server startup with better error handling
-    server.listen({
-      port,
-      host: "0.0.0.0",
-      reusePort: true,
-    }, () => {
-      log(`serving on port ${port}`);
-      console.log(`PitchTrak server ready and listening on http://0.0.0.0:${port}`);
-      console.log(`Health check available at http://0.0.0.0:${port}/health`);
-      
-      // Additional deployment logging
-      if (process.env.REPLIT_DEPLOYMENT) {
-        console.log('Deployment environment detected');
-        console.log(`Environment: ${process.env.NODE_ENV}`);
-        console.log(`Build directory: ${path.resolve(process.cwd(), 'dist/public')}`);
-      }
-    });
+    // Enhanced server startup with better error handling and startup delay
+    const startupDelay = process.env.REPLIT_DEPLOYMENT ? 2000 : 0; // 2 second delay for Cloud Run
+    
+    setTimeout(() => {
+      server.listen({
+        port,
+        host: "0.0.0.0",
+      }, () => {
+        log(`serving on port ${port}`);
+        console.log(`PitchTrak server ready and listening on http://0.0.0.0:${port}`);
+        console.log(`Health check available at http://0.0.0.0:${port}/health`);
+        
+        // Additional deployment logging
+        if (process.env.REPLIT_DEPLOYMENT) {
+          console.log('Deployment environment detected');
+          console.log(`Environment: ${process.env.NODE_ENV}`);
+          console.log(`Build directory: ${path.resolve(process.cwd(), 'dist/public')}`);
+        }
+      });
+    }, startupDelay);
 
   } catch (error) {
     console.error('Failed to start server:', error);
