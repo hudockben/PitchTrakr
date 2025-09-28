@@ -168,6 +168,17 @@ export default function Sidebar() {
                 <i className={`fas fa-info-circle w-5 h-5 ${isCollapsed ? '' : 'mr-3'}`}></i>
                 {!isCollapsed && "Help Tour"}
               </Link>
+              <a
+                href="https://x.com/pitchtrakr"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`flex items-center ${isCollapsed ? 'justify-center px-2 py-3' : 'px-3 py-2'} text-sm font-medium rounded-md transition-colors text-gray-700 hover:bg-gray-50 hover:text-blue-500`}
+                data-testid="link-twitter"
+                title={isCollapsed ? "@pitchtrakr" : undefined}
+              >
+                <i className={`fab fa-x-twitter w-5 h-5 ${isCollapsed ? '' : 'mr-3'}`}></i>
+                {!isCollapsed && "@pitchtrakr"}
+              </a>
             </nav>
           </div>
         </div>
