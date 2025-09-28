@@ -402,7 +402,9 @@ export default function PitchLoggingModal({
       // Check if this pitch resulted in an at-bat ending result (using auto-determined result)
       const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay", "fielders_choice_out", "out_on_basepath"];
       const hitResults = ["single", "double", "triple", "homerun"];
-      const atBatEndingResults = [...outResults, ...hitResults, "walk", "hit_by_pitch", "error", "fielders_choice"];
+      // Create at-bat ending results but exclude "out_on_basepath" since it shouldn't end the current batter's at-bat
+      const outResultsExceptBasepath = outResults.filter(result => result !== "out_on_basepath");
+      const atBatEndingResults = [...outResultsExceptBasepath, ...hitResults, "walk", "hit_by_pitch", "error", "fielders_choice"];
       
       let gameUpdates: any = {};
       let teamsSwitched = false;
@@ -449,7 +451,7 @@ export default function PitchLoggingModal({
       
       // At-bat is already updated above with counts and result
       
-      // Simple batter advancement: advance on any result that ends an at-bat  
+      // Simple batter advancement: advance on any result that ends an at-bat (excluding out_on_basepath)
       if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "hit_by_pitch", "fielders_choice", "fielders_choice_out"].includes(autoResult)) {
         const currentLineup = getCurrentBattingLineup();
         if (currentLineup.length > 0) {
