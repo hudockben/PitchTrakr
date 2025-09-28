@@ -249,7 +249,7 @@ export default function Header() {
           </div>
           <div className="flex items-center space-x-4">
             <TeamSelector />
-            <div className="flex items-center space-x-2">
+            <Link href="/account" className="flex items-center space-x-2 hover:bg-gray-50 rounded-md p-1 transition-colors" data-testid="link-user-profile">
               <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
                 <span className="text-sm font-medium text-baseball-green-700" data-testid="text-user-initials">
                   {getInitials()}
@@ -258,7 +258,7 @@ export default function Header() {
               <span className="hidden md:block text-gray-700" data-testid="text-user-name">
                 {getDisplayName()}
               </span>
-            </div>
+            </Link>
             <Button 
               variant="outline" 
               onClick={() => window.location.href = "/api/logout"}
