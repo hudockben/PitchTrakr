@@ -926,6 +926,7 @@ export default function Dashboard() {
                             <SelectItem value="Ball in Play - Fielder's Choice">Fielder's Choice</SelectItem>
                             <SelectItem value="Ball in Play - Double Play">Double Play</SelectItem>
                             <SelectItem value="Ball in Play - Sacrifice Fly">Sacrifice Fly</SelectItem>
+                            <SelectItem value="Ball in Play - Out on Basepath">Out on Basepath</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -958,7 +959,8 @@ export default function Dashboard() {
                                     "sacrifice fly": "sac_fly",
                                     "double play": "doubleplay",
                                     "error": "error",
-                                    "fielder's choice": "error"
+                                    "fielder's choice": "error",
+                                    "out on basepath": "out_on_basepath"
                                   };
                                   result = resultMap[resultPart] || "groundout";
                                 } else {
