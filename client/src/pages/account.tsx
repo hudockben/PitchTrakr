@@ -6,73 +6,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { ObjectUploader } from "@/components/ObjectUploader";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
-import type { UploadResult } from "@uppy/core";
 import Header from "@/components/layout/header";
 import Sidebar from "@/components/layout/sidebar";
 
 export default function Account() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
     confirmPassword: ""
   });
-
-  // Profile image upload mutation
-  const profileImageMutation = useMutation({
-    mutationFn: async (profileImageURL: string) => {
-      const response = await fetch("/api/profile-image", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profileImageURL }),
-      });
-      if (!response.ok) throw new Error("Failed to update profile image");
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: "Success",
-        description: "Profile image updated successfully!",
-      });
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: "Failed to update profile image. Please try again.",
-        variant: "destructive",
-      });
-      console.error("Profile image update error:", error);
-    },
-  });
-
-  const handleGetUploadParameters = async () => {
-    const response = await fetch("/api/objects/upload", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-    });
-    if (!response.ok) throw new Error("Failed to get upload URL");
-    const data = await response.json();
-    return {
-      method: "PUT" as const,
-      url: data.uploadURL,
-    };
-  };
-
-  const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-    if (result.successful && result.successful.length > 0) {
-      const uploadedFile = result.successful[0];
-      if (uploadedFile.uploadURL) {
-        profileImageMutation.mutate(uploadedFile.uploadURL as string);
-      }
-    }
-  };
 
   if (!user) {
     return (
@@ -319,35 +264,16 @@ export default function Account() {
 
                   <div>
                     <Label className="text-sm font-medium text-gray-700">Profile Image</Label>
-                    <div className="mt-1 flex items-center space-x-4">
+                    <div className="mt-1">
                       {user.profileImageUrl ? (
                         <img 
                           src={user.profileImageUrl} 
                           alt="Profile" 
-                          className="w-16 h-16 rounded-full object-cover"
-                          data-testid="profile-image"
+                          className="w-12 h-12 rounded-full"
                         />
                       ) : (
-                        <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center">
-                          <i className="fas fa-user text-gray-400 text-xl"></i>
-                        </div>
-                      )}
-                      <ObjectUploader
-                        maxNumberOfFiles={1}
-                        maxFileSize={5242880} // 5MB
-                        onGetUploadParameters={handleGetUploadParameters}
-                        onComplete={handleUploadComplete}
-                        buttonClassName="bg-baseball-green-600 hover:bg-baseball-green-700 text-white"
-                      >
-                        <div className="flex items-center space-x-2">
-                          <i className="fas fa-camera"></i>
-                          <span>Upload Image</span>
-                        </div>
-                      </ObjectUploader>
-                      {profileImageMutation.isPending && (
-                        <div className="text-sm text-gray-600">
-                          <i className="fas fa-spinner animate-spin mr-2"></i>
-                          Uploading...
+                        <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center">
+                          <i className="fas fa-user text-gray-400"></i>
                         </div>
                       )}
                     </div>

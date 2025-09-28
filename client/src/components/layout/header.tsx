@@ -250,20 +250,11 @@ export default function Header() {
           <div className="flex items-center space-x-4">
             <TeamSelector />
             <Link href="/account" className="flex items-center space-x-2 hover:bg-gray-50 rounded-md p-1 transition-colors" data-testid="link-user-profile">
-              {user?.profileImageUrl ? (
-                <img 
-                  src={user.profileImageUrl} 
-                  alt="Profile" 
-                  className="w-8 h-8 rounded-full object-cover border border-gray-200"
-                  data-testid="header-profile-image"
-                />
-              ) : (
-                <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
-                  <span className="text-sm font-medium text-baseball-green-700" data-testid="text-user-initials">
-                    {getInitials()}
-                  </span>
-                </div>
-              )}
+              <div className="w-8 h-8 bg-baseball-green-100 rounded-full flex items-center justify-center">
+                <span className="text-sm font-medium text-baseball-green-700" data-testid="text-user-initials">
+                  {getInitials()}
+                </span>
+              </div>
               <span className="hidden md:block text-gray-700" data-testid="text-user-name">
                 {getDisplayName()}
               </span>
