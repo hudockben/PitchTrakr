@@ -27,10 +27,13 @@ export default function Account() {
   // Profile image upload mutation
   const profileImageMutation = useMutation({
     mutationFn: async (profileImageURL: string) => {
-      return apiRequest("/api/profile-image", {
+      const response = await fetch("/api/profile-image", {
         method: "PUT",
-        body: { profileImageURL },
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profileImageURL }),
       });
+      if (!response.ok) throw new Error("Failed to update profile image");
+      return response.json();
     },
     onSuccess: () => {
       toast({
@@ -50,19 +53,24 @@ export default function Account() {
   });
 
   const handleGetUploadParameters = async () => {
-    const response = await apiRequest("/api/objects/upload", {
+    const response = await fetch("/api/objects/upload", {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
     });
+    if (!response.ok) throw new Error("Failed to get upload URL");
+    const data = await response.json();
     return {
       method: "PUT" as const,
-      url: response.uploadURL,
+      url: data.uploadURL,
     };
   };
 
   const handleUploadComplete = (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
     if (result.successful && result.successful.length > 0) {
       const uploadedFile = result.successful[0];
-      profileImageMutation.mutate(uploadedFile.uploadURL);
+      if (uploadedFile.uploadURL) {
+        profileImageMutation.mutate(uploadedFile.uploadURL as string);
+      }
     }
   };
 

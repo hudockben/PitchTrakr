@@ -227,12 +227,28 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTeamsByCoach(coachId: string): Promise<Team[]> {
-    return db.select().from(teams).where(eq(teams.coachId, coachId));
+    return db.select({
+      id: teams.id,
+      name: teams.name,
+      state: teams.state,
+      createdAt: teams.createdAt,
+      description: teams.description,
+      sport: teams.sport,
+      coachId: teams.coachId,
+    }).from(teams).where(eq(teams.coachId, coachId));
   }
 
   async getTeamsByUser(userId: string): Promise<Team[]> {
     // Get teams where user is either the coach or a staff member
-    const coachTeams = await db.select().from(teams).where(eq(teams.coachId, userId));
+    const coachTeams = await db.select({
+      id: teams.id,
+      name: teams.name,
+      state: teams.state,
+      createdAt: teams.createdAt,
+      description: teams.description,
+      sport: teams.sport,
+      coachId: teams.coachId,
+    }).from(teams).where(eq(teams.coachId, userId));
     
     const staffTeams = await db
       .select({
@@ -242,6 +258,7 @@ export class DatabaseStorage implements IStorage {
         state: teams.state,
         coachId: teams.coachId,
         createdAt: teams.createdAt,
+        sport: teams.sport,
       })
       .from(teamStaff)
       .innerJoin(teams, eq(teamStaff.teamId, teams.id))
