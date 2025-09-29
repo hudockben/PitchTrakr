@@ -373,16 +373,7 @@ export default function Dashboard() {
     );
   }
 
-  if (!selectedTeam) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <i className="fas fa-baseball-ball animate-spin text-4xl text-baseball-green-600 mb-4"></i>
-          <p className="text-gray-600">Loading team data...</p>
-        </div>
-      </div>
-    );
-  }
+  // Dashboard now works without teams - components handle empty states
 
   // Helper function to flip zones for pitcher's perspective
   const getFlippedZone = (zone: number) => {
@@ -690,8 +681,8 @@ export default function Dashboard() {
                   {/* Away Team */}
                   <div className={`flex items-center ${isMobile ? 'space-x-2' : 'space-x-4'}`}>
                     <div className="text-center">
-                      <div className={`text-white font-medium mb-1 ${isMobile ? 'text-xs truncate max-w-16' : 'text-sm'}`} title={isHomeTeam ? opponent : selectedTeam.name}>
-                        {isHomeTeam ? opponent : selectedTeam.name}
+                      <div className={`text-white font-medium mb-1 ${isMobile ? 'text-xs truncate max-w-16' : 'text-sm'}`} title={isHomeTeam ? opponent : (selectedTeam?.name || "No Team")}>
+                        {isHomeTeam ? opponent : (selectedTeam?.name || "No Team")}
                       </div>
                       <div className="text-gray-300 text-xs">
                         {isHomeTeam ? "AWAY" : "AWAY"}
@@ -749,8 +740,8 @@ export default function Dashboard() {
                       />
                     </div>
                     <div className="text-center">
-                      <div className={`text-white font-medium mb-1 ${isMobile ? 'text-xs truncate max-w-16' : 'text-sm'}`} title={isHomeTeam ? selectedTeam.name : opponent}>
-                        {isHomeTeam ? selectedTeam.name : opponent}
+                      <div className={`text-white font-medium mb-1 ${isMobile ? 'text-xs truncate max-w-16' : 'text-sm'}`} title={isHomeTeam ? (selectedTeam?.name || "No Team") : opponent}>
+                        {isHomeTeam ? (selectedTeam?.name || "No Team") : opponent}
                       </div>
                       <div className="text-gray-300 text-xs">
                         HOME

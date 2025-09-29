@@ -33,17 +33,7 @@ export default function Games() {
   const { selectedTeam } = useTeam();
   const { triggerPageStep } = useOnboarding();
   
-  // Show loading while team is switching to prevent white screen - BEFORE other hooks
-  if (!selectedTeam) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <i className="fas fa-baseball-ball animate-spin text-4xl text-baseball-green-600 mb-4"></i>
-          <p className="text-gray-600">Loading team data...</p>
-        </div>
-      </div>
-    );
-  }
+  // Games now works without teams - components handle empty states
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [lineupGameId, setLineupGameId] = useState<string>("");
