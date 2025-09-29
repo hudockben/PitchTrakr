@@ -17,6 +17,27 @@ export function TeamProvider({ children }: { children: ReactNode }) {
   const { data: teams, isLoading } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
     retry: false,
+    queryFn: async () => {
+      try {
+        const res = await fetch("/api/teams", {
+          credentials: "include",
+        });
+        
+        if (res.status === 401) {
+          // User is not authenticated, return empty array
+          return [];
+        }
+        
+        if (!res.ok) {
+          throw new Error(`${res.status}: ${res.statusText}`);
+        }
+        
+        return await res.json();
+      } catch (error) {
+        console.error("Teams fetch error:", error);
+        return [];
+      }
+    },
   });
 
   // Auto-select first team when teams load
