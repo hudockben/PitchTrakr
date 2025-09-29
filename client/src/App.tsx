@@ -79,15 +79,8 @@ function Router() {
     }
   }, [location, navigate]);
   
-  // Check if authenticated user needs team setup
-  const { data: teams, isLoading: teamsLoading } = useQuery<any[]>({
-    queryKey: ["/api/teams"],
-    enabled: isAuthenticated,
-    retry: false,
-  });
-  
-  // Loading state - show for initial auth check or teams loading
-  if (isLoading || (isAuthenticated && teamsLoading)) {
+  // Loading state - show only for initial auth check
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
