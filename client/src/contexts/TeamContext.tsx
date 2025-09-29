@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Team } from "@shared/schema";
+import { useAuth } from "../hooks/useAuth";
 
 interface TeamContextType {
   selectedTeam: Team | null;
@@ -13,10 +14,12 @@ const TeamContext = createContext<TeamContextType | undefined>(undefined);
 
 export function TeamProvider({ children }: { children: ReactNode }) {
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
+  const { isAuthenticated } = useAuth();
 
   const { data: teams, isLoading } = useQuery<Team[]>({
     queryKey: ["/api/teams"],
     retry: false,
+    enabled: isAuthenticated, // Only fetch teams when authenticated
     queryFn: async () => {
       try {
         const res = await fetch("/api/teams", {
