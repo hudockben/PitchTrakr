@@ -87,8 +87,6 @@ function Router() {
     retry: false,
   });
   
-  const needsTeamSetup = isAuthenticated && teams !== undefined && teams.length === 0;
-
   // Loading state - show for initial auth check or teams loading
   if (isLoading || (isAuthenticated && teamsLoading)) {
     return (
@@ -113,16 +111,7 @@ function Router() {
     );
   }
 
-  // Authenticated but needs team setup
-  if (needsTeamSetup) {
-    return (
-      <Switch>
-        <Route component={TeamSetup} />
-      </Switch>
-    );
-  }
-
-  // Authenticated with team - show main app
+  // Authenticated - show main app
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
