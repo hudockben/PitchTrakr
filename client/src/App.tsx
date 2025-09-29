@@ -9,7 +9,6 @@ import { useAuth } from "@/hooks/useAuth";
 import NotFound from "@/pages/not-found";
 // import Landing from "@/pages/landing";
 import Login from "@/pages/login";
-import TeamSetup from "@/pages/team-setup";
 import Dashboard from "@/pages/dashboard";
 import Games from "@/pages/games";
 import Players from "@/pages/players";
@@ -115,6 +114,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/team-setup" component={Dashboard} />
       <Route path="/games" component={Games} />
       <Route path="/players" component={Players} />
       <Route path="/practice" component={Practice} />
