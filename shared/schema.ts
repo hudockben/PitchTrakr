@@ -34,7 +34,7 @@ export const users = pgTable("users", {
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   state: varchar("state", { length: 50 }),
-  role: varchar("role", { enum: ["coach", "player", "admin"] }).notNull().default("player"),
+  role: varchar("role", { enum: ["coach", "player", "admin"] }).notNull().default("admin"),
   // Local authentication fields
   passwordHash: varchar("password_hash"),
   authMethod: varchar("auth_method", { enum: ["replit", "local"] }).default("replit"),
