@@ -1083,7 +1083,7 @@ export class DatabaseStorage implements IStorage {
         pitcherName: atBats.pitcherName,
         result: atBats.result,
         totalPitches: count(pitches.id),
-        strikes: sum(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul', 'in_play') THEN 1 ELSE 0 END`),
+        strikes: sum(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul') THEN 1 ELSE 0 END`),
         balls: count(sql`CASE WHEN ${pitches.umpireCall} = 'ball' THEN 1 END`),
         fouls: count(sql`CASE WHEN ${pitches.umpireCall} = 'foul' THEN 1 END`),
       })
