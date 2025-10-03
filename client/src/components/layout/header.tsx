@@ -78,6 +78,10 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
     { name: "Help Tour", href: "/help-tour", icon: "fas fa-info-circle" },
   ];
 
+  const social = [
+    { name: "@pitchtrakr", href: "https://x.com/pitchtrakr", icon: "fab fa-x-twitter", external: true },
+  ];
+
   return (
     <>
       {/* Backdrop */}
@@ -171,6 +175,20 @@ function MobileNavigation({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
                     <i className={`${item.icon} w-5 h-5 mr-3`}></i>
                     {item.name}
                   </Link>
+                ))}
+                {social.map((item) => (
+                  <a
+                    key={item.name}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={onClose}
+                    className="flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors text-gray-700 hover:bg-gray-50 hover:text-blue-500"
+                    data-testid={`mobile-link-${item.name.toLowerCase().replace(/\s+/g, '-')}`}
+                  >
+                    <i className={`${item.icon} w-5 h-5 mr-3`}></i>
+                    {item.name}
+                  </a>
                 ))}
               </nav>
             </div>
