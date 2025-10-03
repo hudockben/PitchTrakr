@@ -720,18 +720,35 @@ export default function Reports() {
                   )}
 
                   {/* Individual Pitcher Statistics */}
-                  {gameStats.pitchSequences?.pitcherStats && gameStats.pitchSequences.pitcherStats.length > 0 && (
-                    <Card className="mb-6">
-                      <CardHeader>
-                        <CardTitle>
-                          <i className="fas fa-user-baseball mr-2 text-green-600"></i>
-                          Individual Pitcher Statistics
-                        </CardTitle>
-                        <p className="text-sm text-gray-600">Detailed scouting data for each pitcher who played</p>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="space-y-6">
-                          {gameStats.pitchSequences.pitcherStats.map((pitcher, index) => {
+                  {gameStats.pitchSequences?.pitcherStats && gameStats.pitchSequences.pitcherStats.length > 0 && (() => {
+                    // Filter pitchers based on team roster
+                    const filteredPitchers = gameStats.pitchSequences.pitcherStats.filter(pitcher => {
+                      const isTeamPitcher = players?.some(p => 
+                        p.playerName === pitcher.pitcherName || 
+                        p.playerId === pitcher.pitcherName ||
+                        p.id === pitcher.pitcherName
+                      );
+                      
+                      // Show team pitchers in "team" view, opponents in "opponent" view
+                      return viewMode === "team" ? isTeamPitcher : !isTeamPitcher;
+                    });
+                    
+                    if (filteredPitchers.length === 0) return null;
+                    
+                    return (
+                      <Card className="mb-6">
+                        <CardHeader>
+                          <CardTitle>
+                            <i className="fas fa-user-baseball mr-2 text-green-600"></i>
+                            {viewMode === "team" ? "Our Team" : "Opponent"} Pitcher Statistics
+                          </CardTitle>
+                          <p className="text-sm text-gray-600">
+                            Detailed scouting data for {viewMode === "team" ? "our pitchers" : "opponent pitchers"}
+                          </p>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="space-y-6">
+                            {filteredPitchers.map((pitcher, index) => {
                             const strikePercentage = pitcher.totalPitches > 0 ? Math.round((pitcher.strikes / pitcher.totalPitches) * 100) : 0;
                             const firstPitchStrikePercentage = pitcher.totalFirstPitches > 0 ? Math.round((pitcher.firstPitchStrikes / pitcher.totalFirstPitches) * 100) : 0;
                             
@@ -853,11 +870,12 @@ export default function Reports() {
                                 </div>
                               </div>
                             );
-                          })}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )}
+                            })}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })()}
 
                   <Card>
                     <CardHeader>
