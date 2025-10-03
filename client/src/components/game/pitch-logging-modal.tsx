@@ -400,7 +400,7 @@ export default function PitchLoggingModal({
       // **END AUTOMATIC LOGIC**
       
       // Check if this pitch resulted in an at-bat ending result (using auto-determined result)
-      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay", "fielders_choice", "fielders_choice_out", "out_on_basepath"];
+      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay", "fielders_choice", "out_on_basepath"];
       const hitResults = ["single", "double", "triple", "homerun"];
       // Create at-bat ending results but exclude "out_on_basepath" since it shouldn't end the current batter's at-bat
       const outResultsExceptBasepath = outResults.filter(result => result !== "out_on_basepath");
@@ -452,7 +452,7 @@ export default function PitchLoggingModal({
       // At-bat is already updated above with counts and result
       
       // Simple batter advancement: advance on any result that ends an at-bat (excluding out_on_basepath)
-      if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "hit_by_pitch", "fielders_choice", "fielders_choice_out"].includes(autoResult)) {
+      if (autoResult && ["strikeout", "walk", "single", "double", "triple", "homerun", "groundout", "flyout", "hit_by_pitch", "fielders_choice"].includes(autoResult)) {
         const currentLineup = getCurrentBattingLineup();
         if (currentLineup.length > 0) {
           const nextIndex = (currentBatterIndex + 1) % currentLineup.length;
@@ -676,8 +676,7 @@ export default function PitchLoggingModal({
                       <SelectItem value="groundout">Ground Out</SelectItem>
                       <SelectItem value="flyout">Fly Out</SelectItem>
                       <SelectItem value="doubleplay">Double Play</SelectItem>
-                      <SelectItem value="fielders_choice">Fielder's Choice (Safe)</SelectItem>
-                      <SelectItem value="fielders_choice_out">Fielder's Choice (Out)</SelectItem>
+                      <SelectItem value="fielders_choice">Fielder's Choice</SelectItem>
                       <SelectItem value="error">Error</SelectItem>
                       <SelectItem value="out_on_basepath">Out on Basepath</SelectItem>
                     </SelectContent>
