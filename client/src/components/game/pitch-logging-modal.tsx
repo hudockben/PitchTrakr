@@ -334,14 +334,17 @@ export default function PitchLoggingModal({
         throw new Error("Please select a strike zone location before logging the pitch");
       }
 
-      // Create the pitch with the correct at-bat ID and pitch number
+      // Use the comprehensive log-pitch endpoint with game logic
       const pitchData = {
-        ...data,
-        atBatId: atBat.id,
-        pitchNumber: pitchNumber,
-        location: selectedZone,
+        pitchType: data.pitchType,
+        velocity: data.velocity ? parseFloat(data.velocity) : null,
+        location: selectedZone.toString(),
+        umpireCall: data.umpireCall,
+        result: data.result || null,
+        batterName: batterName,
+        pitcherName: pitcherInfo.pitcherName,
       };
-      await apiRequest("POST", "/api/pitches", pitchData);
+      await apiRequest("POST", `/api/games/${gameId}/log-pitch`, pitchData);
       
       // **AUTOMATIC GAME LOGIC - Update ball/strike counts and auto-determine results**
       let currentBalls = atBat.balls || 0;
