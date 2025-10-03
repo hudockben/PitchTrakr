@@ -1294,7 +1294,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateAtBat(atBat.id, atBatUpdates);
 
       // **OUTS AND INNING LOGIC**
-      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay", "fielders_choice", "out_on_basepath"];
+      const outResults = ["strikeout", "strikeout_looking", "groundout", "flyout", "sac_fly", "doubleplay", "fielders_choice_out", "out_on_basepath"];
       let gameUpdates: any = {};
 
       if (autoResult && outResults.includes(autoResult)) {
