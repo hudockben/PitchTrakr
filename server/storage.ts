@@ -1130,13 +1130,24 @@ export class DatabaseStorage implements IStorage {
       acc[key].balls += Number(matchup.balls);
       acc[key].fouls += Number(matchup.fouls);
       
+      // Debug logging for Brady Oakes
+      if (batterKey === 'Brady Oakes') {
+        console.log(`[Brady Oakes] Processing at-bat: result="${matchup.result}", atBatId=${matchup.atBatId}`);
+      }
+      
       // Count results
       if (matchup.result?.includes('single') || matchup.result?.includes('double') || 
           matchup.result?.includes('triple') || matchup.result?.includes('homerun')) {
         acc[key].hits += 1;
+        if (batterKey === 'Brady Oakes') {
+          console.log(`[Brady Oakes] Hit counted! Total hits now: ${acc[key].hits}`);
+        }
       }
       if (matchup.result === 'strikeout') {
         acc[key].strikeouts += 1;
+        if (batterKey === 'Brady Oakes') {
+          console.log(`[Brady Oakes] Strikeout counted! Total strikeouts now: ${acc[key].strikeouts}`);
+        }
       }
       if (matchup.result === 'walk') {
         acc[key].walks += 1;
@@ -1145,7 +1156,15 @@ export class DatabaseStorage implements IStorage {
       return acc;
     }, {} as Record<string, any>);
 
-    return Object.values(grouped);
+    const result = Object.values(grouped);
+    
+    // Log Brady Oakes final stats
+    const bradyStats = result.find(r => r.batter === 'Brady Oakes');
+    if (bradyStats) {
+      console.log(`[Brady Oakes] Final stats:`, bradyStats);
+    }
+
+    return result;
   }
 
   async getPitchSequences(gameId: string): Promise<any> {
