@@ -66,18 +66,20 @@ const getOutcomeColor = (result: string | null) => {
 };
 
 // Helper function to get recent outcomes for a specific batter-pitcher matchup
-const getRecentOutcomes = (batter: string, pitcher: string, pitchSequences: any) => {
+const getRecentOutcomes = (batter: string, pitcher: string, pitchSequences: any, viewMode: "team" | "opponent") => {
   if (!pitchSequences) return [];
   
-  const allSequences = [
-    ...(pitchSequences.teamHitters || []),
-    ...(pitchSequences.teamPitchers || [])
-  ];
+  // Filter sequences based on view mode
+  // "team" view = show team pitchers vs opponents (teamPitchers)
+  // "opponent" view = show team batters vs opponent pitchers (teamHitters)
+  const relevantSequences = viewMode === "team" 
+    ? (pitchSequences.teamPitchers || [])
+    : (pitchSequences.teamHitters || []);
   
-  return allSequences
-    .filter(seq => seq.batter === batter && seq.pitcher === pitcher)
-    .map(seq => seq.result)
-    .filter(result => result && result !== null)
+  return relevantSequences
+    .filter((seq: any) => seq.batter === batter && seq.pitcher === pitcher)
+    .map((seq: any) => seq.result)
+    .filter((result: any) => result && result !== null)
     .slice(-3); // Show last 3 outcomes
 };
 
@@ -1021,77 +1023,100 @@ export default function Reports() {
                       </div>
                     )}
 
-                    {gameStats.hitterVsPitcherStats && gameStats.hitterVsPitcherStats.length > 0 && (
-                      <div className="mt-6">
-                        <h4 className="font-semibold text-gray-900 mb-3">Hitter vs Pitcher Matchups</h4>
-                        <div className="overflow-x-auto">
-                          <table className="min-w-full bg-white border border-gray-200 rounded-lg">
-                            <thead className="bg-gray-50">
-                              <tr>
-                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Batter</th>
-                                <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pitcher</th>
-                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">AB</th>
-                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">H</th>
-                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">K</th>
-                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">BB</th>
-                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">AVG</th>
-                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Pitches</th>
-                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Strike %</th>
-                                <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Recent Outcomes</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-200">
-                              {gameStats.hitterVsPitcherStats.map((matchup, index) => {
-                                const battingAvg = matchup.atBats > 0 ? (matchup.hits / matchup.atBats).toFixed(3) : '.000';
-                                const strikePercentage = matchup.totalPitches > 0 ? Math.round((matchup.strikes / matchup.totalPitches) * 100) : 0;
-                                return (
-                                  <tr key={index} className="hover:bg-gray-50">
-                                    <td className="px-3 py-2 text-sm text-gray-900 font-medium">{getPlayerName(matchup.batter)}</td>
-                                    <td className="px-3 py-2 text-sm text-gray-900">{getPlayerName(matchup.pitcher)}</td>
-                                    <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.atBats}</td>
-                                    <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.hits}</td>
-                                    <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.strikeouts}</td>
-                                    <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.walks}</td>
-                                    <td className="px-3 py-2 text-sm text-center font-mono">
-                                      <span className={`${parseFloat(battingAvg) >= 0.300 ? 'text-green-600 font-bold' : parseFloat(battingAvg) >= 0.250 ? 'text-blue-600' : 'text-gray-900'}`}>
-                                        {battingAvg}
-                                      </span>
-                                    </td>
-                                    <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.totalPitches}</td>
-                                    <td className="px-3 py-2 text-sm text-center font-mono">
-                                      <span className={`${strikePercentage >= 65 ? 'text-green-600 font-bold' : strikePercentage >= 55 ? 'text-blue-600' : 'text-gray-900'}`}>
-                                        {strikePercentage}%
-                                      </span>
-                                    </td>
-                                    <td className="px-3 py-2 text-sm text-center">
-                                      <div className="flex flex-wrap gap-1 justify-center">
-                                        {getRecentOutcomes(matchup.batter, matchup.pitcher, gameStats.pitchSequences).map((outcome, oIndex) => (
-                                          <span
-                                            key={oIndex}
-                                            className={`px-1 py-0.5 rounded text-xs font-mono ${getOutcomeColor(outcome)} bg-opacity-20`}
-                                            style={{ backgroundColor: `${getOutcomeColor(outcome).replace('text-', 'bg-').replace('-600', '-100').replace('-700', '-100').replace('-800', '-100')}` }}
-                                          >
-                                            {formatOutcome(outcome)}
-                                          </span>
-                                        ))}
-                                        {getRecentOutcomes(matchup.batter, matchup.pitcher, gameStats.pitchSequences).length === 0 && (
-                                          <span className="text-xs text-gray-400">No outcomes</span>
-                                        )}
-                                      </div>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                          <div className="mt-2 text-xs text-gray-500">
-                            <span className="font-medium">Legend:</span> AB = At Bats, H = Hits, K = Strikeouts, BB = Walks, AVG = Batting Average
-                            <br />
-                            <span className="text-green-600">Green</span> = Excellent, <span className="text-blue-600">Blue</span> = Good, Gray = Average
+                    {gameStats.hitterVsPitcherStats && gameStats.hitterVsPitcherStats.length > 0 && (() => {
+                      // Filter matchups based on view mode and available sequences
+                      const relevantSequences = viewMode === "team" 
+                        ? (gameStats.pitchSequences?.teamPitchers || [])
+                        : (gameStats.pitchSequences?.teamHitters || []);
+                      
+                      // Get unique matchups from the relevant sequences
+                      const relevantMatchupKeys = new Set(
+                        relevantSequences.map(seq => `${seq.batter} vs ${seq.pitcher}`)
+                      );
+                      
+                      // Filter the stats to only show relevant matchups
+                      const filteredStats = gameStats.hitterVsPitcherStats.filter(matchup => {
+                        const batterName = getPlayerName(matchup.batter);
+                        const pitcherName = getPlayerName(matchup.pitcher);
+                        return relevantMatchupKeys.has(`${batterName} vs ${pitcherName}`);
+                      });
+                      
+                      if (filteredStats.length === 0) return null;
+                      
+                      return (
+                        <div className="mt-6">
+                          <h4 className="font-semibold text-gray-900 mb-3">
+                            {viewMode === "team" ? "Team Pitchers vs Opponent Batters" : "Team Batters vs Opponent Pitchers"}
+                          </h4>
+                          <div className="overflow-x-auto">
+                            <table className="min-w-full bg-white border border-gray-200 rounded-lg">
+                              <thead className="bg-gray-50">
+                                <tr>
+                                  <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Batter</th>
+                                  <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pitcher</th>
+                                  <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">AB</th>
+                                  <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">H</th>
+                                  <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">K</th>
+                                  <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">BB</th>
+                                  <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">AVG</th>
+                                  <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Pitches</th>
+                                  <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Strike %</th>
+                                  <th className="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Recent Outcomes</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-gray-200">
+                                {filteredStats.map((matchup, index) => {
+                                  const battingAvg = matchup.atBats > 0 ? (matchup.hits / matchup.atBats).toFixed(3) : '.000';
+                                  const strikePercentage = matchup.totalPitches > 0 ? Math.round((matchup.strikes / matchup.totalPitches) * 100) : 0;
+                                  return (
+                                    <tr key={index} className="hover:bg-gray-50">
+                                      <td className="px-3 py-2 text-sm text-gray-900 font-medium">{getPlayerName(matchup.batter)}</td>
+                                      <td className="px-3 py-2 text-sm text-gray-900">{getPlayerName(matchup.pitcher)}</td>
+                                      <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.atBats}</td>
+                                      <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.hits}</td>
+                                      <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.strikeouts}</td>
+                                      <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.walks}</td>
+                                      <td className="px-3 py-2 text-sm text-center font-mono">
+                                        <span className={`${parseFloat(battingAvg) >= 0.300 ? 'text-green-600 font-bold' : parseFloat(battingAvg) >= 0.250 ? 'text-blue-600' : 'text-gray-900'}`}>
+                                          {battingAvg}
+                                        </span>
+                                      </td>
+                                      <td className="px-3 py-2 text-sm text-gray-900 text-center font-mono">{matchup.totalPitches}</td>
+                                      <td className="px-3 py-2 text-sm text-center font-mono">
+                                        <span className={`${strikePercentage >= 65 ? 'text-green-600 font-bold' : strikePercentage >= 55 ? 'text-blue-600' : 'text-gray-900'}`}>
+                                          {strikePercentage}%
+                                        </span>
+                                      </td>
+                                      <td className="px-3 py-2 text-sm text-center">
+                                        <div className="flex flex-wrap gap-1 justify-center">
+                                          {getRecentOutcomes(matchup.batter, matchup.pitcher, gameStats.pitchSequences, viewMode).map((outcome: any, oIndex: number) => (
+                                            <span
+                                              key={oIndex}
+                                              className={`px-1 py-0.5 rounded text-xs font-mono ${getOutcomeColor(outcome)} bg-opacity-20`}
+                                              style={{ backgroundColor: `${getOutcomeColor(outcome).replace('text-', 'bg-').replace('-600', '-100').replace('-700', '-100').replace('-800', '-100')}` }}
+                                            >
+                                              {formatOutcome(outcome)}
+                                            </span>
+                                          ))}
+                                          {getRecentOutcomes(matchup.batter, matchup.pitcher, gameStats.pitchSequences, viewMode).length === 0 && (
+                                            <span className="text-xs text-gray-400">No outcomes</span>
+                                          )}
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                            <div className="mt-2 text-xs text-gray-500">
+                              <span className="font-medium">Legend:</span> AB = At Bats, H = Hits, K = Strikeouts, BB = Walks, AVG = Batting Average
+                              <br />
+                              <span className="text-green-600">Green</span> = Excellent, <span className="text-blue-600">Blue</span> = Good, Gray = Average
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    )}
+                      );
+                    })()}
 
                     {gameStats.pitchSequences && (
                       <>

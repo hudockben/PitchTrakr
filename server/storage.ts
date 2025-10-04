@@ -1145,6 +1145,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPitchSequences(gameId: string): Promise<any> {
+    // Get game data to check if team is home or away
+    const game = await db
+      .select()
+      .from(games)
+      .where(eq(games.id, gameId))
+      .limit(1);
+    
+    const isHomeTeam = game[0]?.homeTeam ?? true;
+    
     const atBatsWithPitches = await db
       .select({
         atBatId: atBats.id,
@@ -1198,13 +1207,17 @@ export class DatabaseStorage implements IStorage {
     const sequences = Object.values(atBatGroups);
     
     // Separate into team hitters vs opponent pitchers and team pitchers vs opponent hitters
-    // Assuming team players have batterId/pitcherId and opponents have names only
+    // If home team: team bats in bottom, pitches in top
+    // If away team: team bats in top, pitches in bottom
+    const teamBattingHalf = isHomeTeam ? 'bottom' : 'top';
+    const teamPitchingHalf = isHomeTeam ? 'top' : 'bottom';
+    
     const teamHitterSequences = sequences.filter(seq => 
-      seq.halfInning === 'bottom' // Team batting
+      seq.halfInning === teamBattingHalf
     );
     
     const teamPitcherSequences = sequences.filter(seq => 
-      seq.halfInning === 'top' // Team pitching
+      seq.halfInning === teamPitchingHalf
     );
 
     // Group ALL pitcher sequences by individual pitcher for scouting (both team and opponent pitchers)
