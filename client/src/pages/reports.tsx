@@ -1035,10 +1035,10 @@ export default function Reports() {
                       );
                       
                       // Filter the stats to only show relevant matchups
+                      // Note: matchup.batter and matchup.pitcher are already names from the backend
                       const filteredStats = gameStats.hitterVsPitcherStats.filter(matchup => {
-                        const batterName = getPlayerName(matchup.batter);
-                        const pitcherName = getPlayerName(matchup.pitcher);
-                        return relevantMatchupKeys.has(`${batterName} vs ${pitcherName}`);
+                        const matchupKey = `${matchup.batter} vs ${matchup.pitcher}`;
+                        return relevantMatchupKeys.has(matchupKey);
                       });
                       
                       if (filteredStats.length === 0) return null;
