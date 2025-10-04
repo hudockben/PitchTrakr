@@ -952,7 +952,7 @@ export default function Dashboard() {
                                     "sacrifice fly": "sac_fly",
                                     "double play": "doubleplay",
                                     "error": "error",
-                                    "fielder's choice": "error",
+                                    "fielder's choice": "fielders_choice_out",
                                     "out on basepath": "out_on_basepath"
                                   };
                                   result = resultMap[resultPart] || "groundout";
