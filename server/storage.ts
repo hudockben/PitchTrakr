@@ -1082,6 +1082,7 @@ export class DatabaseStorage implements IStorage {
         pitcherId: atBats.pitcherId,
         pitcherName: atBats.pitcherName,
         result: atBats.result,
+        atBatId: atBats.id,
         totalPitches: count(pitches.id),
         strikes: sum(sql`CASE WHEN ${pitches.umpireCall} IN ('strike', 'called_strike', 'foul') THEN 1 ELSE 0 END`),
         balls: count(sql`CASE WHEN ${pitches.umpireCall} = 'ball' THEN 1 END`),
@@ -1095,7 +1096,8 @@ export class DatabaseStorage implements IStorage {
         atBats.batterName,
         atBats.pitcherId,
         atBats.pitcherName,
-        atBats.result
+        atBats.result,
+        atBats.id
       )
       .orderBy(atBats.batterName, atBats.pitcherName);
 
@@ -1120,6 +1122,7 @@ export class DatabaseStorage implements IStorage {
         };
       }
       
+      // Count each unique at-bat (by atBatId) only once
       acc[key].atBats += 1;
       acc[key].totalPitches += Number(matchup.totalPitches);
       acc[key].strikes += Number(matchup.strikes);
@@ -1128,7 +1131,7 @@ export class DatabaseStorage implements IStorage {
       
       // Count results
       if (matchup.result?.includes('single') || matchup.result?.includes('double') || 
-          matchup.result?.includes('triple') || matchup.result?.includes('home_run')) {
+          matchup.result?.includes('triple') || matchup.result?.includes('homerun')) {
         acc[key].hits += 1;
       }
       if (matchup.result === 'strikeout') {
