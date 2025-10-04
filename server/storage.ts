@@ -1101,6 +1101,8 @@ export class DatabaseStorage implements IStorage {
       )
       .orderBy(atBats.batterName, atBats.pitcherName);
 
+    console.log(`[getHitterVsPitcherStats] Found ${matchups.length} at-bat rows for game ${gameId}`);
+
     // Group by batter-pitcher combinations
     const grouped = matchups.reduce((acc, matchup) => {
       const batterKey = matchup.batterName || `Batter ${matchup.batterId}`;
@@ -1144,7 +1146,11 @@ export class DatabaseStorage implements IStorage {
       return acc;
     }, {} as Record<string, any>);
 
-    return Object.values(grouped);
+    const result = Object.values(grouped);
+    console.log(`[getHitterVsPitcherStats] Grouped into ${result.length} unique matchups:`, 
+      result.map(m => `${m.batter} vs ${m.pitcher}: ${m.atBats} AB`));
+
+    return result;
   }
 
   async getPitchSequences(gameId: string): Promise<any> {
