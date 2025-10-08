@@ -1408,6 +1408,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get unique players (pitchers and batters) from a game
+  app.get('/api/games/:gameId/players', isAuthenticated, async (req, res) => {
+    try {
+      const players = await storage.getUniquePlayersFromGame(req.params.gameId);
+      res.json(players);
+    } catch (error) {
+      console.error("Error fetching game players:", error);
+      res.status(500).json({ message: "Failed to fetch game players" });
+    }
+  });
 
   // Player stats
   app.get('/api/players/:id/stats', isAuthenticated, async (req, res) => {

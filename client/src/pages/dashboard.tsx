@@ -117,6 +117,13 @@ export default function Dashboard() {
   const opponent = currentGame?.opponent || "No Game";
   const isHomeTeam = currentGame?.homeTeam || false;
 
+  // Get unique players from current game to populate opponent dropdowns
+  const { data: gamePlayers } = useQuery<{ pitchers: string[]; batters: string[] }>({
+    queryKey: ["/api/games", currentGame?.id, "players"],
+    enabled: !!currentGame?.id,
+    retry: false,
+  });
+
   // Get pitcher-specific pitch data from database
   const { data: pitcherPitchData } = useQuery<any[]>({
     queryKey: ["/api/games", currentGame?.id, "pitches", "by-pitcher", currentPitcher],
@@ -418,9 +425,21 @@ export default function Dashboard() {
   };
 
 
-  // Create combined opponent lists (only custom players, no predefined names)
-  const allOpponentPitchers = [...customOpponentPitchers];
-  const allOpponentBatters = [...customOpponentBatters];
+  // Filter game players based on roster to determine team vs opponent
+  // Players in roster = team players, players not in roster = opponents
+  const rosterPlayerNames = new Set(players?.map(p => p.playerName) || []);
+  
+  const opponentPitchersFromGame = gamePlayers?.pitchers.filter(
+    pitcher => !rosterPlayerNames.has(pitcher)
+  ) || [];
+  
+  const opponentBattersFromGame = gamePlayers?.batters.filter(
+    batter => !rosterPlayerNames.has(batter)
+  ) || [];
+  
+  // Combine opponent players from game with custom added ones
+  const allOpponentPitchers = Array.from(new Set([...opponentPitchersFromGame, ...customOpponentPitchers]));
+  const allOpponentBatters = Array.from(new Set([...opponentBattersFromGame, ...customOpponentBatters]));
 
   // Analytics calculations - use pitcher-specific data when available
   const analyticsPitches = pitcherPitchData && pitcherPitchData.length > 0 ? pitcherPitchData : pitchLog;

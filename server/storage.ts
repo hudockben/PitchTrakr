@@ -1308,6 +1308,29 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
+  async getUniquePlayersFromGame(gameId: string): Promise<{ pitchers: string[]; batters: string[] }> {
+    const atBatsData = await db
+      .select({
+        pitcherName: atBats.pitcherName,
+        batterName: atBats.batterName,
+      })
+      .from(atBats)
+      .where(eq(atBats.gameId, gameId));
+
+    const pitchers = new Set<string>();
+    const batters = new Set<string>();
+
+    atBatsData.forEach(row => {
+      if (row.pitcherName) pitchers.add(row.pitcherName);
+      if (row.batterName) batters.add(row.batterName);
+    });
+
+    return {
+      pitchers: Array.from(pitchers),
+      batters: Array.from(batters),
+    };
+  }
+
   async getPlayerStats(playerId: string): Promise<any> {
     const atBatsCount = await db
       .select({ count: count() })
