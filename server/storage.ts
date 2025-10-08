@@ -1033,6 +1033,9 @@ export class DatabaseStorage implements IStorage {
       
       return acc;
     }, {} as Record<string, { hits: number; validAtBats: number }>);
+    
+    console.log('[BAA Debug] Bat results count:', batResults.length);
+    console.log('[BAA Debug] Pitch type BAA stats:', pitchTypeBAAStats);
 
     // Calculate effectiveness percentages by pitch type
     const pitchTypeStrikeRates = pitchTypeEffectiveness.reduce((acc, item) => {
