@@ -1048,7 +1048,7 @@ export default function Reports() {
                                       <span
                                         key={pIndex}
                                         className={`px-2 py-1 rounded text-xs font-mono ${
-                                          (pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'swinging_strike' || pitch.umpireCall === 'strike') 
+                                          (pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'swinging_strike') 
                                             ? 'bg-red-100 text-red-800'
                                             : pitch.umpireCall === 'ball'
                                             ? 'bg-blue-100 text-blue-800'
@@ -1091,7 +1091,7 @@ export default function Reports() {
                                       <span
                                         key={pIndex}
                                         className={`px-2 py-1 rounded text-xs font-mono ${
-                                          (pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'swinging_strike' || pitch.umpireCall === 'strike') 
+                                          (pitch.umpireCall === 'called_strike' || pitch.umpireCall === 'swinging_strike') 
                                             ? 'bg-red-100 text-red-800'
                                             : pitch.umpireCall === 'ball'
                                             ? 'bg-blue-100 text-blue-800'

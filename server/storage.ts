@@ -991,11 +991,11 @@ export class DatabaseStorage implements IStorage {
     // Calculate BAA (Batting Average Against) by final pitch type of each at-bat
     const batResults = await db
       .select({
-        finalPitchType: sql<string>`(
-          SELECT pitch_type 
-          FROM pitches 
-          WHERE at_bat_id = ${atBats.id} 
-          ORDER BY pitch_number DESC 
+        finalPitchType: sql`(
+          SELECT ${pitches.pitchType} 
+          FROM ${pitches} 
+          WHERE ${pitches.atBatId} = ${atBats.id} 
+          ORDER BY ${pitches.pitchNumber} DESC 
           LIMIT 1
         )`,
         result: atBats.result,
@@ -1005,9 +1005,6 @@ export class DatabaseStorage implements IStorage {
         eq(atBats.gameId, gameId),
         sql`${atBats.result} IS NOT NULL`
       ));
-    
-    console.log('[BAA Debug] Total bat results:', batResults.length);
-    console.log('[BAA Debug] Sample results:', JSON.stringify(batResults.slice(0, 3)));
 
     // Calculate BAA for each pitch type
     const pitchTypeBAAStats = batResults.reduce((acc, bat) => {
@@ -1022,9 +1019,9 @@ export class DatabaseStorage implements IStorage {
       
       // Define what counts as hits and what excludes from BA
       const hitResults = ['single', 'double', 'triple', 'homerun'];
-      const excludeFromBA = ['walk', 'hit_by_pitch', 'sacrifice_fly', 'sacrifice_bunt', 'error'];
+      const excludeFromBA = ['walk', 'hit_by_pitch', 'sacrifice_fly', 'sacrifice_bunt'];
       
-      // Only count valid at-bats (exclude walks, HBP, sacrifices, errors)
+      // Only count valid at-bats (exclude walks, HBP, sacrifices)
       if (!excludeFromBA.includes(result)) {
         acc[pitchType].validAtBats += 1;
         
@@ -1036,9 +1033,6 @@ export class DatabaseStorage implements IStorage {
       
       return acc;
     }, {} as Record<string, { hits: number; validAtBats: number }>);
-    
-    console.log('[BAA Debug] Bat results count:', batResults.length);
-    console.log('[BAA Debug] Pitch type BAA stats:', pitchTypeBAAStats);
 
     // Calculate effectiveness percentages by pitch type
     const pitchTypeStrikeRates = pitchTypeEffectiveness.reduce((acc, item) => {
