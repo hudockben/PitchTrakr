@@ -989,29 +989,25 @@ export class DatabaseStorage implements IStorage {
       .groupBy(pitches.pitchType);
 
     // Calculate BAA (Batting Average Against) by final pitch type of each at-bat
-    // Using a more robust query with DISTINCT ON to get the final pitch of each at-bat
     const batResults = await db
       .select({
-        atBatId: atBats.id,
+        finalPitchType: sql<string>`(
+          SELECT pitch_type 
+          FROM pitches 
+          WHERE at_bat_id = ${atBats.id} 
+          ORDER BY pitch_number DESC 
+          LIMIT 1
+        )`,
         result: atBats.result,
-        finalPitchType: pitches.pitchType,
       })
       .from(atBats)
-      .innerJoin(
-        pitches,
-        sql`${pitches.atBatId} = ${atBats.id} AND ${pitches.pitchNumber} = (
-          SELECT MAX(${pitches.pitchNumber}) 
-          FROM ${pitches} p2 
-          WHERE p2.at_bat_id = ${atBats.id}
-        )`
-      )
       .where(and(
         eq(atBats.gameId, gameId),
         sql`${atBats.result} IS NOT NULL`
       ));
     
     console.log('[BAA Debug] Total bat results:', batResults.length);
-    console.log('[BAA Debug] Sample bat results:', batResults.slice(0, 5));
+    console.log('[BAA Debug] Sample results:', JSON.stringify(batResults.slice(0, 3)));
 
     // Calculate BAA for each pitch type
     const pitchTypeBAAStats = batResults.reduce((acc, bat) => {
