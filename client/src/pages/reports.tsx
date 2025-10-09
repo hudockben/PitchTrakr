@@ -199,6 +199,21 @@ export default function Reports() {
         pitchTypes: Record<string, number>;
         zones: Record<string, number>;
         countStrategies: Record<string, Record<string, number>>;
+        atBats?: Array<{
+          batter: string;
+          pitcher: string;
+          inning: number;
+          halfInning: string;
+          result: string;
+          pitches: Array<{
+            pitchNumber: number;
+            pitchType: string;
+            velocity: number | null;
+            location: string;
+            umpireCall: string;
+            result: string | null;
+          }>;
+        }>;
       }>;
     };
   }>({
@@ -761,6 +776,54 @@ export default function Reports() {
                               percentage: Math.round((count / pitcher.totalPitches) * 100)
                             })).sort((a, b) => b.count - a.count);
                             
+                            // Calculate strike % by pitch type
+                            const strikePercentageByType: Array<{
+                              type: string;
+                              total: number;
+                              strikes: number;
+                              strikePercentage: number;
+                            }> = [];
+                            
+                            if (pitcher.atBats && Array.isArray(pitcher.atBats)) {
+                              const pitchTypeData: Record<string, { total: number; strikes: number }> = {};
+                              
+                              pitcher.atBats.forEach((atBat: any) => {
+                                if (atBat.pitches && Array.isArray(atBat.pitches)) {
+                                  atBat.pitches.forEach((pitch: any) => {
+                                    const pitchType = pitch.pitchType;
+                                    if (!pitchTypeData[pitchType]) {
+                                      pitchTypeData[pitchType] = { total: 0, strikes: 0 };
+                                    }
+                                    
+                                    pitchTypeData[pitchType].total++;
+                                    
+                                    // Check if this pitch was a strike
+                                    const isStrike = pitch.umpireCall === 'called_strike' || 
+                                                    pitch.umpireCall === 'swinging_strike' || 
+                                                    pitch.umpireCall === 'foul' || 
+                                                    pitch.umpireCall === 'in_play';
+                                    if (isStrike) {
+                                      pitchTypeData[pitchType].strikes++;
+                                    }
+                                  });
+                                }
+                              });
+                              
+                              // Convert to array and calculate percentages
+                              Object.entries(pitchTypeData).forEach(([type, data]) => {
+                                const strikePercentage = data.total > 0 ? Math.round((data.strikes / data.total) * 100) : 0;
+                                strikePercentageByType.push({
+                                  type,
+                                  total: data.total,
+                                  strikes: data.strikes,
+                                  strikePercentage
+                                });
+                              });
+                              
+                              // Sort by strike percentage (highest first)
+                              strikePercentageByType.sort((a, b) => b.strikePercentage - a.strikePercentage);
+                            }
+                            
                             // Calculate most used zones
                             const topZones = Object.entries(pitcher.zones)
                               .map(([zone, count]) => ({ zone, count }))
@@ -870,6 +933,38 @@ export default function Reports() {
                                     )}
                                   </div>
                                 </div>
+                                
+                                {/* Strike % by Pitch Type */}
+                                {strikePercentageByType.length > 0 && (
+                                  <div className="mt-4 pt-4 border-t border-gray-200">
+                                    <h4 className="font-semibold text-gray-900 mb-3">Strike % by Pitch Type</h4>
+                                    <div className="space-y-2">
+                                      {strikePercentageByType.map(pitch => (
+                                        <div key={`strike-pct-${pitch.type}`} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                                          <div className="flex items-center gap-2">
+                                            <div className={`w-2 h-2 rounded-full ${
+                                              pitch.type === 'fastball' ? 'bg-red-500' :
+                                              pitch.type === 'slider' ? 'bg-blue-500' :
+                                              pitch.type === 'changeup' ? 'bg-green-500' :
+                                              pitch.type === 'curveball' ? 'bg-purple-500' :
+                                              pitch.type === 'cutter' ? 'bg-orange-500' :
+                                              'bg-pink-500'
+                                            }`}></div>
+                                            <span className="text-sm font-medium capitalize">{pitch.type}</span>
+                                          </div>
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-xs text-gray-500">{pitch.strikes}/{pitch.total}</span>
+                                            <span className={`text-sm font-bold ${
+                                              pitch.strikePercentage >= 60 ? 'text-green-600' :
+                                              pitch.strikePercentage >= 40 ? 'text-yellow-600' :
+                                              'text-red-600'
+                                            }`} data-testid={`report-strike-pct-${pitch.type.toLowerCase()}-${index}`}>{pitch.strikePercentage}%</span>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                             );
                             })}

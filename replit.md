@@ -12,7 +12,6 @@ Preferred communication style: Simple, everyday language.
 Feature request for a "Bullpen Mode" designed for practices and bullpen sessions. This would allow coaches to track pitches during practice scenarios without creating an official game record, providing valuable training data and player development insights in a practice environment.
 
 ## Analytics Enhancements
-- **First Pitch Breakdown**: Add first pitch statistics breakdown to both left and right analytics grids in the strike zone interface, showing detailed first pitch tendencies and effectiveness for both batters and pitchers.
 - **All Time Stats**: Create a new tab under Analytics called "All Time Stats" that aggregates statistics from all completed games. This should use the exact same metrics, visual design, and setup as the game reports but combine data across all games. Include both cumulative team performance statistics and all-time opponent statistics analysis with the same dual-perspective view switching capability.
 
 ## Game Logic Improvements
