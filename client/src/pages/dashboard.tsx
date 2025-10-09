@@ -494,6 +494,34 @@ export default function Dashboard() {
     return { type, count, percentage };
   });
 
+  // Strike % by pitch type
+  const strikePercentageByType = pitchTypes.map(type => {
+    const pitchesOfType = analyticsPitches.filter(p => {
+      const pitchType = p.pitchType || p.pitch_type;
+      return pitchType?.toLowerCase() === type.toLowerCase();
+    });
+    
+    const strikesOfType = pitchesOfType.filter(p => {
+      const call = p.umpireCall || p.outcome;
+      return call === "called_strike" || 
+             call === "Called Strike" ||
+             call === "strike" || 
+             call === "Swing & Miss" || 
+             call === "foul" ||
+             call === "Foul" ||
+             call === "in_play";
+    }).length;
+    
+    const strikePercentage = pitchesOfType.length > 0 ? Math.round((strikesOfType / pitchesOfType.length) * 100) : 0;
+    
+    return {
+      type,
+      total: pitchesOfType.length,
+      strikes: strikesOfType,
+      strikePercentage
+    };
+  }).filter(item => item.total > 0); // Only show pitch types that have been thrown
+
   // BATTER ANALYTICS - Independent calculations for current batter
   const batterAnalyticsPitches = batterPitchData && batterPitchData.length > 0 ? batterPitchData : [];
   const batterTotalPitches = batterAnalyticsPitches.length;
@@ -1403,6 +1431,38 @@ export default function Dashboard() {
                       <div className="text-xs text-gray-500">No first pitches recorded yet</div>
                     )}
                   </div>
+
+                  {/* Strike % by Pitch Type */}
+                  {strikePercentageByType.length > 0 && (
+                    <div className="mt-4 pt-3 border-t border-gray-100">
+                      <div className="font-semibold text-gray-700 text-sm mb-2">Strike % by Pitch Type:</div>
+                      <div className="space-y-2">
+                        {strikePercentageByType.map(pitch => (
+                          <div key={`strike-pct-${pitch.type}`} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                            <div className="flex items-center gap-2">
+                              <div className={`w-2 h-2 rounded-full ${
+                                pitch.type === 'Fastball' ? 'bg-red-500' :
+                                pitch.type === 'Slider' ? 'bg-blue-500' :
+                                pitch.type === 'Changeup' ? 'bg-green-500' :
+                                pitch.type === 'Curveball' ? 'bg-purple-500' :
+                                pitch.type === 'Cutter' ? 'bg-orange-500' :
+                                'bg-pink-500'
+                              }`}></div>
+                              <span className="text-xs font-medium">{pitch.type}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-gray-500">{pitch.strikes}/{pitch.total}</span>
+                              <span className={`text-sm font-bold ${
+                                pitch.strikePercentage >= 60 ? 'text-green-600' :
+                                pitch.strikePercentage >= 40 ? 'text-yellow-600' :
+                                'text-red-600'
+                              }`} data-testid={`strike-pct-${pitch.type.toLowerCase()}`}>{pitch.strikePercentage}%</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Count-Based Insights */}
                   {countInsights.length > 0 && (
