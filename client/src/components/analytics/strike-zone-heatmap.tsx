@@ -234,7 +234,8 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
         firstPitchStrikePercentage: 0,
         totalPitches: 0,
         pitchTypeBreakdown: {},
-        swingMissBreakdown: {}
+        swingMissBreakdown: {},
+        strikePercentageByType: {}
       };
     }
 
@@ -278,7 +279,8 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
         firstPitchStrikePercentage: 0,
         totalPitches: 0,
         pitchTypeBreakdown: {},
-        swingMissBreakdown: {}
+        swingMissBreakdown: {},
+        strikePercentageByType: {}
       };
     }
 
@@ -328,12 +330,29 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
       });
     }
 
+    // Calculate strike percentage by pitch type
+    const strikePercentageByType: Record<string, { total: number; strikes: number; strikePercentage: number }> = {};
+    
+    Object.keys(typeCounts).forEach(pitchType => {
+      const pitchesOfType = contextualPitches.filter(p => p.pitchType === pitchType);
+      const strikesOfType = pitchesOfType.filter(p => 
+        p.umpireCall === 'called_strike' || p.umpireCall === 'swinging_strike' || p.umpireCall === 'foul' || p.umpireCall === 'in_play'
+      ).length;
+      
+      strikePercentageByType[pitchType] = {
+        total: pitchesOfType.length,
+        strikes: strikesOfType,
+        strikePercentage: pitchesOfType.length > 0 ? Math.round((strikesOfType / pitchesOfType.length) * 100) : 0
+      };
+    });
+
     return {
       strikePercentage,
       firstPitchStrikePercentage,
       totalPitches: contextualPitches.length,
       pitchTypeBreakdown,
-      swingMissBreakdown
+      swingMissBreakdown,
+      strikePercentageByType
     };
   };
 
@@ -456,6 +475,42 @@ export default function StrikeZoneHeatmap({ teamId, gameId, onChangePitcher, sha
           </div>
         </div>
         
+        {/* Strike % by Pitch Type */}
+        {contextualStats.strikePercentageByType && Object.keys(contextualStats.strikePercentageByType).length > 0 && (
+          <div className="mt-4 pt-4 border-t">
+            <div className="text-center mb-3">
+              <div className="text-sm font-semibold text-gray-700">Strike % by Pitch Type</div>
+            </div>
+            <div className="space-y-2">
+              {Object.entries(contextualStats.strikePercentageByType)
+                .sort(([,a], [,b]) => (b as any).strikePercentage - (a as any).strikePercentage)
+                .map(([pitchType, data]: [string, any]) => (
+                  <div key={pitchType} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-2 h-2 rounded-full ${
+                        pitchType === 'fastball' ? 'bg-red-500' :
+                        pitchType === 'slider' ? 'bg-blue-500' :
+                        pitchType === 'changeup' ? 'bg-green-500' :
+                        pitchType === 'curveball' ? 'bg-purple-500' :
+                        pitchType === 'cutter' ? 'bg-orange-500' :
+                        'bg-pink-500'
+                      }`}></div>
+                      <span className="text-sm font-medium capitalize">{pitchType}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-gray-500">{data.strikes}/{data.total}</span>
+                      <span className={`text-sm font-bold ${
+                        data.strikePercentage >= 60 ? 'text-green-600' :
+                        data.strikePercentage >= 40 ? 'text-yellow-600' :
+                        'text-red-600'
+                      }`} data-testid={`strike-pct-${pitchType.toLowerCase()}`}>{data.strikePercentage}%</span>
+                    </div>
+                  </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Swing & Miss Breakdown */}
         {contextualStats.swingMissBreakdown && Object.keys(contextualStats.swingMissBreakdown).length > 0 && (
           <div className="mt-4 pt-4 border-t">
