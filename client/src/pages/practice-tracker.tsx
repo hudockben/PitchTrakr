@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
+import PracticeStrikeZone from '@/components/game/practice-strike-zone';
 
 export default function PracticeTracker() {
   const { practiceId } = useParams<{ practiceId: string }>();
@@ -49,88 +50,18 @@ export default function PracticeTracker() {
   // Practice pitch tracking state
   const [currentBatter, setCurrentBatter] = useState('');
   const [currentPitcher, setCurrentPitcher] = useState('');
-  const [pitchType, setPitchType] = useState('');
-  const [velocity, setVelocity] = useState('');
-  const [umpireCall, setUmpireCall] = useState('');
-  const [location_zone, setLocationZone] = useState('');
 
-  // Create practice at-bat mutation
-  const createPracticeAtBatMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await apiRequest('POST', `/api/practice-sessions/${practiceId}/at-bats`, data);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/at-bats`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/pitches`] });
-    },
-  });
+  // Get batter and pitcher names for display
+  const getBatterName = () => {
+    if (!currentBatter) return '';
+    if (currentBatter.includes('guest-')) return currentBatter.replace('guest-', '');
+    return players?.find(p => p.id === currentBatter)?.playerName || '';
+  };
 
-  // Create practice pitch mutation
-  const createPracticePitchMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await apiRequest('POST', `/api/practice-at-bats/${data.practiceAtBatId}/pitches`, data);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/at-bats`] });
-      queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}/pitches`] });
-      // Reset form after successful pitch
-      setPitchType('');
-      setVelocity('');
-      setUmpireCall('');
-      setLocationZone('');
-    },
-  });
-
-  const handlePitchSubmit = async () => {
-    if (!currentBatter || !currentPitcher || !pitchType || !umpireCall) {
-      alert('Please fill in all required fields');
-      return;
-    }
-
-    // First, create or get current at-bat
-    // For team players, use their names since they don't have user accounts
-    const selectedBatter = players?.find(p => p.id === currentBatter);
-    const selectedPitcher = players?.find(p => p.id === currentPitcher);
-    
-    const atBatData = {
-      batterId: null, // Team players don't have user accounts, only guest users would
-      batterName: currentBatter.includes('guest-') ? currentBatter.replace('guest-', '') : selectedBatter?.playerName,
-      pitcherId: null, // Team players don't have user accounts, only guest users would
-      pitcherName: currentPitcher.includes('guest-') ? currentPitcher.replace('guest-', '') : selectedPitcher?.playerName,
-      scenario: 'practice',
-    };
-
-    try {
-      const atBatResponse = await createPracticeAtBatMutation.mutateAsync(atBatData);
-
-      // Then create the pitch
-      const pitchData = {
-        practiceAtBatId: atBatResponse.id,
-        pitchNumber: 1, // For now, simple pitch numbering
-        pitchType,
-        velocity: velocity ? parseFloat(velocity) : null,
-        location: location_zone,
-        umpireCall,
-      };
-
-      await createPracticePitchMutation.mutateAsync(pitchData);
-      
-      // Show success feedback
-      toast({
-        title: "Pitch Recorded!",
-        description: `${pitchType} - ${umpireCall}${velocity ? ` (${velocity} MPH)` : ''}`,
-        duration: 2000,
-      });
-    } catch (error) {
-      console.error('Error creating practice pitch:', error);
-      toast({
-        title: "Error",
-        description: "Failed to record pitch. Please try again.",
-        variant: "destructive",
-      });
-    }
+  const getPitcherName = () => {
+    if (!currentPitcher) return '';
+    if (currentPitcher.includes('guest-')) return currentPitcher.replace('guest-', '');
+    return players?.find(p => p.id === currentPitcher)?.playerName || '';
   };
 
   if (isLoadingSession || isLoadingPlayers) {
@@ -211,17 +142,18 @@ export default function PracticeTracker() {
 
             {/* Pitch Tracking Interface */}
             <div className="grid gap-6 lg:grid-cols-3">
-              {/* Pitch Input Form */}
+              {/* Interactive Strike Zone with Player Selection */}
               <Card>
                 <CardHeader>
                   <CardTitle>Record Practice Pitch</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid gap-4 md:grid-cols-2">
+                  {/* Player Selection */}
+                  <div className="grid gap-4 md:grid-cols-2 pb-4 border-b">
                     <div>
                       <Label htmlFor="batter">Batter</Label>
                       <Select value={currentBatter} onValueChange={setCurrentBatter}>
-                        <SelectTrigger>
+                        <SelectTrigger data-testid="select-batter">
                           <SelectValue placeholder="Select batter" />
                         </SelectTrigger>
                         <SelectContent>
@@ -237,7 +169,7 @@ export default function PracticeTracker() {
                     <div>
                       <Label htmlFor="pitcher">Pitcher</Label>
                       <Select value={currentPitcher} onValueChange={setCurrentPitcher}>
-                        <SelectTrigger>
+                        <SelectTrigger data-testid="select-pitcher">
                           <SelectValue placeholder="Select pitcher" />
                         </SelectTrigger>
                         <SelectContent>
@@ -252,80 +184,21 @@ export default function PracticeTracker() {
                     </div>
                   </div>
 
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div>
-                      <Label htmlFor="pitchType">Pitch Type</Label>
-                      <Select value={pitchType} onValueChange={setPitchType}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select pitch type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="fastball">Fastball</SelectItem>
-                          <SelectItem value="curveball">Curveball</SelectItem>
-                          <SelectItem value="slider">Slider</SelectItem>
-                          <SelectItem value="changeup">Changeup</SelectItem>
-                          <SelectItem value="knuckleball">Knuckleball</SelectItem>
-                          <SelectItem value="cutter">Cutter</SelectItem>
-                        </SelectContent>
-                      </Select>
+                  {/* Interactive Strike Zone */}
+                  {currentBatter && currentPitcher ? (
+                    <PracticeStrikeZone
+                      practiceId={practiceId}
+                      currentBatter={currentBatter}
+                      currentPitcher={currentPitcher}
+                      batterName={getBatterName()}
+                      pitcherName={getPitcherName()}
+                    />
+                  ) : (
+                    <div className="text-center py-8 text-gray-500">
+                      <i className="fas fa-users text-3xl mb-3"></i>
+                      <p className="text-sm">Select a batter and pitcher to start recording pitches</p>
                     </div>
-                    <div>
-                      <Label htmlFor="velocity">Velocity (MPH)</Label>
-                      <Input
-                        id="velocity"
-                        type="number"
-                        placeholder="e.g. 85"
-                        value={velocity}
-                        onChange={(e) => setVelocity(e.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div>
-                      <Label htmlFor="umpireCall">Call</Label>
-                      <Select value={umpireCall} onValueChange={setUmpireCall}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select call" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="strike">Strike</SelectItem>
-                          <SelectItem value="ball">Ball</SelectItem>
-                          <SelectItem value="foul">Foul</SelectItem>
-                          <SelectItem value="in_play">In Play</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label htmlFor="location">Strike Zone</Label>
-                      <Select value={location_zone} onValueChange={setLocationZone}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select location" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1">1 - High Inside</SelectItem>
-                          <SelectItem value="2">2 - High Middle</SelectItem>
-                          <SelectItem value="3">3 - High Outside</SelectItem>
-                          <SelectItem value="4">4 - Middle Inside</SelectItem>
-                          <SelectItem value="5">5 - Middle</SelectItem>
-                          <SelectItem value="6">6 - Middle Outside</SelectItem>
-                          <SelectItem value="7">7 - Low Inside</SelectItem>
-                          <SelectItem value="8">8 - Low Middle</SelectItem>
-                          <SelectItem value="9">9 - Low Outside</SelectItem>
-                          <SelectItem value="outside">Outside Zone</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <Button 
-                    onClick={handlePitchSubmit}
-                    disabled={createPracticePitchMutation.isPending || !currentBatter || !currentPitcher || !pitchType || !umpireCall}
-                    className="w-full bg-orange-600 hover:bg-orange-700"
-                  >
-                    <i className="fas fa-crosshairs mr-2"></i>
-                    {createPracticePitchMutation.isPending ? 'Recording...' : 'Record Pitch'}
-                  </Button>
+                  )}
                 </CardContent>
               </Card>
 
