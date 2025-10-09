@@ -236,10 +236,42 @@ export default function PracticeTracker() {
                           <div className="text-xs text-blue-600">Total Pitches</div>
                         </div>
                         <div className="text-center p-2 bg-green-50 rounded">
-                          <div className="text-lg font-bold text-green-600">{practiceStats.strikePercentage || 0}%</div>
+                          <div className="text-lg font-bold text-green-600">{Math.round(practiceStats.strikePercentage || 0)}%</div>
                           <div className="text-xs text-green-600">Strikes</div>
                         </div>
                       </div>
+                      
+                      {/* Strike % by Pitch Type */}
+                      {practiceStats.strikePercentageByPitchType && Object.keys(practiceStats.strikePercentageByPitchType).length > 0 && (
+                        <div className="mt-4 pt-4 border-t">
+                          <Label className="text-sm">Strike % by Pitch Type</Label>
+                          <div className="space-y-2 mt-2">
+                            {Object.entries(practiceStats.strikePercentageByPitchType).map(([pitchType, data]: [string, any]) => (
+                              <div key={pitchType} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                                <div className="flex items-center gap-2">
+                                  <div className={`w-2 h-2 rounded-full ${
+                                    pitchType === 'fastball' ? 'bg-red-500' :
+                                    pitchType === 'slider' ? 'bg-blue-500' :
+                                    pitchType === 'changeup' ? 'bg-green-500' :
+                                    pitchType === 'curveball' ? 'bg-purple-500' :
+                                    pitchType === 'cutter' ? 'bg-orange-500' :
+                                    'bg-pink-500'
+                                  }`}></div>
+                                  <span className="text-sm font-medium capitalize">{pitchType}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs text-gray-500">{data.strikes}/{data.total}</span>
+                                  <span className={`text-sm font-bold ${
+                                    data.strikePercentage >= 60 ? 'text-green-600' :
+                                    data.strikePercentage >= 40 ? 'text-yellow-600' :
+                                    'text-red-600'
+                                  }`}>{data.strikePercentage}%</span>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </CardContent>
