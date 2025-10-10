@@ -55,13 +55,13 @@ export default function PracticeTracker() {
   const getBatterName = () => {
     if (!currentBatter) return '';
     if (currentBatter.includes('guest-')) return currentBatter.replace('guest-', '');
-    return players?.find(p => p.id === currentBatter)?.playerName || '';
+    return players?.find(p => p.playerId === currentBatter)?.playerName || '';
   };
 
   const getPitcherName = () => {
     if (!currentPitcher) return '';
     if (currentPitcher.includes('guest-')) return currentPitcher.replace('guest-', '');
-    return players?.find(p => p.id === currentPitcher)?.playerName || '';
+    return players?.find(p => p.playerId === currentPitcher)?.playerName || '';
   };
 
   if (isLoadingSession || isLoadingPlayers) {
@@ -158,7 +158,7 @@ export default function PracticeTracker() {
                         </SelectTrigger>
                         <SelectContent>
                           {players?.map((player: any) => (
-                            <SelectItem key={player.id} value={player.id}>
+                            <SelectItem key={player.id} value={player.playerId || `guest-${player.playerName}`}>
                               {player.playerName}
                             </SelectItem>
                           ))}
@@ -174,7 +174,7 @@ export default function PracticeTracker() {
                         </SelectTrigger>
                         <SelectContent>
                           {players?.map((player: any) => (
-                            <SelectItem key={player.id} value={player.id}>
+                            <SelectItem key={player.id} value={player.playerId || `guest-${player.playerName}`}>
                               {player.playerName}
                             </SelectItem>
                           ))}
