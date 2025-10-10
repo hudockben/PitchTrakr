@@ -1373,6 +1373,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deletePracticeSession(id: string): Promise<void> {
+    // First, get all practice at-bats for this session
+    const atBats = await db.select().from(practiceAtBats).where(eq(practiceAtBats.practiceSessionId, id));
+    
+    // Delete all pitches for each at-bat
+    for (const atBat of atBats) {
+      await db.delete(practicePitches).where(eq(practicePitches.practiceAtBatId, atBat.id));
+    }
+    
+    // Delete all practice at-bats
+    await db.delete(practiceAtBats).where(eq(practiceAtBats.practiceSessionId, id));
+    
+    // Finally, delete the practice session
     await db.delete(practiceSessions).where(eq(practiceSessions.id, id));
   }
 
