@@ -113,11 +113,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log("Received practice session data:", req.body);
       
-      // Convert sessionDate to Date object directly
-      const practiceSessionData = {
-        ...req.body,
-        sessionDate: new Date(req.body.sessionDate)
-      };
+      // Validate and parse with Zod schema
+      const practiceSessionData = insertPracticeSessionSchema.parse(req.body);
       
       console.log("Processed practice session data:", practiceSessionData);
       
@@ -131,6 +128,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(practiceSession);
     } catch (error) {
       console.error("Error creating practice session:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid practice session data", 
+          errors: error.errors 
+        });
+      }
       res.status(500).json({ message: "Failed to create practice session" });
     }
   });
