@@ -189,12 +189,15 @@ export default function PracticeTracker() {
                   {/* Player Selection */}
                   <div className="grid gap-4 md:grid-cols-2 pb-4 border-b">
                     <div>
-                      <Label htmlFor="batter">Batter</Label>
+                      <Label htmlFor="batter" className="text-gray-600">
+                        Batter <span className="text-xs text-gray-400">(Optional)</span>
+                      </Label>
                       <Select value={currentBatter} onValueChange={setCurrentBatter}>
                         <SelectTrigger data-testid="select-batter">
-                          <SelectValue placeholder="Select batter" />
+                          <SelectValue placeholder="No batter" />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="none">No Batter</SelectItem>
                           {players?.map((player: any) => (
                             <SelectItem key={player.id} value={player.playerId || `guest-${player.playerName}`}>
                               {player.playerName}
@@ -205,7 +208,7 @@ export default function PracticeTracker() {
                       </Select>
                     </div>
                     <div>
-                      <Label htmlFor="pitcher">Pitcher</Label>
+                      <Label htmlFor="pitcher">Pitcher <span className="text-red-500">*</span></Label>
                       <Select value={currentPitcher} onValueChange={setCurrentPitcher}>
                         <SelectTrigger data-testid="select-pitcher">
                           <SelectValue placeholder="Select pitcher" />
@@ -223,18 +226,18 @@ export default function PracticeTracker() {
                   </div>
 
                   {/* Interactive Strike Zone */}
-                  {currentBatter && currentPitcher ? (
+                  {currentPitcher ? (
                     <PracticeStrikeZone
                       practiceId={practiceId}
-                      currentBatter={currentBatter}
+                      currentBatter={currentBatter === 'none' ? '' : currentBatter}
                       currentPitcher={currentPitcher}
                       batterName={getBatterName()}
                       pitcherName={getPitcherName()}
                     />
                   ) : (
                     <div className="text-center py-8 text-gray-500">
-                      <i className="fas fa-users text-3xl mb-3"></i>
-                      <p className="text-sm">Select a batter and pitcher to start recording pitches</p>
+                      <i className="fas fa-baseball-ball text-3xl mb-3"></i>
+                      <p className="text-sm">Select a pitcher to start recording pitches</p>
                     </div>
                   )}
                 </CardContent>

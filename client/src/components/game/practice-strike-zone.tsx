@@ -87,12 +87,13 @@ export default function PracticeStrikeZone({
     }
 
     // Determine if batter/pitcher are real players or guests
-    const isBatterGuest = currentBatter.startsWith('guest-');
+    const hasBatter = currentBatter && currentBatter !== '';
+    const isBatterGuest = hasBatter && currentBatter.startsWith('guest-');
     const isPitcherGuest = currentPitcher.startsWith('guest-');
 
     const atBatData = {
-      batterId: isBatterGuest ? null : currentBatter,
-      batterName: isBatterGuest ? currentBatter.replace('guest-', '') : batterName,
+      batterId: !hasBatter ? null : (isBatterGuest ? null : currentBatter),
+      batterName: !hasBatter ? null : (isBatterGuest ? currentBatter.replace('guest-', '') : batterName),
       pitcherId: isPitcherGuest ? null : currentPitcher,
       pitcherName: isPitcherGuest ? currentPitcher.replace('guest-', '') : pitcherName,
       scenario: 'practice',
