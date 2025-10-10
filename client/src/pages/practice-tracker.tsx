@@ -51,6 +51,32 @@ export default function PracticeTracker() {
   const [currentBatter, setCurrentBatter] = useState('');
   const [currentPitcher, setCurrentPitcher] = useState('');
 
+  // End practice session mutation
+  const endPracticeSessionMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      return apiRequest("PATCH", `/api/practice-sessions/${sessionId}`, {
+        status: "completed",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/practice-sessions/${practiceId}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/teams/${practiceSession?.teamId}/practice-sessions`] });
+      toast({
+        title: "Session Completed",
+        description: "Practice session has been completed successfully.",
+      });
+      // Navigate back to practice page
+      setLocation('/practice');
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to end practice session",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Get batter and pitcher names for display
   const getBatterName = () => {
     if (!currentBatter) return '';
@@ -118,6 +144,7 @@ export default function PracticeTracker() {
                     size="sm" 
                     onClick={() => setLocation('/practice')}
                     className="text-gray-600 hover:text-gray-900"
+                    data-testid="button-back-to-practice"
                   >
                     <i className="fas fa-arrow-left mr-2"></i>
                     Back to Practice
@@ -137,6 +164,17 @@ export default function PracticeTracker() {
                     Active Session
                   </Badge>
                 </div>
+              </div>
+              <div>
+                <Button 
+                  variant="destructive"
+                  onClick={() => endPracticeSessionMutation.mutate(practiceId)}
+                  disabled={endPracticeSessionMutation.isPending}
+                  data-testid="button-end-session-tracker"
+                >
+                  <i className="fas fa-stop mr-2"></i>
+                  {endPracticeSessionMutation.isPending ? 'Ending...' : 'End Session'}
+                </Button>
               </div>
             </div>
 
