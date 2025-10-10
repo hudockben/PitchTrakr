@@ -798,7 +798,8 @@ export default function Reports() {
                                     pitchTypeData[pitchType].total++;
                                     
                                     // Check if this pitch was a strike
-                                    const isStrike = pitch.umpireCall === 'called_strike' || 
+                                    const isStrike = pitch.umpireCall === 'strike' ||
+                                                    pitch.umpireCall === 'called_strike' || 
                                                     pitch.umpireCall === 'swinging_strike' || 
                                                     pitch.umpireCall === 'foul' || 
                                                     pitch.umpireCall === 'in_play';
