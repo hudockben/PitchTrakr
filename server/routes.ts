@@ -175,6 +175,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       const updates = req.body;
+      
+      // If status is changing to "completed", calculate and save stats
+      if (updates.status === 'completed') {
+        const session = await storage.getPracticeSession(id);
+        if (session) {
+          const stats = await storage.getPracticeSessionStats(id);
+          
+          // Calculate duration in minutes
+          const startTime = new Date(session.sessionDate);
+          const endTime = new Date();
+          const durationMinutes = Math.round((endTime.getTime() - startTime.getTime()) / 1000 / 60);
+          
+          // Add computed stats to updates
+          updates.totalPitches = stats.totalPitches || 0;
+          updates.strikePercentage = stats.strikePercentage || 0;
+          updates.duration = durationMinutes;
+          updates.completedAt = endTime;
+        }
+      }
+      
       const updatedPracticeSession = await storage.updatePracticeSession(id, updates);
       
       broadcastToTeam(updatedPracticeSession.teamId, {

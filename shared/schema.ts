@@ -140,6 +140,10 @@ export const practiceSessions = pgTable("practice_sessions", {
   sessionDate: timestamp("session_date").notNull(),
   status: varchar("status", { enum: ["active", "completed"] }).default("active"),
   participants: jsonb("participants"), // Array of player IDs/names participating
+  totalPitches: integer("total_pitches").default(0),
+  strikePercentage: decimal("strike_percentage", { precision: 5, scale: 2 }).default("0"),
+  duration: integer("duration").default(0), // Duration in minutes
+  completedAt: timestamp("completed_at"), // When the session was completed
   createdAt: timestamp("created_at").defaultNow(),
 });
 
