@@ -857,6 +857,19 @@ export default function Dashboard() {
                 <p className="text-sm text-gray-600 mb-4 text-center">Strike Zone from Batter's Perspective</p>
                 
                 <div className="relative bg-green-50 rounded-lg p-4">
+                  {/* Umpire/Catcher Silhouette - Subtle background for left/right orientation */}
+                  <div className="absolute right-2 top-1/2 transform -translate-y-1/2 opacity-10 pointer-events-none">
+                    <svg width="60" height="80" viewBox="0 0 60 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      {/* Catcher's head */}
+                      <circle cx="30" cy="15" r="12" fill="#1f2937" />
+                      {/* Catcher's body */}
+                      <rect x="18" y="25" width="24" height="35" rx="4" fill="#1f2937" />
+                      {/* Catcher's legs in crouch */}
+                      <ellipse cx="22" cy="60" rx="8" ry="15" fill="#1f2937" />
+                      <ellipse cx="38" cy="60" rx="8" ry="15" fill="#1f2937" />
+                    </svg>
+                  </div>
+                  
                   {/* Home Plate */}
                   <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2">
                     <div className="w-6 h-6 bg-white border-2 border-gray-800 transform rotate-45"></div>
@@ -1346,6 +1359,19 @@ export default function Dashboard() {
                 <p className="text-sm text-gray-600 mb-4 text-center">Strike Zone from Pitcher's Perspective</p>
                 
                 <div className="relative bg-green-50 rounded-lg p-4">
+                  {/* Umpire/Catcher Silhouette - Subtle background for left/right orientation */}
+                  <div className="absolute left-2 top-1/2 transform -translate-y-1/2 opacity-10 pointer-events-none">
+                    <svg width="60" height="80" viewBox="0 0 60 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      {/* Catcher's head */}
+                      <circle cx="30" cy="15" r="12" fill="#1f2937" />
+                      {/* Catcher's body */}
+                      <rect x="18" y="25" width="24" height="35" rx="4" fill="#1f2937" />
+                      {/* Catcher's legs in crouch */}
+                      <ellipse cx="22" cy="60" rx="8" ry="15" fill="#1f2937" />
+                      <ellipse cx="38" cy="60" rx="8" ry="15" fill="#1f2937" />
+                    </svg>
+                  </div>
+                  
                   {/* Pitcher's Mound Indicator */}
                   <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
                     <div className="w-4 h-4 bg-brown-500 border-2 border-gray-800 rounded-full"></div>
