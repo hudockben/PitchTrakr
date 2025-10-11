@@ -825,6 +825,16 @@ export default function Reports() {
                               strikePercentageByType.sort((a, b) => b.strikePercentage - a.strikePercentage);
                             }
                             
+                            // Calculate walks and strikeouts
+                            let walks = 0;
+                            let strikeouts = 0;
+                            if (pitcher.atBats && Array.isArray(pitcher.atBats)) {
+                              pitcher.atBats.forEach((atBat: any) => {
+                                if (atBat.result === 'walk') walks++;
+                                if (atBat.result === 'strikeout') strikeouts++;
+                              });
+                            }
+                            
                             // Calculate most used zones
                             const topZones = Object.entries(pitcher.zones)
                               .map(([zone, count]) => ({ zone, count }))
@@ -863,7 +873,7 @@ export default function Reports() {
                                 </div>
                                 
                                 {/* Key Stats */}
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-4">
                                   <div className="text-center">
                                     <div className="text-lg font-bold text-blue-600" data-testid={`pitcher-strike-pct-${index}`}>
                                       {strikePercentage}%
@@ -875,6 +885,18 @@ export default function Reports() {
                                       {firstPitchStrikePercentage}%
                                     </div>
                                     <div className="text-xs text-gray-600">First Pitch %</div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-lg font-bold text-red-600" data-testid={`pitcher-strikeouts-${index}`}>
+                                      {strikeouts}
+                                    </div>
+                                    <div className="text-xs text-gray-600">Strikeouts</div>
+                                  </div>
+                                  <div className="text-center">
+                                    <div className="text-lg font-bold text-orange-600" data-testid={`pitcher-walks-${index}`}>
+                                      {walks}
+                                    </div>
+                                    <div className="text-xs text-gray-600">Walks</div>
                                   </div>
                                   <div className="text-center">
                                     <div className="text-lg font-bold text-purple-600">
