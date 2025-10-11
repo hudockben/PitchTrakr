@@ -1665,6 +1665,12 @@ export class DatabaseStorage implements IStorage {
       // Calculate overall player stats
       playerData.overallStats.strikePercentage = Math.round((totalStrikes / totalPitches) * 100);
       playerData.overallStats.averageVelocity = velocityCount > 0 ? Math.round(totalVelocity / velocityCount) : 0;
+      
+      // Calculate walks and strikeouts from game at-bats
+      const walks = playerData.gameAtBats.filter((result: string) => result === 'walk').length;
+      const strikeouts = playerData.gameAtBats.filter((result: string) => result === 'strikeout').length;
+      playerData.overallStats.walks = walks;
+      playerData.overallStats.strikeouts = strikeouts;
     });
 
     return analysis;
