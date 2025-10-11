@@ -1520,6 +1520,7 @@ export class DatabaseStorage implements IStorage {
         pitcherName: atBats.pitcherName,
         source: sql<string>`'game'`.as('source'),
         atBatResult: atBats.result,
+        atBatId: atBats.id,
       })
       .from(pitches)
       .innerJoin(atBats, eq(pitches.atBatId, atBats.id))
@@ -1547,6 +1548,7 @@ export class DatabaseStorage implements IStorage {
             qualityDistribution: { excellent: 0, good: 0, average: 0, needs_work: 0 },
           },
           gameAtBats: [], // Store at-bat results for BAA calculation
+          uniqueAtBats: new Map(), // Track unique at-bat IDs and their results
         };
       }
 
@@ -1607,6 +1609,11 @@ export class DatabaseStorage implements IStorage {
       if (pitch.source === 'game' && pitch.atBatResult) {
         pitchAnalysis.gameAtBats.push(pitch.atBatResult);
         playerAnalysis.gameAtBats.push(pitch.atBatResult);
+        
+        // Track unique at-bat results (only once per at-bat)
+        if (pitch.atBatId && !playerAnalysis.uniqueAtBats.has(pitch.atBatId)) {
+          playerAnalysis.uniqueAtBats.set(pitch.atBatId, pitch.atBatResult);
+        }
       }
     });
 
@@ -1666,11 +1673,15 @@ export class DatabaseStorage implements IStorage {
       playerData.overallStats.strikePercentage = Math.round((totalStrikes / totalPitches) * 100);
       playerData.overallStats.averageVelocity = velocityCount > 0 ? Math.round(totalVelocity / velocityCount) : 0;
       
-      // Calculate walks and strikeouts from game at-bats
-      const walks = playerData.gameAtBats.filter((result: string) => result === 'walk').length;
-      const strikeouts = playerData.gameAtBats.filter((result: string) => result === 'strikeout').length;
+      // Calculate walks and strikeouts from unique at-bats (not duplicated per pitch)
+      const uniqueAtBatResults = Array.from(playerData.uniqueAtBats.values()) as string[];
+      const walks = uniqueAtBatResults.filter(result => result === 'walk').length;
+      const strikeouts = uniqueAtBatResults.filter(result => result === 'strikeout').length;
       playerData.overallStats.walks = walks;
       playerData.overallStats.strikeouts = strikeouts;
+      
+      // Clean up the Map before returning (convert to array for JSON serialization)
+      delete playerData.uniqueAtBats;
     });
 
     return analysis;
