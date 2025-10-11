@@ -566,22 +566,20 @@ function TeamPlayerPitchingStats({
                     </span>
                   </div>
                 </div>
-                {(player.overallStats?.strikeouts > 0 || player.overallStats?.walks > 0) && (
-                  <div className="grid grid-cols-2 gap-2 text-sm pt-2 border-t border-gray-200">
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Strikeouts:</span>
-                      <span className="font-medium text-red-600" data-testid={`text-strikeouts-${player.playerId}`}>
-                        {player.overallStats?.strikeouts || 0}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-600">Walks:</span>
-                      <span className="font-medium text-orange-600" data-testid={`text-walks-${player.playerId}`}>
-                        {player.overallStats?.walks || 0}
-                      </span>
-                    </div>
+                <div className="grid grid-cols-2 gap-2 text-sm pt-2 border-t border-gray-200">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Strikeouts:</span>
+                    <span className="font-medium text-red-600" data-testid={`text-strikeouts-${player.playerId}`}>
+                      {player.overallStats?.strikeouts || 0}
+                    </span>
                   </div>
-                )}
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Walks:</span>
+                    <span className="font-medium text-orange-600" data-testid={`text-walks-${player.playerId}`}>
+                      {player.overallStats?.walks || 0}
+                    </span>
+                  </div>
+                </div>
               </div>
 
               {/* Pitch Arsenal */}
